@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { questionApi, wrongBookApi } from '../api'
 import { useAuthStore } from '../stores/auth'
 import { renderLatex } from '../utils/latex'
 import { toast, wip } from '../utils/toast'
 
+const router = useRouter()
 const auth = useAuthStore()
 
 const EXAM_LABEL: Record<string, string> = { NUM1: '数学一', NUM2: '数学二', NUM3: '数学三' }
@@ -146,8 +148,17 @@ function sectionDone(section: { cells: any[] }) {
   return section.cells.filter((cell) => cell.attempted).length
 }
 
-function openQuestion() {
-  toast('做题页建设中：按 docs/03-UI原型/question.html 实现后开放')
+function openQuestion(cell?: any) {
+  if (cell?.questionId) {
+    router.push(`/question/${cell.questionId}`)
+    return
+  }
+  const next = cells.value.find((item) => !item.attempted) || cells.value[0]
+  if (!next) {
+    toast('当前试卷还没有题目：请先在管理后台导入题源')
+    return
+  }
+  router.push(`/question/${next.questionId}`)
 }
 
 onMounted(loadPapers)
@@ -247,7 +258,7 @@ onMounted(loadPapers)
                 :data-state="stateOf(cell)"
                 :class="mineOnly && !cell.attempted && !cell.inWrongBook ? 'pointer-events-none opacity-25' : ''"
                 :aria-label="`第 ${cell.qNo} 题，难度 ${cell.difficulty ?? 2} 星`"
-                @click="openQuestion"
+                @click="openQuestion(cell)"
               >
                 <span class="qno">{{ cell.qNo }}</span>
                 <Icon v-if="cell.inWrongBook" icon="lucide:star" class="qflag" aria-hidden="true" />
@@ -323,7 +334,7 @@ onMounted(loadPapers)
               </div>
               <p class="mt-1.5 text-[13px] leading-6" v-html="renderLatex(item.stem)"></p>
               <div class="mt-2 flex gap-2">
-                <button type="button" class="btn btn-ghost h-7 px-2.5 text-[12px]" @click="openQuestion">重做</button>
+                <button type="button" class="btn btn-ghost h-7 px-2.5 text-[12px]" @click="openQuestion({ questionId: item.questionId })">重做</button>
                 <router-link to="/wrong" class="btn btn-quiet h-7 px-2.5 text-[12px]">归因</router-link>
               </div>
             </li>

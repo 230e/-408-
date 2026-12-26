@@ -19,16 +19,16 @@ export function renderLatex(input?: string | null): string {
   const source = String(input)
   let html = ''
   let index = 0
-  const pattern = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g
+  const pattern = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g
   let match: RegExpExecArray | null
 
   while ((match = pattern.exec(source)) !== null) {
     html += inline(escapeHtml(source.slice(index, match.index)))
-    const expression = (match[1] ?? match[2] ?? '').trim()
+    const expression = (match[1] ?? match[2] ?? match[3] ?? match[4] ?? '').trim()
     try {
       html += katex.renderToString(expression, {
         throwOnError: false,
-        displayMode: Boolean(match[1]),
+        displayMode: match[1] != null || match[3] != null,
         output: 'html'
       })
     } catch {

@@ -85,6 +85,7 @@ public class QuestionService {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", question.getId());
         map.put("sourceCode", question.getSourceCode());
+        map.put("paperId", question.getPaperId());
         map.put("examType", question.getExamType());
         map.put("year", question.getYear());
         map.put("qNo", question.getQNo());

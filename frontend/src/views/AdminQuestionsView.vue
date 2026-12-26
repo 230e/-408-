@@ -489,7 +489,7 @@ onMounted(async () => {
                       </dl>
                       <div class="mt-3 flex flex-wrap gap-2">
                         <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="wip('内容纠错闭环')">去更正</button>
-                        <router-link to="/practice" class="btn btn-ghost h-8 px-3 text-[12.5px]">前台题号墙</router-link>
+                        <router-link :to="`/question/${q.id}`" class="btn btn-ghost h-8 px-3 text-[12.5px]">前台看这道题</router-link>
                         <button type="button" class="btn btn-quiet h-8 px-2.5 text-[12.5px]" @click="wip('下线该题')">下线该题</button>
                       </div>
                     </div>

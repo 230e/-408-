@@ -24,6 +24,12 @@ const router = createRouter({
       meta: { title: '真题题号墙', crumb: '数研 / 学习 / 真题题号墙' }
     },
     {
+      path: '/question/:id',
+      name: 'question',
+      component: () => import('../views/QuestionView.vue'),
+      meta: { title: '做题', crumb: '数研 / 学习 / 做题' }
+    },
+    {
       path: '/wrong',
       name: 'wrong',
       component: () => import('../views/WrongBookView.vue'),

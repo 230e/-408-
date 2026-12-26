@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { kpApi, masteryApi, reviewApi, wrongBookApi } from '../api'
 import { useAuthStore } from '../stores/auth'
 import { renderLatex } from '../utils/latex'
 import { wip } from '../utils/toast'
 
+const router = useRouter()
 const auth = useAuthStore()
 
 const TYPE_LABEL: Record<number, string> = { 1: '选择', 2: '填空', 3: '解答' }
@@ -210,7 +212,7 @@ onMounted(async () => {
               <span>考点：{{ kpName(item.kpId) }}</span>
             </div>
             <div class="mt-3 flex flex-wrap gap-2">
-              <button type="button" class="btn btn-primary h-8 px-3 text-[12.5px]" @click="wip('做题页（遮答案重做）')">
+              <button type="button" class="btn btn-primary h-8 px-3 text-[12.5px]" @click="router.push(`/question/${item.questionId}`)">
                 {{ item.cleared ? '再看一遍' : '遮住答案重做' }}
               </button>
               <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="wip('AI 专属解答')">
