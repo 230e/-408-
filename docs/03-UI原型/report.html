@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>学情报告 · 数研 考研数学</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-page="report" data-title="学情报告" data-crumb="数研 / 复盘 / 学情报告">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <!-- 区间与导出 -->
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-1 rounded-xl bg-white p-1 ring-1 ring-line" role="group" aria-label="统计区间">
+              <button type="button" class="rng h-8 rounded-lg px-3.5 text-[13px] font-medium text-ink-soft aria-pressed:bg-ink aria-pressed:text-white" data-range="week" aria-pressed="false">本周</button>
+              <button type="button" class="rng h-8 rounded-lg px-3.5 text-[13px] font-medium text-ink-soft aria-pressed:bg-ink aria-pressed:text-white" data-range="month" aria-pressed="true">近 30 天</button>
+              <button type="button" class="rng h-8 rounded-lg px-3.5 text-[13px] font-medium text-ink-soft aria-pressed:bg-ink aria-pressed:text-white" data-range="all" aria-pressed="false">备考至今</button>
+            </div>
+            <p class="text-[12.5px] text-muted">全部指标按数学一大纲统计；模考只做诊断，不计入掌握度。</p>
+            <div class="ml-auto flex flex-wrap gap-2">
+              <button type="button" class="btn btn-ghost h-9" id="exp-csv"><iconify-icon icon="@fixed:lucide:download" aria-hidden="true" class="text-[14px]"></iconify-icon>导出学情 CSV</button>
+              <button type="button" class="btn btn-ghost h-9" id="exp-pdf"><iconify-icon icon="@fixed:lucide:file-text" aria-hidden="true" class="text-[14px]"></iconify-icon>导出报告 PDF</button>
+            </div>
+          </div>
+
+          <!-- 关键指标 -->
+          <section class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-center justify-between"><p class="text-[12px] text-muted">平均掌握度</p><span class="chip bg-[#e7f1ee] text-teal">+0.05</span></div>
+              <p class="tabular mt-2 font-serif text-[34px] font-semibold leading-none">0.52</p>
+              <div class="mbar mt-3"><span style="width:52%;background:linear-gradient(90deg,#2e5a8f,#1e6b62)"></span></div>
+              <p class="mt-2 text-[11.5px] text-muted">38 个已观测考点，按作答次数加权</p>
+            </div>
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-center justify-between"><p class="text-[12px] text-muted">本周有效刷题量</p><span class="chip bg-[#f1eee6] text-ink-soft">二刷不计入</span></div>
+              <p class="tabular mt-2 font-serif text-[34px] font-semibold leading-none">64</p>
+              <p class="mt-3 text-[12px] text-ink-soft">目标 60 题 / 周，完成率 <b class="tabular text-teal">107%</b></p>
+              <p class="mt-1 text-[11.5px] text-muted">排除幂等重复提交与模考作答</p>
+            </div>
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-center justify-between"><p class="text-[12px] text-muted">近 7 天正确率</p><span class="chip bg-[#e7f1ee] text-teal">+6 pt</span></div>
+              <p class="tabular mt-2 font-serif text-[34px] font-semibold leading-none">61<span class="text-[17px] font-normal">%</span></p>
+              <p class="mt-3 text-[12px] text-ink-soft">客观题规则判分，解答题按步骤通过率折算</p>
+            </div>
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-center justify-between"><p class="text-[12px] text-muted">最近模考（2023 数一）</p><a href="mock.html" class="text-[11.5px] text-sky hover:underline">看报告</a></div>
+              <p class="tabular mt-2 font-serif text-[34px] font-semibold leading-none">96<span class="text-[15px] font-normal text-muted"> / 150</span></p>
+              <p class="mt-3 text-[12px] text-ink-soft">客观题 50 / 70 · 主观题折算 0.66 · 不写掌握度</p>
+            </div>
+          </section>
+
+          <!-- 图表 -->
+          <section class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-end justify-between">
+                <div>
+                  <h3 class="text-[14.5px] font-semibold">分模块掌握度</h3>
+                  <p class="mt-0.5 text-[12px] text-muted">按专题加权平均；越靠近外圈越稳</p>
+                </div>
+                <span class="chip bg-[#f1eee6] text-ink-soft">BKT 概率 p</span>
+              </div>
+              <div id="radar" class="mt-2 h-[300px] w-full" role="img" aria-label="分模块掌握度雷达图：极限 0.52、微分 0.62、积分 0.59、多元微积分 0.44、级数 0.42、线代 0.48、概率 0.38"></div>
+            </div>
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-end justify-between">
+                <div>
+                  <h3 class="text-[14.5px] font-semibold">正确率与有效刷题量（近 8 周）</h3>
+                  <p class="mt-0.5 text-[12px] text-muted">柱：有效刷题量　线：正确率</p>
+                </div>
+              </div>
+              <div id="trend" class="mt-2 h-[300px] w-full" role="img" aria-label="近 8 周正确率折线与有效刷题量柱状图"></div>
+            </div>
+          </section>
+
+          <!-- 薄弱与 ROI -->
+          <section class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-end justify-between">
+                <div>
+                  <h3 class="text-[14.5px] font-semibold">提分 ROI 排序（该把精力投到哪）</h3>
+                  <p class="mt-0.5 text-[12px] text-muted">gap = 考频 × (1 − p) × 提分边际难度 × (1 + 0.3 × 前置缺口)</p>
+                </div>
+              </div>
+              <div class="mt-3 overflow-x-auto">
+                <table class="tbl">
+                  <thead>
+                    <tr><th>考点</th><th>考频</th><th>p</th><th>gap</th><th>建议动作</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><a href="kp.html#kp-series" class="font-medium hover:text-sky">级数判敛</a><span class="ml-1.5 chip bg-accent/10 text-accent-ink">前置缺口</span></td>
+                      <td class="tabular">14</td><td class="tabular">0.36</td><td class="tabular font-semibold text-accent">6.3</td>
+                      <td><span class="chip bg-[#fdf3e1] text-[#7a5010]">补漏 + 变式</span></td>
+                    </tr>
+                    <tr>
+                      <td><a href="kp.html#kp-surface" class="font-medium hover:text-sky">曲面积分 · 高斯公式</a></td>
+                      <td class="tabular">12</td><td class="tabular">0.27</td><td class="tabular font-semibold text-accent">5.8</td>
+                      <td><span class="chip bg-accent/10 text-accent-ink">概念补漏</span></td>
+                    </tr>
+                    <tr>
+                      <td><a href="kp.html#kp-lineint" class="font-medium hover:text-sky">曲线积分 · 格林公式</a></td>
+                      <td class="tabular">12</td><td class="tabular">0.31</td><td class="tabular font-semibold text-accent">5.1</td>
+                      <td><span class="chip bg-[#fdf3e1] text-[#7a5010]">变式 2 题</span></td>
+                    </tr>
+                    <tr>
+                      <td><a href="kp.html#kp-quad" class="font-medium hover:text-sky">二次型与正定</a></td>
+                      <td class="tabular">11</td><td class="tabular">0.33</td><td class="tabular font-semibold text-amber">4.6</td>
+                      <td><span class="chip bg-[#eef2f8] text-sky">模板卡 + 真题</span></td>
+                    </tr>
+                    <tr>
+                      <td><a href="kp.html#kp-cLT" class="font-medium hover:text-sky">大数定律与中心极限定理</a></td>
+                      <td class="tabular">8</td><td class="tabular">0.29</td><td class="tabular font-semibold text-amber">4.0</td>
+                      <td><span class="chip bg-[#eef2f8] text-sky">概念补漏</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="mt-3 text-[11.5px] leading-relaxed text-muted">考频为「历年平均分值」，属统计量；卷面分值与考频口径分开，避免把估算值当真题分值。</p>
+            </div>
+
+            <div class="space-y-5">
+              <!-- 推荐理由 -->
+              <div class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14.5px] font-semibold">一次推荐的完整理由（数字不经过大模型）</h3>
+                <div class="mt-3 rounded-xl bg-[#faf8f2] p-4">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="chip bg-accent/10 text-accent-ink">ANTI_FORGET_REVIEW</span>
+                    <span class="chip bg-[#f1eee6] text-ink-soft">rule: MASTERY_DECAY</span>
+                    <span class="text-[12.5px] font-medium">等价无穷小</span>
+                  </div>
+                  <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[12.5px] sm:grid-cols-4">
+                    <div><dt class="text-muted">p_before</dt><dd class="tabular font-semibold">0.72</dd></div>
+                    <div><dt class="text-muted">p_after</dt><dd class="tabular font-semibold text-accent">0.41</dd></div>
+                    <div><dt class="text-muted">days_since_review</dt><dd class="tabular font-semibold">9</dd></div>
+                    <div><dt class="text-muted">exam_frequency</dt><dd class="tabular font-semibold">16.0</dd></div>
+                  </dl>
+                  <p class="mt-3 text-[12.5px] leading-relaxed text-ink-soft">错因分布：CONCEPT 1 · COMPUTE 4　｜　引用：2021-num1-Q17、2018-num3-Q9</p>
+                  <p class="mt-2 text-[12.5px] leading-relaxed">智能体转述：「你已经 9 天没复习等价无穷小，掌握度从 0.72 降到 0.41，而它每年平均考 16 分，先做 3 题找回手感。」</p>
+                </div>
+                <p class="mt-2 text-[11.5px] leading-relaxed text-muted">数值与规则由 Java 模板直接渲染；LLM 只做转述，若改了数字会被 verify 节点驳回。理由落 recommend_log，可统计推荐采纳率。</p>
+              </div>
+
+              <!-- 导出任务 -->
+              <div class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14.5px] font-semibold">我的导出任务</h3>
+                <ul class="mt-3 space-y-2.5 text-[12.5px]">
+                  <li class="flex items-center justify-between rounded-xl border border-line-2 px-3.5 py-3">
+                    <span><b class="font-medium">学情 CSV</b><span class="block text-[11.5px] text-muted">2026-12-23 10:02 · 143 KB · 有效期内</span></span>
+                    <button type="button" class="btn btn-ghost h-7 px-2.5 text-[12px] dl">下载</button>
+                  </li>
+                  <li class="flex items-center justify-between rounded-xl border border-line-2 px-3.5 py-3">
+                    <span><b class="font-medium">错题 PDF</b><span class="block text-[11.5px] text-muted">2026-12-22 22:15 · 已过期，需重新生成</span></span>
+                    <button type="button" class="btn btn-ghost h-7 px-2.5 text-[12px] dl" data-expired="1">重新生成</button>
+                  </li>
+                </ul>
+                <p class="mt-2 text-[11.5px] leading-relaxed text-muted">文件走一次性下载令牌，默认 24 小时过期；账号注销时一并清理。</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://registry.npmmirror.com/echarts/6.1.0/files/dist/echarts.min.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const INK = '#16202f';
+      const MUTED = '#616976';
+      const chartText = { fontFamily: '"PingFang SC", "Microsoft YaHei", system-ui, sans-serif', color: MUTED, fontSize: 11.5 };
+
+      /* 雷达图 */
+      const radarEl = document.getElementById('radar');
+      let radar;
+      if (window.echarts && radarEl) {
+        radar = echarts.init(radarEl);
+        radar.setOption({
+          textStyle: chartText,
+          tooltip: { trigger: 'item', backgroundColor: '#16202f', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 } },
+          radar: {
+            radius: '66%',
+            center: ['50%', '54%'],
+            splitNumber: 4,
+            indicator: [
+              { name: '极限 0.52', max: 1 },
+              { name: '微分 0.62', max: 1 },
+              { name: '积分 0.59', max: 1 },
+              { name: '多元微积分 0.44', max: 1 },
+              { name: '级数 0.42', max: 1 },
+              { name: '线代 0.48', max: 1 },
+              { name: '概率 0.38', max: 1 },
+            ],
+            axisName: { color: '#3d4a5c', fontSize: 11.5 },
+            splitLine: { lineStyle: { color: '#e4dfd4' } },
+            splitArea: { areaStyle: { color: ['#ffffff', '#faf8f2'] } },
+            axisLine: { lineStyle: { color: '#e4dfd4' } },
+          },
+          series: [
+            {
+              type: 'radar',
+              symbolSize: 4,
+              data: [
+                {
+                  value: [0.52, 0.62, 0.59, 0.44, 0.42, 0.48, 0.38],
+                  name: '当前掌握度',
+                  lineStyle: { color: '#c2402a', width: 2 },
+                  itemStyle: { color: '#c2402a' },
+                  areaStyle: { color: 'rgba(194,64,42,0.16)' },
+                },
+                {
+                  value: [0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6],
+                  name: '目标线 0.60',
+                  lineStyle: { color: '#2e5a8f', width: 1, type: 'dashed' },
+                  itemStyle: { color: '#2e5a8f' },
+                  symbol: 'none',
+                },
+              ],
+            },
+          ],
+        });
+      }
+
+      /* 趋势图 */
+      const trendEl = document.getElementById('trend');
+      const WEEKS = ['11-04', '11-11', '11-18', '11-25', '12-02', '12-09', '12-16', '12-23'];
+      const RANGES = {
+        week: { rate: [57, 58, 60, 58, 60, 59, 61, 61], count: [8, 9, 7, 10, 9, 11, 10, 10], label: '本周' },
+        month: { rate: [48, 52, 50, 55, 58, 57, 60, 61], count: [38, 44, 41, 52, 49, 58, 60, 64], label: '近 30 天' },
+        all: { rate: [42, 46, 45, 50, 53, 56, 58, 61], count: [26, 34, 31, 42, 47, 53, 58, 64], label: '备考至今' },
+      };
+      let trend;
+      if (window.echarts && trendEl) {
+        trend = echarts.init(trendEl);
+        trend.setOption({
+          textStyle: chartText,
+          grid: { left: 42, right: 46, top: 26, bottom: 28 },
+          tooltip: { trigger: 'axis', backgroundColor: '#16202f', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 } },
+          legend: { top: 0, right: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: MUTED, fontSize: 11.5 } },
+          xAxis: { type: 'category', data: WEEKS, axisLine: { lineStyle: { color: '#e4dfd4' } }, axisTick: { show: false }, axisLabel: { color: MUTED } },
+          yAxis: [
+            { type: 'value', name: '正确率 %', min: 30, max: 80, nameTextStyle: { color: MUTED, fontSize: 11 }, splitLine: { lineStyle: { color: '#efebe3' } }, axisLabel: { color: MUTED } },
+            { type: 'value', name: '题数', min: 0, max: 80, nameTextStyle: { color: MUTED, fontSize: 11 }, splitLine: { show: false }, axisLabel: { color: MUTED } },
+          ],
+          series: [
+            { name: '有效刷题量', type: 'bar', yAxisIndex: 1, barWidth: 14, data: RANGES.month.count, itemStyle: { color: '#d9d2c3', borderRadius: [4, 4, 0, 0] } },
+            { name: '正确率', type: 'line', smooth: true, symbolSize: 5, data: RANGES.month.rate, lineStyle: { color: '#c2402a', width: 2.4 }, itemStyle: { color: '#c2402a' }, areaStyle: { color: 'rgba(194,64,42,0.08)' } },
+            { name: '目标 70%', type: 'line', data: [70, 70, 70, 70, 70, 70, 70, 70], symbol: 'none', lineStyle: { color: '#2e5a8f', type: 'dashed', width: 1 }, tooltip: { show: false } },
+          ],
+        });
+      }
+
+      function resizeCharts() {
+        radar && radar.resize();
+        trend && trend.resize();
+      }
+      window.addEventListener('resize', resizeCharts);
+
+      document.querySelectorAll('.rng').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.range;
+          document.querySelectorAll('.rng').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          if (trend) trend.setOption({ series: [{ data: RANGES[key].count }, { data: RANGES[key].rate }] });
+          MathPrep.toast(`统计区间已切换：${RANGES[key].label}（原型演示，仅趋势图数据变化）`);
+        });
+      });
+
+      document.getElementById('exp-csv').addEventListener('click', () => MathPrep.toast('已创建导出任务：MASTERY_CSV · 完成后在「我的导出任务」下载'));
+      document.getElementById('exp-pdf').addEventListener('click', () => MathPrep.toast('已创建导出任务：REPORT_PDF · 完成后在「我的导出任务」下载'));
+      document.querySelectorAll('.dl').forEach((btn) =>
+        btn.addEventListener('click', () =>
+          MathPrep.toast(btn.dataset.expired ? '已重新生成，约 10 秒后可下载（一次性令牌）' : '开始下载：文件令牌校验通过，24 小时内有效')
+        )
+      );
+    })();
+  </script>
+</body>
+</html>

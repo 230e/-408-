@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>真题题号墙 · 数研 考研数学</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-page="practice" data-title="真题题号墙" data-crumb="数研 / 学习 / 真题题号墙">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <!-- 试卷组选择 -->
+          <section class="rounded-2xl border border-line bg-white p-5">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <div class="flex items-center gap-1 rounded-xl bg-[#f4f1ea] p-1" role="group" aria-label="报考科类">
+                <button type="button" class="seg h-8 rounded-lg px-3.5 text-[13px] font-medium text-ink-soft aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-sm" data-exam="NUM1" aria-pressed="true">数学一</button>
+                <button type="button" class="seg h-8 rounded-lg px-3.5 text-[13px] font-medium text-ink-soft aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-sm" data-exam="NUM2" aria-pressed="false">数学二</button>
+                <button type="button" class="seg h-8 rounded-lg px-3.5 text-[13px] font-medium text-ink-soft aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-sm" data-exam="NUM3" aria-pressed="false">数学三</button>
+              </div>
+              <p class="text-[12.5px] text-muted">选择试卷组（2009—2026 真题），一屏看完一套卷，可跳着刷。</p>
+              <a href="mock.html" class="btn btn-ghost ml-auto h-9">整卷限时模考（180 分钟）</a>
+            </div>
+
+            <div id="year-row" class="mt-4 flex flex-wrap gap-2" role="group" aria-label="年份"></div>
+
+            <!-- 工具栏：三个显示开关 -->
+            <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line-2 pt-4">
+              <div class="flex flex-wrap items-center gap-5">
+                <label class="inline-flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+                  <input type="checkbox" id="tg-no" class="switch size-4 accent-[#c2402a]" checked>显示题号
+                </label>
+                <label class="inline-flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+                  <input type="checkbox" id="tg-diff" class="switch size-4 accent-[#c2402a]" checked>显示难度
+                </label>
+                <label class="inline-flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+                  <input type="checkbox" id="tg-mine" class="switch size-4 accent-[#c2402a]">我刷的题
+                </label>
+              </div>
+              <p class="ml-auto text-[12.5px] text-muted">右键（或长按）题号格可「问智能体」</p>
+            </div>
+          </section>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_306px]">
+            <!-- 题号墙 -->
+            <section class="min-w-0 rounded-2xl border border-line bg-white p-6" aria-labelledby="wall-title">
+              <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 id="wall-title" class="font-serif text-[21px] font-semibold"><span id="paper-title">2024 年 · 数学一</span> 真题</h2>
+                  <p id="paper-meta" class="mt-1 text-[12.5px] text-muted">22 题 · 满分 150 分 · 建议用时 180 分钟</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-reset-view" class="btn btn-ghost h-8 px-3 text-[12.5px]">重置筛选</button>
+                </div>
+              </div>
+              <div id="wall" class="mt-5 space-y-6"></div>
+              <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-line-2 pt-4 text-[12px] text-muted">
+                <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[4px] bg-white ring-1 ring-line"></i>未做</span>
+                <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[4px] bg-[#e7f1ee] ring-1 ring-[#bcd9d2]"></i>做对</span>
+                <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[4px] bg-[#fbe9e4] ring-1 ring-[#eec4b8]"></i>做错</span>
+                <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[4px] bg-[#fdf3e1] ring-1 ring-[#ead3a8]"></i>二刷（已标记重做）</span>
+                <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[4px] bg-white ring-1 ring-sky"></i>进行中</span>
+                <span class="inline-flex items-center gap-1.5"><iconify-icon icon="@fixed:lucide:star" aria-hidden="true" class="text-[12px] text-amber"></iconify-icon>已收藏</span>
+              </div>
+            </section>
+
+            <!-- 本卷统计 -->
+            <aside class="min-w-0 space-y-5">
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14px] font-semibold">本卷做题记录</h3>
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                  <div class="rounded-xl bg-[#f7f4ec] p-3">
+                    <p class="text-[11.5px] text-muted">已做</p>
+                    <p class="tabular mt-1 text-[22px] font-semibold leading-none"><span id="st-done">16</span><span class="text-[13px] font-normal text-muted"> / 22</span></p>
+                  </div>
+                  <div class="rounded-xl bg-[#f7f4ec] p-3">
+                    <p class="text-[11.5px] text-muted">正确率</p>
+                    <p class="tabular mt-1 text-[22px] font-semibold leading-none" id="st-rate">69%</p>
+                  </div>
+                  <div class="rounded-xl bg-[#f7f4ec] p-3">
+                    <p class="text-[11.5px] text-muted">错题待复盘</p>
+                    <p class="tabular mt-1 text-[22px] font-semibold leading-none text-accent" id="st-wrong">2</p>
+                  </div>
+                  <div class="rounded-xl bg-[#f7f4ec] p-3">
+                    <p class="text-[11.5px] text-muted">已收藏</p>
+                    <p class="tabular mt-1 text-[22px] font-semibold leading-none" id="st-fav">3</p>
+                  </div>
+                </div>
+                <div class="hairline mt-4 pt-4">
+                  <p class="text-[12.5px] font-medium">按题型</p>
+                  <ul id="st-by-section" class="mt-3 space-y-2.5 text-[12.5px]"></ul>
+                </div>
+              </section>
+
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14px] font-semibold">这张卷的错题</h3>
+                <ul class="mt-3 space-y-2.5">
+                  <li class="rounded-xl border border-line-2 p-3">
+                    <div class="flex items-center gap-2 text-[12px] text-muted"><span class="tabular">第 3 题 · 选择</span><span class="chip bg-accent/10 text-accent-ink">COMPUTE</span></div>
+                    <p class="mt-1.5 text-[13px] leading-6">\( \lim_{x\to 0}\frac{\int_0^x \ln(1+t)\,dt}{x^2} \)</p>
+                    <div class="mt-2 flex gap-2">
+                      <a href="question.html?id=q3" class="btn btn-ghost h-7 px-2.5 text-[12px]">重做</a>
+                      <a href="wrong.html" class="btn btn-quiet h-7 px-2.5 text-[12px]">归因</a>
+                    </div>
+                  </li>
+                  <li class="rounded-xl border border-line-2 p-3">
+                    <div class="flex items-center gap-2 text-[12px] text-muted"><span class="tabular">第 11 题 · 填空</span><span class="chip bg-[#fdf3e1] text-[#7a5010]">CONCEPT</span></div>
+                    <p class="mt-1.5 text-[13px] leading-6">级数 \( \sum\limits_{n=1}^{\infty} \frac{(-1)^n}{\sqrt{n}} \) 的敛散性</p>
+                    <div class="mt-2 flex gap-2">
+                      <a href="question.html?id=q11" class="btn btn-ghost h-7 px-2.5 text-[12px]">重做</a>
+                      <a href="ai-tutor.html" class="btn btn-quiet h-7 px-2.5 text-[12px]">问智能体</a>
+                    </div>
+                  </li>
+                </ul>
+              </section>
+
+              <section class="rounded-2xl bg-ink p-5 text-white">
+                <p class="text-[11.5px] tracking-[0.16em] text-white/45">下一步建议</p>
+                <p class="mt-2 text-[14px] font-medium leading-relaxed">第 17 题（曲线积分）还没提交，昨天卡在第 2 步「补线后用格林公式」。</p>
+                <p class="mt-2 text-[12px] leading-relaxed text-white/60">规则：NEXT_ACTION = STEP_GUIDE　·　step_pass_rate 0.33 / 0.80</p>
+                <a href="question.html?id=q1" class="btn btn-primary mt-4 h-9 w-full">继续第 17 题</a>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 题号格右键菜单 -->
+  <div id="ctx-menu" class="pop hidden w-[196px] p-1.5" role="menu" aria-label="题号格操作">
+    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12.5px] hover:bg-[#fbfaf6]" data-act="ask" role="menuitem"><iconify-icon icon="@fixed:lucide:sparkles" aria-hidden="true" class="text-[14px] text-sky"></iconify-icon>问智能体</button>
+    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12.5px] hover:bg-[#fbfaf6]" data-act="fav" role="menuitem"><iconify-icon icon="@fixed:lucide:star" aria-hidden="true" class="text-[14px] text-amber"></iconify-icon>收藏 / 取消收藏</button>
+    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12.5px] hover:bg-[#fbfaf6]" data-act="open" role="menuitem"><iconify-icon icon="@fixed:lucide:square-pen" aria-hidden="true" class="text-[14px]"></iconify-icon>打开题目</button>
+    <div class="my-1 h-px bg-line-2"></div>
+    <button type="button" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12.5px] hover:bg-[#fbfaf6]" data-act="redo" role="menuitem"><iconify-icon icon="@fixed:lucide:rotate-ccw" aria-hidden="true" class="text-[14px]"></iconify-icon>标记二刷（遮住答案重做）</button>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const YEARS = [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012, 2011, 2010, 2009];
+      const EXAM_LABEL = { NUM1: '数学一', NUM2: '数学二', NUM3: '数学三' };
+      const SECTIONS = [
+        { name: '一、选择题', from: 1, to: 10, type: '选择', score: 5, cols: 'grid-cols-10' },
+        { name: '二、填空题', from: 11, to: 16, type: '填空', score: 5, cols: 'grid-cols-10' },
+        { name: '三、解答题', from: 17, to: 22, type: '解答', score: '10–12', cols: 'grid-cols-10' },
+      ];
+      const state = { exam: 'NUM1', year: 2024, showNo: true, showDiff: true, mineOnly: false, menuQ: null };
+
+      /* 确定性伪随机：保证每次打开同一年份的题号状态一致 */
+      function seeded(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return () => (s = (s * 16807) % 2147483647) / 2147483647;
+      }
+
+      function buildPaper(exam, year) {
+        const states = {};
+        const diff = {};
+        const fav = new Set();
+        const rnd = seeded(year * 97 + exam.charCodeAt(3) * 31);
+        for (let q = 1; q <= 22; q += 1) {
+          const r = rnd();
+          states[q] = r > 0.78 ? 'none' : r > 0.62 ? 'wrong' : r > 0.42 ? 'right' : 'right';
+          if (r > 0.92) fav.add(q);
+          diff[q] = q <= 6 ? 1 : q <= 16 ? 2 : 3;
+          diff[q] = Math.min(3, Math.max(1, diff[q] + (rnd() > 0.6 ? 1 : 0) - (rnd() > 0.8 ? 1 : 0)));
+        }
+        if (exam === 'NUM1' && year === 2024) {
+          Object.assign(states, { 3: 'wrong', 11: 'wrong', 17: 'doing' });
+          for (let q = 1; q <= 16; q += 1) if (q !== 3 && q !== 11) states[q] = 'right';
+          states[18] = 'redo';
+          [3, 11, 17].forEach((q) => fav.delete(q));
+          [14, 19, 21].forEach((q) => fav.add(q));
+        }
+        return { states, diff, fav };
+      }
+
+      let paper = buildPaper(state.exam, state.year);
+
+      /* 年份按钮 */
+      const yearRow = document.getElementById('year-row');
+      function renderYears() {
+        yearRow.innerHTML = YEARS.map(
+          (y) =>
+            `<button type="button" class="h-8 rounded-lg border px-3 text-[12.5px] tabular ${
+              y === state.year ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink-soft hover:border-[#c9c2b3]'
+            }" data-year="${y}" aria-pressed="${y === state.year}">${y}</button>`
+        ).join('');
+      }
+
+      function cellHtml(q) {
+        const st = paper.states[q];
+        const d = paper.diff[q];
+        const fav = paper.fav.has(q);
+        const dots = [1, 2, 3].map((i) => `<i class="${i <= d ? 'on' : ''}"></i>`).join('');
+        return `<button type="button" class="qcell" data-q="${q}" data-state="${st}" aria-label="第 ${q} 题，${st === 'none' ? '未做' : st === 'right' ? '做对' : st === 'wrong' ? '做错' : st === 'redo' ? '二刷' : '进行中'}，难度 ${d} 星">
+          <span class="qno">${q}</span>
+          ${fav ? '<iconify-icon icon="@fixed:lucide:star" aria-hidden="true" class="qflag"></iconify-icon>' : ''}
+          <span class="qdiff">${dots}</span>
+        </button>`;
+      }
+
+      function renderWall() {
+        const wall = document.getElementById('wall');
+        wall.className = 'mt-5 space-y-6' + (state.showNo ? '' : ' qwall-hide-no') + (state.showDiff ? '' : ' qwall-hide-diff');
+        wall.innerHTML = SECTIONS.map((sec) => {
+          const cells = [];
+          for (let q = sec.from; q <= sec.to; q += 1) cells.push(cellHtml(q));
+          return `<div>
+            <div class="mb-2.5 flex items-baseline gap-3">
+              <h3 class="text-[13px] font-semibold">${sec.name}</h3>
+              <span class="text-[12px] text-muted">${sec.type}题 · 每题 ${sec.score} 分 · ${sec.to - sec.from + 1} 题</span>
+            </div>
+            <div class="grid gap-2 ${sec.cols} qwall">${cells.join('')}</div>
+          </div>`;
+        }).join('');
+        applyMine();
+        renderStats();
+      }
+
+      function applyMine() {
+        const wall = document.getElementById('wall');
+        wall.querySelectorAll('.qcell').forEach((cell) => {
+          const q = Number(cell.dataset.q);
+          const mine = paper.states[q] !== 'none' || paper.fav.has(q);
+          cell.classList.toggle('opacity-25', state.mineOnly && !mine);
+          cell.style.pointerEvents = state.mineOnly && !mine ? 'none' : '';
+        });
+      }
+
+      function renderStats() {
+        document.getElementById('paper-title').textContent = `${state.year} 年 · ${EXAM_LABEL[state.exam]}`;
+        document.getElementById('paper-meta').textContent =
+          `22 题 · 满分 150 分 · 建议用时 180 分钟` + (state.exam === 'NUM2' ? ' · 数二不考概率统计' : '');
+        const values = Object.values(paper.states);
+        const done = values.filter((v) => v !== 'none').length;
+        const right = values.filter((v) => v === 'right').length;
+        const wrong = values.filter((v) => v === 'wrong').length;
+        document.getElementById('st-done').textContent = String(done);
+        document.getElementById('st-rate').textContent = done ? Math.round((right / done) * 100) + '%' : '—';
+        document.getElementById('st-wrong').textContent = String(wrong);
+        document.getElementById('st-fav').textContent = String(paper.fav.size);
+        document.getElementById('st-by-section').innerHTML = SECTIONS.map((sec) => {
+          let d = 0;
+          let r = 0;
+          for (let q = sec.from; q <= sec.to; q += 1) {
+            if (paper.states[q] !== 'none') d += 1;
+            if (paper.states[q] === 'right') r += 1;
+          }
+          const pct = Math.round((d / (sec.to - sec.from + 1)) * 100);
+          return `<li>
+            <div class="flex items-baseline justify-between"><span>${sec.name.replace('一、', '').replace('二、', '').replace('三、', '')}</span><span class="tabular text-muted">${d}/${sec.to - sec.from + 1}</span></div>
+            <div class="mbar mt-1.5"><span style="width:${pct}%;background:${r === d && d ? '#1e6b62' : '#2e5a8f'}"></span></div>
+          </li>`;
+        }).join('');
+      }
+
+      /* 事件绑定 */
+      document.querySelectorAll('.seg[data-exam]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.exam = btn.dataset.exam;
+          document.querySelectorAll('.seg[data-exam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          paper = buildPaper(state.exam, state.year);
+          renderWall();
+        });
+      });
+
+      yearRow.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-year]');
+        if (!btn) return;
+        state.year = Number(btn.dataset.year);
+        paper = buildPaper(state.exam, state.year);
+        renderYears();
+        renderWall();
+        MathPrep.toast(`已切换到 ${state.year} 年 ${EXAM_LABEL[state.exam]} 真题`);
+      });
+
+      document.getElementById('tg-no').addEventListener('change', (e) => {
+        state.showNo = e.target.checked;
+        renderWall();
+      });
+      document.getElementById('tg-diff').addEventListener('change', (e) => {
+        state.showDiff = e.target.checked;
+        renderWall();
+      });
+      document.getElementById('tg-mine').addEventListener('change', (e) => {
+        state.mineOnly = e.target.checked;
+        applyMine();
+      });
+      document.getElementById('btn-reset-view').addEventListener('click', () => {
+        state.showNo = state.showDiff = true;
+        state.mineOnly = false;
+        document.getElementById('tg-no').checked = true;
+        document.getElementById('tg-diff').checked = true;
+        document.getElementById('tg-mine').checked = false;
+        renderWall();
+      });
+
+      /* 题号墙点击 / 右键菜单 */
+      const menu = document.getElementById('ctx-menu');
+      const wall = document.getElementById('wall');
+
+      function hideMenu() {
+        menu.classList.add('hidden');
+      }
+
+      wall.addEventListener('click', (event) => {
+        const cell = event.target.closest('.qcell');
+        if (!cell) return;
+        hideMenu();
+        const q = cell.dataset.q;
+        window.location.href = `question.html?id=q${q}`;
+      });
+
+      wall.addEventListener('contextmenu', (event) => {
+        const cell = event.target.closest('.qcell');
+        if (!cell) return;
+        event.preventDefault();
+        state.menuQ = Number(cell.dataset.q);
+        const rect = cell.getBoundingClientRect();
+        menu.style.left = Math.min(rect.left, window.innerWidth - 210) + 'px';
+        menu.style.top = Math.min(rect.bottom + 6, window.innerHeight - 210) + 'px';
+        menu.classList.remove('hidden');
+        menu.querySelector('[data-act="ask"]').focus();
+      });
+
+      menu.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-act]');
+        if (!btn || !state.menuQ) return;
+        const q = state.menuQ;
+        const act = btn.dataset.act;
+        if (act === 'open') {
+          window.location.href = `question.html?id=q${q}`;
+          return;
+        }
+        if (act === 'ask') {
+          window.location.href = `ai-tutor.html?q=q${q}`;
+          return;
+        }
+        if (act === 'fav') {
+          if (paper.fav.has(q)) paper.fav.delete(q);
+          else paper.fav.add(q);
+          MathPrep.toast(paper.fav.has(q) ? `第 ${q} 题已收藏` : `已取消收藏第 ${q} 题`);
+        }
+        if (act === 'redo') {
+          paper.states[q] = paper.states[q] === 'redo' ? 'none' : 'redo';
+          MathPrep.toast(paper.states[q] === 'redo' ? `第 ${q} 题已标记二刷：重做时遮住答案` : `已取消第 ${q} 题二刷标记`);
+        }
+        hideMenu();
+        renderWall();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!menu.contains(e.target)) hideMenu();
+      });
+      document.addEventListener('keydown', (e) => e.key === 'Escape' && hideMenu());
+
+      renderYears();
+      renderWall();
+    })();
+  </script>
+</body>
+</html>

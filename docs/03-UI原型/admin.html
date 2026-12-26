@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>后台概览 · 数研管理后台</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-shell="admin" data-page="admin" data-title="后台概览" data-crumb="后台 / 概览">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <!-- 身份与范围提示 -->
+          <section class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-white px-5 py-3.5">
+            <span class="chip bg-ink text-white">ADMIN</span>
+            <p class="min-w-0 flex-1 text-[12.5px] leading-relaxed text-ink-soft">
+              后台只做三件事：<b class="font-medium text-ink">题库与内容纠错</b>、<b class="font-medium text-ink">考点与考频口径</b>、<b class="font-medium text-ink">运营与审计</b>。所有写操作记审计日志；/api/internal/** 仅容器网络可达。
+            </p>
+            <a href="home.html" class="btn btn-ghost h-8 px-3 text-[12.5px]">返回前台</a>
+          </section>
+
+          <!-- KPI -->
+          <section class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-center justify-between"><p class="text-[12px] text-muted">题库总量</p><span class="chip bg-[#f1eee6] text-ink-soft">2009—2026</span></div>
+              <p class="tabular mt-2 font-serif text-[32px] font-semibold leading-none">1,180<span class="text-[14px] font-normal text-muted"> 题</span></p>
+              <p class="mt-3 text-[12px] text-ink-soft">解析均为本站原创 · 数一 / 二 / 三已按大纲隔离</p>
+            </div>
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-center justify-between"><p class="text-[12px] text-muted">注册用户</p><span class="chip bg-[#e7f1ee] text-teal">近 7 日 +28</span></div>
+              <p class="tabular mt-2 font-serif text-[32px] font-semibold leading-none">342</p>
+              <p class="mt-3 text-[12px] text-ink-soft">日活 86 · 并发峰值 12（公益站，无付费）</p>
+            </div>
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-center justify-between"><p class="text-[12px] text-muted">待处理纠错工单</p><span class="chip bg-accent text-white">最高优先</span></div>
+              <p class="tabular mt-2 font-serif text-[32px] font-semibold leading-none text-accent">3</p>
+              <p class="mt-3 text-[12px] text-ink-soft">答案 / 解析录错会污染一批用户的 correct 与 mastery</p>
+            </div>
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-center justify-between"><p class="text-[12px] text-muted">今日 AI 调用</p><a href="eval.html" class="text-[11.5px] text-sky hover:underline">看评估</a></div>
+              <p class="tabular mt-2 font-serif text-[32px] font-semibold leading-none">412<span class="text-[14px] font-normal text-muted"> 次</span></p>
+              <p class="mt-3 text-[12px] text-ink-soft">成本 ¥16.4 · p95 TTFT 1.2s · 拒答 7 次</p>
+            </div>
+          </section>
+
+          <!-- 待办队列 -->
+          <section class="mt-5" aria-labelledby="todo-title">
+            <div class="flex items-end justify-between">
+              <div>
+                <h2 id="todo-title" class="font-serif text-[19px] font-semibold">待办队列</h2>
+                <p class="mt-1 text-[12.5px] text-muted">按影响面排序：先处理会写错学情的，再处理内容补录与队列积压。</p>
+              </div>
+            </div>
+            <div class="mt-3 grid gap-4 lg:grid-cols-3">
+              <article class="flex flex-col rounded-2xl border border-[#eec4b8] bg-white p-5">
+                <div class="flex items-center gap-2">
+                  <span class="chip bg-accent/10 text-accent-ink">CORRECTION_TICKET</span>
+                  <span class="ml-auto text-[11.5px] text-muted">今天 09:12</span>
+                </div>
+                <h3 class="mt-3 text-[15px] font-semibold">内容纠错 3 条待核实</h3>
+                <ul class="mt-2 space-y-1.5 text-[12.5px] leading-relaxed text-ink-soft">
+                  <li>· 2024-num1-Q17：第 3 步符号错误（用户报错，2 人同报）</li>
+                  <li>· 2021-num1-Q17：卷面分值录成 10 分，应为 12 分</li>
+                  <li>· 2020-num1-Q11：解析漏写「先判绝对值」</li>
+                </ul>
+                <div class="mt-4 flex items-center gap-2">
+                  <a href="admin-corrections.html" class="btn btn-primary h-9">去核实与更正</a>
+                  <span class="text-[11.5px] text-muted">更正后回放重算 mastery</span>
+                </div>
+              </article>
+
+              <article class="flex flex-col rounded-2xl border border-line bg-white p-5">
+                <div class="flex items-center gap-2">
+                  <span class="chip bg-[#fdf3e1] text-[#7a5010]">IMPORT_FAILED</span>
+                  <span class="ml-auto text-[11.5px] text-muted">今天 04:06</span>
+                </div>
+                <h3 class="mt-3 text-[15px] font-semibold">导入批次 #B-20261223-02 部分失败</h3>
+                <p class="mt-2 text-[12.5px] leading-relaxed text-ink-soft">24 行中成功 22、失败 2：source_code 重复 1 行、answer 为空 1 行。批次已把增量索引标记置脏。</p>
+                <div class="mt-4 flex items-center gap-2">
+                  <a href="admin-questions.html#import" class="btn btn-ghost h-9">查看失败行</a>
+                  <span class="text-[11.5px] text-muted">修复后重跑批次</span>
+                </div>
+              </article>
+
+              <article class="flex flex-col rounded-2xl border border-line bg-white p-5">
+                <div class="flex items-center gap-2">
+                  <span class="chip bg-[#eef2f8] text-sky">EXPORT_BACKLOG</span>
+                  <span class="ml-auto text-[11.5px] text-muted">昨天 23:40</span>
+                </div>
+                <h3 class="mt-3 text-[15px] font-semibold">导出任务队列 4 个待执行</h3>
+                <p class="mt-2 text-[12.5px] leading-relaxed text-ink-soft">2 个 WRONG_BOOK_PDF、1 个 MASTERY_CSV、1 个 REPORT_PDF；过期文件默认 24h 由定时任务清理。</p>
+                <div class="mt-4 flex items-center gap-2">
+                  <a href="admin-ops.html#exports" class="btn btn-ghost h-9">查看队列</a>
+                  <span class="text-[11.5px] text-muted">一次性下载令牌</span>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
+            <div class="min-w-0 space-y-5">
+              <!-- 活跃趋势 -->
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <h3 class="text-[14.5px] font-semibold">近 7 日新增用户与日活</h3>
+                    <p class="mt-0.5 text-[12px] text-muted">口径：注册即计入新增；日活 = 当日有 attempt / chat 任一行为</p>
+                  </div>
+                  <span class="chip bg-[#f1eee6] text-ink-soft">原型演示数据</span>
+                </div>
+                <div id="growth" class="mt-2 h-[210px] w-full" role="img" aria-label="近 7 日新增用户与日活柱线图：新增 3 到 6 人，日活 72 到 86 人"></div>
+              </section>
+
+              <!-- 导入批次 -->
+              <section class="rounded-2xl border border-line bg-white">
+                <div class="flex flex-wrap items-end justify-between gap-3 px-5 py-4">
+                  <div>
+                    <h3 class="text-[14.5px] font-semibold">最近导入批次（import_batch）</h3>
+                    <p class="mt-0.5 text-[12px] text-muted">批次同时用于 Qdrant 增量索引标记；只有 ADMIN 能写题库</p>
+                  </div>
+                  <a href="admin-questions.html" class="btn btn-ghost h-8 px-3 text-[12.5px]">进入题库管理</a>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="tbl">
+                    <thead><tr><th>批次</th><th>文件</th><th>操作者</th><th>总数 / 成功 / 失败</th><th>状态</th><th>索引</th></tr></thead>
+                    <tbody>
+                      <tr>
+                        <td class="tabular font-medium">#B-20261223-02</td><td>2024_num1_fix.csv</td><td>内容管理员</td>
+                        <td class="tabular">24 / 22 / <b class="text-accent">2</b></td>
+                        <td><span class="chip bg-[#fdf3e1] text-[#7a5010]">PARTIAL</span></td>
+                        <td><span class="chip bg-accent/10 text-accent-ink">脏标记待重建</span></td>
+                      </tr>
+                      <tr>
+                        <td class="tabular font-medium">#B-20261222-01</td><td>2023_num1.csv</td><td>内容管理员</td>
+                        <td class="tabular">22 / 22 / 0</td>
+                        <td><span class="chip bg-[#e7f1ee] text-teal">SUCCESS</span></td>
+                        <td class="text-ink-soft">已 upsert</td>
+                      </tr>
+                      <tr>
+                        <td class="tabular font-medium">#B-20261218-03</td><td>2009-2016_num3.csv</td><td>内容管理员</td>
+                        <td class="tabular">168 / 168 / 0</td>
+                        <td><span class="chip bg-[#e7f1ee] text-teal">SUCCESS</span></td>
+                        <td class="text-ink-soft">已 upsert</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+
+            <aside class="min-w-0 space-y-5">
+              <!-- 内容健康度 -->
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[14px] font-semibold">内容健康度</h3>
+                  <a href="admin-questions.html" class="text-[12px] text-sky hover:underline">去处理</a>
+                </div>
+                <ul class="mt-3 space-y-3 text-[12.5px]">
+                  <li class="flex items-center justify-between gap-2">
+                    <span><b class="tabular font-semibold">34</b> 题 score 为空，热力图 / 模考按题型估算</span>
+                    <span class="chip bg-[#fdf3e1] text-[#7a5010]">补录</span>
+                  </li>
+                  <li class="flex items-center justify-between gap-2">
+                    <span><b class="tabular font-semibold">12</b> 题 answer_version ≥ 2（已更正）</span>
+                    <span class="chip bg-[#eef2f8] text-sky">查记录</span>
+                  </li>
+                  <li class="flex items-center justify-between gap-2">
+                    <span><b class="tabular font-semibold">5</b> 道解答题缺分步解析</span>
+                    <span class="chip bg-[#fdf3e1] text-[#7a5010]">补录</span>
+                  </li>
+                  <li class="flex items-center justify-between gap-2">
+                    <span>缺考点关联的题目 <b class="tabular font-semibold">0</b></span>
+                    <span class="chip bg-[#e7f1ee] text-teal">正常</span>
+                  </li>
+                </ul>
+                <p class="mt-3 rounded-lg bg-[#faf8f2] px-3 py-2 text-[11.5px] leading-relaxed text-muted">
+                  估算分值在接口响应里带 <code class="rounded bg-white px-1 py-0.5">scoreEstimated=true</code>，前台页面必须标「估算」角标。
+                </p>
+              </section>
+
+              <!-- 最近审计 -->
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[14px] font-semibold">最近审计事件</h3>
+                  <a href="admin-ops.html#audit" class="text-[12px] text-sky hover:underline">全部</a>
+                </div>
+                <ul class="mt-3 space-y-2.5 text-[12px]">
+                  <li class="flex gap-2.5"><span class="tabular flex-none text-muted">09:12</span><span><b class="font-medium">ADMIN</b> 提交更正 2024-num1-Q17 → v2，回放 128 条 attempt</span></li>
+                  <li class="flex gap-2.5"><span class="tabular flex-none text-muted">08:40</span><span><b class="font-medium">SYSTEM</b> 导出任务 #E-8841 过期清理（24h）</span></li>
+                  <li class="flex gap-2.5"><span class="tabular flex-none text-muted">04:06</span><span><b class="font-medium">ADMIN</b> 导入批次 #B-20261223-02 PARTIAL</span></li>
+                  <li class="flex gap-2.5"><span class="tabular flex-none text-muted">04:00</span><span><b class="font-medium">SYSTEM</b> 每日计划重排：处理 86 人，异常 1 人已重试</span></li>
+                  <li class="flex gap-2.5"><span class="tabular flex-none text-muted">02:15</span><span><b class="font-medium">SYSTEM</b> quota_exceeded：user 218 触发 AI 日配额（30/30）</span></li>
+                </ul>
+              </section>
+
+              <!-- 口径提醒 -->
+              <section class="rounded-2xl bg-ink p-5 text-white">
+                <p class="text-[11.5px] tracking-[0.16em] text-white/45">口径提醒</p>
+                <ul class="mt-2.5 space-y-2 text-[12.5px] leading-relaxed text-white/75">
+                  <li>· <b class="font-medium text-white">question.score</b> 是卷面分值真值</li>
+                  <li>· <b class="font-medium text-white">knowledge_point.exam_frequency</b> 是历年平均（统计量）</li>
+                  <li>· 两者不可混用；ROI 公式用 exam_frequency</li>
+                </ul>
+                <a href="admin-kp.html" class="btn btn-primary mt-4 h-9 w-full">去考点与考频</a>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://registry.npmmirror.com/echarts/6.1.0/files/dist/echarts.min.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const el = document.getElementById('growth');
+      if (!window.echarts || !el) return;
+      const chart = echarts.init(el);
+      chart.setOption({
+        textStyle: { fontFamily: '"PingFang SC", "Microsoft YaHei", system-ui, sans-serif', color: '#616976', fontSize: 11.5 },
+        tooltip: { trigger: 'axis', backgroundColor: '#16202f', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 } },
+        legend: { top: 0, right: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#616976', fontSize: 11.5 } },
+        grid: { left: 38, right: 16, top: 30, bottom: 24 },
+        xAxis: { type: 'category', data: ['12-17', '12-18', '12-19', '12-20', '12-21', '12-22', '12-23'], axisLine: { lineStyle: { color: '#e4dfd4' } }, axisTick: { show: false } },
+        yAxis: [
+          { type: 'value', name: '人数', min: 0, max: 100, splitLine: { lineStyle: { color: '#efebe3' } }, nameTextStyle: { color: '#616976', fontSize: 11 } },
+        ],
+        series: [
+          { name: '日活', type: 'line', smooth: true, symbolSize: 5, data: [72, 75, 79, 74, 82, 84, 86], lineStyle: { color: '#c2402a', width: 2.4 }, itemStyle: { color: '#c2402a' }, areaStyle: { color: 'rgba(194,64,42,0.08)' } },
+          { name: '新增用户', type: 'bar', barWidth: 12, data: [3, 4, 5, 3, 4, 5, 4], itemStyle: { color: '#d9d2c3', borderRadius: [4, 4, 0, 0] } },
+        ],
+      });
+      window.addEventListener('resize', () => chart.resize());
+    })();
+  </script>
+</body>
+</html>

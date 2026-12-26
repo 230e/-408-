@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 数研 考研数学</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-page="login">
+  <div class="grid h-full min-h-0 lg:grid-cols-[1.08fr_1fr]">
+
+    <!-- 左：品牌与产品主张 -->
+    <section class="ink-panel relative hidden min-h-0 flex-col justify-between overflow-y-auto p-10 text-white lg:flex xl:p-14">
+      <div class="flex items-center gap-3">
+        <span class="app-brand-mark">数</span>
+        <div class="leading-tight">
+          <p class="text-[15px] font-semibold tracking-wide">数研 · 考研数学</p>
+          <p class="text-[10.5px] tracking-[0.2em] text-white/45">MATH DRILL STUDIO</p>
+        </div>
+      </div>
+
+      <div class="max-w-[520px] py-10">
+        <p class="text-[11.5px] tracking-[0.24em] text-white/50">数学一 / 数学二 / 数学三 · 2009—2026 真题</p>
+        <h1 class="mt-4 font-serif text-[40px] font-semibold leading-[1.24] xl:text-[46px]">
+          把每一道真题，<br>刷成你的<span class="text-[#ef876f]">分数</span>。
+        </h1>
+        <p class="mt-5 text-[14.5px] leading-relaxed text-white/70">
+          刷题、复盘、规划，一条闭环走完。判分与掌握度由规则确定性计算，AI 智能体只做三件事：专属解答、重排计划、导出笔记。
+        </p>
+
+        <div class="mt-8 rounded-2xl border border-white/12 bg-white/[0.055] p-5 backdrop-blur-sm">
+          <div class="flex items-center justify-between text-[11.5px] text-white/55">
+            <span>今日微教练 · 推荐理由由规则计算，数字不经过大模型</span>
+            <span class="rounded-full bg-[#ef876f]/20 px-2 py-0.5 text-[#ffb7a4]">MASTERY_DECAY</span>
+          </div>
+          <p class="mt-3 text-[25px] leading-none text-white/90">\[ \lim_{x\to 0}\frac{\tan x - \sin x}{x^3} = \frac{1}{2} \]</p>
+          <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-white/60">
+            <span>等价无穷小 · <b class="text-white">p 0.72 → 0.41</b></span>
+            <span>9 天未复习</span>
+            <span>考频 <b class="text-white">16 分 / 年</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid max-w-[520px] grid-cols-3 gap-4 border-t border-white/10 pt-6 text-white/70">
+        <div>
+          <p class="font-serif text-[24px] text-white">1,180<span class="text-[13px] text-white/50"> 题</span></p>
+          <p class="mt-1 text-[12px] text-white/50">真题 + 原创分步解析</p>
+        </div>
+        <div>
+          <p class="font-serif text-[24px] text-white">16<span class="text-[13px] text-white/50"> 工具</span></p>
+          <p class="mt-1 text-[12px] text-white/50">LangGraph 答疑智能体</p>
+        </div>
+        <div>
+          <p class="font-serif text-[24px] text-white">0<span class="text-[13px] text-white/50"> 元</span></p>
+          <p class="mt-1 text-[12px] text-white/50">公益免费 · 无广告</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右：登录表单 -->
+    <main class="flex min-h-0 items-center justify-center overflow-y-auto px-6 py-10">
+      <div class="w-full max-w-[392px]">
+        <div class="mb-8 flex items-center gap-3 lg:hidden">
+          <span class="app-brand-mark">数</span>
+          <p class="text-[15px] font-semibold">数研 · 考研数学</p>
+        </div>
+
+        <p class="text-[11.5px] tracking-[0.2em] text-muted">WELCOME BACK</p>
+        <h2 class="mt-2 font-serif text-[30px] font-semibold leading-tight">欢迎回来</h2>
+        <p class="mt-2 text-[13.5px] text-ink-soft">登录后继续刷题、复盘和排计划。</p>
+
+        <div class="mt-6 flex items-start gap-3 rounded-xl border border-[#d8e0ee] bg-[#f2f6fc] px-4 py-3">
+          <iconify-icon icon="@fixed:lucide:corner-down-right" aria-hidden="true" class="mt-0.5 text-[15px] text-sky"></iconify-icon>
+          <p class="text-[12.5px] leading-relaxed text-[#2b4468]">
+            登录后将回到：<b class="font-medium">2024 · 数学一 · 第 17 题（曲线积分）</b>
+            <span class="mt-0.5 block text-[11.5px] text-[#5b7091]">redirect 机制保证被登录打断的刷题流程可以恢复</span>
+          </p>
+        </div>
+
+        <form id="login-form" class="mt-6 space-y-4" novalidate>
+          <div>
+            <label for="account" class="mb-1.5 block text-[12.5px] font-medium text-ink-soft">手机号 / 邮箱</label>
+            <input id="account" name="account" class="field" type="text" autocomplete="username" placeholder="请输入手机号或邮箱" value="linzhiyuan@kaoyan.cn">
+          </div>
+          <div>
+            <div class="mb-1.5 flex items-baseline justify-between">
+              <label for="password" class="block text-[12.5px] font-medium text-ink-soft">密码</label>
+              <button type="button" id="toggle-pwd" class="text-[12px] text-sky hover:underline">显示</button>
+            </div>
+            <input id="password" name="password" class="field" type="password" autocomplete="current-password" placeholder="请输入登录密码" value="shuxue130">
+          </div>
+          <div>
+            <label for="captcha" class="mb-1.5 block text-[12.5px] font-medium text-ink-soft">图形验证码</label>
+            <div class="flex items-center gap-3">
+              <input id="captcha" name="captcha" class="field flex-1 tracking-[0.2em]" type="text" maxlength="4" inputmode="text" autocomplete="off" placeholder="4 位验证码">
+              <button type="button" id="captcha-box" class="relative h-10 w-[112px] flex-none select-none overflow-hidden rounded-lg border border-line bg-[#f1eee6] font-serif text-[21px] font-semibold italic tracking-[0.28em] text-ink" aria-label="图形验证码，点击刷新" title="看不清？点击刷新">
+                <span id="captcha-code" class="relative z-10">7K3P</span>
+                <span class="pointer-events-none absolute inset-0 opacity-40" style="background:repeating-linear-gradient(112deg, transparent 0 9px, #c2402a 9px 10px, transparent 10px 20px)"></span>
+              </button>
+            </div>
+          </div>
+
+          <p id="login-error" class="hidden rounded-lg bg-accent/10 px-3 py-2 text-[12.5px] text-accent-ink" role="alert"></p>
+
+          <div class="flex items-center justify-between pt-1 text-[12.5px]">
+            <label class="inline-flex cursor-pointer items-center gap-2 text-ink-soft">
+              <input id="remember" type="checkbox" class="size-4 rounded border-line accent-[#c2402a]" checked>
+              记住我（30 天内免登录）
+            </label>
+            <a href="#reset" id="forgot" class="text-sky hover:underline">忘记密码</a>
+          </div>
+
+          <button type="submit" class="btn btn-primary mt-2 h-11 w-full text-[14.5px]">登录并继续刷题</button>
+        </form>
+
+        <div class="my-6 flex items-center gap-3 text-[11.5px] text-muted">
+          <span class="h-px flex-1 bg-line"></span>其他方式<span class="h-px flex-1 bg-line"></span>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" class="btn btn-ghost" data-alt="邮箱验证码登录">
+            <iconify-icon icon="@fixed:lucide:mail" aria-hidden="true" class="text-[15px]"></iconify-icon>邮箱验证码
+          </button>
+          <button type="button" class="btn btn-ghost" data-alt="微信扫码登录">
+            <iconify-icon icon="@fixed:lucide:message-circle" aria-hidden="true" class="text-[15px]"></iconify-icon>微信扫码
+          </button>
+        </div>
+
+        <p class="mt-7 text-center text-[13px] text-ink-soft">
+          还没有账号？<a href="#register" id="go-register" class="font-medium text-accent hover:underline">立即注册（公益免费）</a>
+        </p>
+
+        <div class="mt-8 rounded-xl border border-dashed border-[#d6cfbf] bg-white/60 px-4 py-3 text-[12px] leading-relaxed text-muted">
+          <b class="font-medium text-ink-soft">原型演示提示</b>：账号、密码已预填，点「登录并继续刷题」直接进入工作台；也可从
+          <a href="diagnostic.html" class="text-sky hover:underline">新手诊断</a> 了解首次登录后的分流。
+        </div>
+
+        <p class="mt-8 text-center text-[11px] text-muted">
+          <a href="#" class="hover:underline">用户协议</a> · <a href="#" class="hover:underline">隐私政策</a> · 公益免费，无支付与会员
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const form = document.getElementById('login-form');
+      const error = document.getElementById('login-error');
+      const password = document.getElementById('password');
+      const captcha = document.getElementById('captcha');
+      const captchaCode = document.getElementById('captcha-code');
+      const remember = document.getElementById('remember');
+      const params = new URLSearchParams(location.search);
+      const next = params.get('redirect') || 'home.html';
+
+      function refreshCaptcha() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 4; i += 1) code += chars[Math.floor(Math.random() * chars.length)];
+        captchaCode.textContent = code;
+      }
+      refreshCaptcha();
+      document.getElementById('captcha-box').addEventListener('click', () => {
+        refreshCaptcha();
+        captcha.value = '';
+      });
+
+      document.getElementById('toggle-pwd').addEventListener('click', (event) => {
+        const show = password.type === 'password';
+        password.type = show ? 'text' : 'password';
+        event.currentTarget.textContent = show ? '隐藏' : '显示';
+      });
+
+      document.getElementById('forgot').addEventListener('click', (event) => {
+        event.preventDefault();
+        error.textContent = '已向绑定邮箱发送重置链接（原型演示）。';
+        error.className = 'rounded-lg bg-[#f2f6fc] px-3 py-2 text-[12.5px] text-[#2b4468]';
+      });
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const account = document.getElementById('account').value.trim();
+        if (!account || !password.value) {
+          error.textContent = '请填写账号和密码。';
+          error.className = 'rounded-lg bg-accent/10 px-3 py-2 text-[12.5px] text-accent-ink';
+          return;
+        }
+        if (captcha.value.trim().length !== 4) {
+          error.textContent = '请输入右侧 4 位图形验证码。';
+          error.className = 'rounded-lg bg-accent/10 px-3 py-2 text-[12.5px] text-accent-ink';
+          captcha.focus();
+          return;
+        }
+        error.className = 'hidden';
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.textContent = '正在登录…';
+        setTimeout(() => {
+          window.location.href = next;
+        }, 420);
+      });
+
+      document.querySelectorAll('[data-alt]').forEach((btn) => {
+        btn.addEventListener('click', () => MathPrep.toast(`原型演示：「${btn.dataset.alt}」入口暂未实现`));
+      });
+
+      document.getElementById('go-register').addEventListener('click', (event) => {
+        event.preventDefault();
+        MathPrep.toast('原型演示：注册后进入「四选一」新手诊断分流');
+        setTimeout(() => (window.location.href = 'diagnostic.html'), 700);
+      });
+    })();
+  </script>
+</body>
+</html>

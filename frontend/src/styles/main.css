@@ -1,0 +1,19 @@
+html,
+body,
+#app {
+  height: 100%;
+}
+
+/* 侧栏导航里未实现的入口用 button 呈现，保持与 <a> 相同的外观 */
+button.sb-link {
+  width: calc(100% - 20px);
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.sb-link:disabled {
+  cursor: default;
+}

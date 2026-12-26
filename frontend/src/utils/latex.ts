@@ -1,0 +1,48 @@
+import katex from 'katex'
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+/**
+ * 极简 LaTeX 渲染：把 $$...$$ / $...$ 片段交给 KaTeX，其余文本转义后按换行输出。
+ * 题目里的图片用 markdown 语法 ![alt](url) 兜底转 <img>。
+ */
+export function renderLatex(input?: string | null): string {
+  if (!input) {
+    return ''
+  }
+  const source = String(input)
+  let html = ''
+  let index = 0
+  const pattern = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g
+  let match: RegExpExecArray | null
+
+  while ((match = pattern.exec(source)) !== null) {
+    html += inline(escapeHtml(source.slice(index, match.index)))
+    const expression = (match[1] ?? match[2] ?? '').trim()
+    try {
+      html += katex.renderToString(expression, {
+        throwOnError: false,
+        displayMode: Boolean(match[1]),
+        output: 'html'
+      })
+    } catch {
+      html += escapeHtml(match[0])
+    }
+    index = match.index + match[0].length
+  }
+  html += inline(escapeHtml(source.slice(index)))
+  return html
+}
+
+function inline(text: string): string {
+  return text
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img alt="$1" src="$2" />')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br />')
+}

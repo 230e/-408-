@@ -1,0 +1,104 @@
+server:
+  # 本机 8080 已被 D:\kkweb\library-system（校园快递/图书系统）占用，默认改 8081，可用 SERVER_PORT 覆盖
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+spring:
+  application:
+    name: kymath-backend
+  datasource:
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:kymath}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USERNAME:root}
+    # 本机 MySQL 的 root 口令是 root；其他环境用 DB_PASSWORD 覆盖
+    password: ${DB_PASSWORD:root}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+    default-property-inclusion: non_null
+  mail:
+    host: ${MAIL_HOST:smtp.example.com}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.ssl.enable: true
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  health:
+    # 关掉邮件健康探针：未配置 SMTP 时会抛 AuthenticationFailedException 并拖挂 /actuator/health
+    mail:
+      enabled: false
+
+app:
+  jwt:
+    # 生产环境必须通过环境变量注入，app 与 ai-service 共享同一 secret（API §1.1）
+    secret: ${JWT_SECRET:kymath-dev-secret-please-override-in-prod-0123456789}
+    access-ttl-seconds: 7200
+    refresh-ttl-seconds: 604800
+    remember-me-ttl-seconds: 2592000
+    refresh-cookie-name: refresh_token
+    cookie-secure: ${COOKIE_SECURE:false}
+  auth:
+    # 邮箱验证码；本地无 SMTP 时 mail.enabled=false，验证码只打印到日志（不可用于生产）
+    # 本地默认关闭登录时的邮箱验证码：登录页按原型走「邮箱 + 密码 + 图形验证码」，生产用 CAPTCHA_ENABLED=true 打开
+    captcha-enabled: ${CAPTCHA_ENABLED:false}
+    code-ttl-seconds: 300
+    code-resend-seconds: 60
+    code-max-fail: 5
+    code-lock-seconds: 600
+    redirect-whitelist:
+      - /home
+      - /practice
+      - /kp
+      - /wrong
+      - /report
+      - /plan
+      - /mock
+      - /overview
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@kymath.local}
+  idempotency:
+    attempt-ttl-seconds: 3
+    wait-timeout-ms: 500
+  mastery:
+    # BKT 参数：文档未给定数值，此处为工程默认值，集中在配置中便于内测校准（交付声明已注明）
+    slip: 0.10
+    guess: 0.20
+    learn: 0.15
+    initial-p: 0.20
+    floor-p: 0.05
+    decay-half-life-days: 14
+    theta: 0.80
+    review-intervals-days: [1, 3, 7, 15]
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+
+logging:
+  level:
+    root: INFO
+    com.kymath: DEBUG

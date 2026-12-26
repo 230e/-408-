@@ -1,0 +1,28 @@
+{
+  "name": "kymath-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@iconify-json/lucide": "^1.2.169",
+    "@iconify/vue": "^5.0.6",
+    "echarts": "^5.6.0",
+    "element-plus": "^2.9.1",
+    "katex": "^0.16.11",
+    "pinia": "^2.3.0",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7"
+  }
+}

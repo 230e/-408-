@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>做题 · 数研 考研数学</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-page="practice" data-title="做题" data-crumb="数研 / 学习 / 2024 数学一 / 第 17 题">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <!-- 题目副栏 -->
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <a href="practice.html" class="btn btn-quiet h-8 px-2.5 text-[12.5px]"><iconify-icon icon="@fixed:lucide:arrow-left" aria-hidden="true" class="text-[14px]"></iconify-icon>题号墙</a>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="chip bg-ink text-white">2024 · 数学一</span>
+              <span id="q-type-chip" class="chip bg-accent/10 text-accent-ink">第 17 题 · 解答题 · 12 分</span>
+              <span class="chip bg-[#f1eee6] text-ink-soft">难度 ●●●</span>
+              <span class="chip bg-[#f1eee6] text-ink-soft">考频 12 分 / 年（历年平均）</span>
+              <a href="kp.html#kp-lineint" class="chip bg-[#eef2f8] text-sky">考点：曲线积分 · 格林公式</a>
+            </div>
+            <div class="ml-auto flex items-center gap-2">
+              <span class="tb-chip"><iconify-icon icon="@fixed:lucide:clock" aria-hidden="true" class="text-[14px]"></iconify-icon>本题用时 <b id="q-timer" class="tabular text-ink">04:12</b></span>
+              <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px] q-nav" data-dir="上一题">上一题</button>
+              <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px] q-next" data-dir="下一题">下一题</button>
+            </div>
+          </div>
+
+          <div id="demo-banner" class="mt-5 hidden items-start gap-3 rounded-xl border border-[#d8e0ee] bg-[#f2f6fc] px-4 py-3 text-[12.5px] leading-relaxed text-[#2b4468]">
+            <iconify-icon icon="@fixed:lucide:info" aria-hidden="true" class="mt-0.5 text-[15px]"></iconify-icon>
+            <span id="demo-banner-text"></span>
+          </div>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_318px]">
+
+            <!-- 主区 -->
+            <div class="min-w-0 space-y-5">
+
+              <!-- 题干 -->
+              <section class="rounded-2xl border border-line bg-white p-7" aria-labelledby="q-title">
+                <div class="flex items-start justify-between gap-4">
+                  <h2 id="q-title" class="font-serif text-[21px] font-semibold leading-snug">
+                    <span id="q-title-text">第 17 题 · 计算曲线积分</span>
+                  </h2>
+                  <div class="flex flex-none items-center gap-2">
+                    <button type="button" id="btn-bookmark" class="btn btn-ghost h-8 px-2.5 text-[12.5px]" aria-pressed="false">
+                      <iconify-icon icon="@fixed:lucide:star" aria-hidden="true" class="text-[14px]"></iconify-icon>收藏
+                    </button>
+                    <button type="button" id="btn-more" class="tb-icon-btn size-8" aria-label="更多操作" aria-haspopup="menu" aria-expanded="false">
+                      <iconify-icon icon="@fixed:lucide:ellipsis" aria-hidden="true" class="text-[16px]"></iconify-icon>
+                    </button>
+                  </div>
+                </div>
+                <p class="mt-1.5 text-[12px] text-muted">题源：2024 年全国硕士研究生招生考试数学一 · 本站录入 · 解析为本站原创</p>
+
+                <!-- 解答题题干 -->
+                <div id="stem-subjective" class="mt-5 text-[15.5px] leading-[2]">
+                  <p>设 \(L\) 为抛物线 \(y=x^{2}\) 上从点 \(O(0,0)\) 到点 \(A(1,1)\) 的一段弧，计算曲线积分</p>
+                  <div class="math-block my-3 rounded-xl bg-[#faf8f2] px-5 py-4 text-[16px]">
+                    \[ I=\int_{L} e^{y}\,\mathrm{d}x+\left(x e^{y}+2x\right)\mathrm{d}y \]
+                  </div>
+                </div>
+
+                <!-- 客观题题干 -->
+                <div id="stem-objective" class="mt-5 hidden text-[15.5px] leading-[2]">
+                  <p>设 \(f(x)\) 连续，且 \(f(0)=0,\ f'(0)=1\)，则 \(\displaystyle\lim_{x\to 0}\frac{\int_0^x f(t)\,\mathrm{d}t}{x^{2}}=\)（　　）</p>
+                </div>
+              </section>
+
+              <!-- 作答：解答题（分步自评 + 关键结论） -->
+              <section id="answer-subjective" class="rounded-2xl border border-line bg-white p-7" aria-labelledby="subj-title">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <h3 id="subj-title" class="text-[15px] font-semibold">分步对照 + 步骤自评</h3>
+                    <p class="mt-1 text-[12.5px] text-muted">解答题不设「AI 打分」。每一步选一档自评，关键结论可选填 LaTeX，由服务端做符号等价校验。</p>
+                  </div>
+                  <label class="inline-flex cursor-pointer items-center gap-2 text-[12.5px] text-ink-soft">
+                    <input type="checkbox" id="hide-steps" class="size-4 accent-[#c2402a]">遮住解析（二刷模式）
+                  </label>
+                </div>
+
+                <ol class="mt-4 space-y-3">
+                  <li class="step rounded-xl border border-line p-4" data-seq="1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="grid size-6 flex-none place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">1</span>
+                      <p class="text-[14px] font-medium">判别类型：检验是否与路径无关</p>
+                      <span class="chip ml-auto bg-[#f1eee6] text-ink-soft">约 60 秒</span>
+                    </div>
+                    <div class="step-body mt-3">
+                      <p class="text-[13px] leading-relaxed text-ink-soft">令 \(P=e^{y},\ Q=x e^{y}+2x\)，则 \(\dfrac{\partial Q}{\partial x}-\dfrac{\partial P}{\partial y}=2\neq 0\)，积分与路径有关，考虑补线后用格林公式。</p>
+                      <div class="math-block mt-2 rounded-lg bg-[#faf8f2] px-4 py-2.5 text-[14px]">\[ \frac{\partial Q}{\partial x}=e^{y}+2,\qquad \frac{\partial P}{\partial y}=e^{y} \]</div>
+                    </div>
+                    <div class="mt-3 flex flex-wrap items-center gap-2.5">
+                      <div class="flex gap-1.5" role="group" aria-label="第 1 步自评">
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-teal aria-pressed:border-teal aria-pressed:bg-[#e7f1ee] aria-pressed:text-teal" data-rate="OK" aria-pressed="false">做对</button>
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-amber aria-pressed:border-amber aria-pressed:bg-[#fdf3e1] aria-pressed:text-[#7a5010]" data-rate="STUCK" aria-pressed="false">卡住</button>
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-accent-ink" data-rate="UNKNOWN" aria-pressed="false">完全不会</button>
+                      </div>
+                      <input type="text" class="field h-8 max-w-[300px] flex-1 text-[12.5px]" placeholder="关键结论（选填），如 \frac{\partial Q}{\partial x}-\frac{\partial P}{\partial y}=2" aria-label="第 1 步关键结论 LaTeX" data-expr="1">
+                    </div>
+                  </li>
+
+                  <li class="step rounded-xl border border-line p-4" data-seq="2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="grid size-6 flex-none place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">2</span>
+                      <p class="text-[14px] font-medium">补线段 \(AO\)，用格林公式算闭曲线积分</p>
+                      <span class="chip ml-auto bg-[#f1eee6] text-ink-soft">约 90 秒</span>
+                    </div>
+                    <div class="step-body mt-3">
+                      <p class="text-[13px] leading-relaxed text-ink-soft">补有向线段 \(AO:\ y=x\)（从 \(A(1,1)\) 到 \(O(0,0)\)），则 \(L+AO\) 为正向闭曲线，围成区域 \(D=\{(x,y)\mid 0\le x\le 1,\ x^{2}\le y\le x\}\)。</p>
+                      <div class="math-block mt-2 rounded-lg bg-[#faf8f2] px-4 py-2.5 text-[14px]">\[ \oint_{L+AO}P\,\mathrm{d}x+Q\,\mathrm{d}y=\iint_{D}2\,\mathrm{d}x\,\mathrm{d}y=2\left(\frac{1}{2}-\frac{1}{3}\right)=\frac{1}{3} \]</div>
+                    </div>
+                    <div class="mt-3 flex flex-wrap items-center gap-2.5">
+                      <div class="flex gap-1.5" role="group" aria-label="第 2 步自评">
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-teal aria-pressed:border-teal aria-pressed:bg-[#e7f1ee] aria-pressed:text-teal" data-rate="OK" aria-pressed="false">做对</button>
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-amber aria-pressed:border-amber aria-pressed:bg-[#fdf3e1] aria-pressed:text-[#7a5010]" data-rate="STUCK" aria-pressed="false">卡住</button>
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-accent-ink" data-rate="UNKNOWN" aria-pressed="false">完全不会</button>
+                      </div>
+                      <input type="text" class="field h-8 max-w-[300px] flex-1 text-[12.5px]" placeholder="关键结论（选填），如 1/3" aria-label="第 2 步关键结论 LaTeX" data-expr="2">
+                    </div>
+                  </li>
+
+                  <li class="step rounded-xl border border-line p-4" data-seq="3">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="grid size-6 flex-none place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">3</span>
+                      <p class="text-[14px] font-medium">计算补线上的积分 \(\int_{AO}\)</p>
+                      <span class="chip ml-auto bg-[#f1eee6] text-ink-soft">约 60 秒</span>
+                    </div>
+                    <div class="step-body mt-3">
+                      <p class="text-[13px] leading-relaxed text-ink-soft">在 \(AO\) 上 \(y=x,\ \mathrm{d}y=\mathrm{d}x\)，从 \(x=1\) 积到 \(x=0\)：</p>
+                      <div class="math-block mt-2 rounded-lg bg-[#faf8f2] px-4 py-2.5 text-[14px]">\[ \int_{AO}=\int_{1}^{0}\left[e^{x}(1+x)+2x\right]\mathrm{d}x=\left[x e^{x}+x^{2}\right]_{1}^{0}=-(e+1) \]</div>
+                    </div>
+                    <div class="mt-3 flex flex-wrap items-center gap-2.5">
+                      <div class="flex gap-1.5" role="group" aria-label="第 3 步自评">
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-teal aria-pressed:border-teal aria-pressed:bg-[#e7f1ee] aria-pressed:text-teal" data-rate="OK" aria-pressed="false">做对</button>
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-amber aria-pressed:border-amber aria-pressed:bg-[#fdf3e1] aria-pressed:text-[#7a5010]" data-rate="STUCK" aria-pressed="false">卡住</button>
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-accent-ink" data-rate="UNKNOWN" aria-pressed="false">完全不会</button>
+                      </div>
+                      <input type="text" class="field h-8 max-w-[300px] flex-1 text-[12.5px]" placeholder="关键结论（选填），如 -(e+1)" aria-label="第 3 步关键结论 LaTeX" data-expr="3">
+                    </div>
+                  </li>
+
+                  <li class="step rounded-xl border border-line p-4" data-seq="4">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="grid size-6 flex-none place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">4</span>
+                      <p class="text-[14px] font-medium">相减得结果，检查方向与符号</p>
+                      <span class="chip ml-auto bg-[#f1eee6] text-ink-soft">约 30 秒</span>
+                    </div>
+                    <div class="step-body mt-3">
+                      <p class="text-[13px] leading-relaxed text-ink-soft">\(I=\oint_{L+AO}-\int_{AO}=\dfrac{1}{3}+(e+1)=e+\dfrac{4}{3}\)。</p>
+                      <div class="math-block mt-2 rounded-lg bg-[#faf8f2] px-4 py-2.5 text-[14px]">\[ I=\frac{1}{3}-\left[-(e+1)\right]=e+\frac{4}{3} \]</div>
+                    </div>
+                    <div class="mt-3 flex flex-wrap items-center gap-2.5">
+                      <div class="flex gap-1.5" role="group" aria-label="第 4 步自评">
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-teal aria-pressed:border-teal aria-pressed:bg-[#e7f1ee] aria-pressed:text-teal" data-rate="OK" aria-pressed="false">做对</button>
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-amber aria-pressed:border-amber aria-pressed:bg-[#fdf3e1] aria-pressed:text-[#7a5010]" data-rate="STUCK" aria-pressed="false">卡住</button>
+                        <button type="button" class="rate h-8 rounded-lg border border-line px-3 text-[12.5px] text-ink-soft hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-accent-ink" data-rate="UNKNOWN" aria-pressed="false">完全不会</button>
+                      </div>
+                      <input type="text" class="field h-8 max-w-[300px] flex-1 text-[12.5px]" placeholder="最终结果（选填），如 e+4/3" aria-label="第 4 步关键结论 LaTeX" data-expr="4">
+                    </div>
+                  </li>
+                </ol>
+
+                <div class="mt-5 flex flex-wrap items-center gap-3">
+                  <button type="button" id="submit-steps" class="btn btn-primary h-10 px-5">提交本题</button>
+                  <button type="button" id="ask-inline" class="btn btn-ghost h-10"><iconify-icon icon="@fixed:lucide:sparkles" aria-hidden="true" class="text-[15px] text-sky"></iconify-icon>这步没懂，问智能体</button>
+                  <p class="text-[12.5px] text-muted">提交后写入作答记录，并按步骤通过率折算一次掌握度观测。</p>
+                </div>
+
+                <!-- 判分结果 -->
+                <div id="result-subjective" class="mt-5 hidden rounded-2xl border border-[#bcd9d2] bg-[#f2f8f6] p-5" role="status">
+                  <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <p class="text-[12.5px] text-teal">已提交 · 分步对照结果</p>
+                      <p class="mt-1 font-serif text-[24px] font-semibold leading-none">步骤通过率 <span id="res-rate">0.50</span><span class="text-[14px] font-normal text-muted"> / 0.80</span></p>
+                      <p id="res-note" class="mt-2 text-[13px] leading-relaxed text-ink-soft"></p>
+                    </div>
+                    <div class="grid gap-1.5 text-[12.5px]">
+                      <p>正确结果：\(e+\dfrac{4}{3}\)</p>
+                      <p id="res-stuck" class="text-amber"></p>
+                      <p id="res-mastery" class="text-ink-soft"></p>
+                    </div>
+                  </div>
+                  <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-[#cfe3de] pt-4">
+                    <a href="wrong.html" class="btn btn-ghost h-8 px-3 text-[12.5px]">加入错题本</a>
+                    <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" data-action="review">排入复习（第 1/3/7 天）</button>
+                    <a href="notes.html" class="btn btn-ghost h-8 px-3 text-[12.5px]">导出笔记</a>
+                    <button type="button" class="btn btn-primary h-8 px-3 text-[12.5px] q-next" data-dir="下一题：第 18 题">下一题：第 18 题</button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 作答：客观题 -->
+              <section id="answer-objective" class="hidden rounded-2xl border border-line bg-white p-7" aria-labelledby="obj-title">
+                <h3 id="obj-title" class="text-[15px] font-semibold">选择作答</h3>
+                <p class="mt-1 text-[12.5px] text-muted">选择 / 填空按规则比对唯一真源答案，判分由服务端完成。</p>
+                <div class="mt-4 grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="选项">
+                  <button type="button" class="opt flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14.5px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="A" aria-pressed="false"><span class="grid size-7 flex-none place-items-center rounded-full border border-line text-[12.5px] font-semibold">A</span>\(\dfrac{1}{4}\)</button>
+                  <button type="button" class="opt flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14.5px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="B" aria-pressed="false"><span class="grid size-7 flex-none place-items-center rounded-full border border-line text-[12.5px] font-semibold">B</span>\(\dfrac{1}{2}\)</button>
+                  <button type="button" class="opt flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14.5px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="C" aria-pressed="false"><span class="grid size-7 flex-none place-items-center rounded-full border border-line text-[12.5px] font-semibold">C</span>\(1\)</button>
+                  <button type="button" class="opt flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14.5px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="D" aria-pressed="false"><span class="grid size-7 flex-none place-items-center rounded-full border border-line text-[12.5px] font-semibold">D</span>\(0\)</button>
+                </div>
+                <div class="mt-5 flex flex-wrap items-center gap-3">
+                  <button type="button" id="submit-obj" class="btn btn-primary h-10 px-5">提交答案</button>
+                  <button type="button" id="ask-inline-2" class="btn btn-ghost h-10"><iconify-icon icon="@fixed:lucide:sparkles" aria-hidden="true" class="text-[15px] text-sky"></iconify-icon>问智能体</button>
+                </div>
+                <div id="result-objective" class="mt-5 hidden rounded-2xl border border-[#eec4b8] bg-[#fdf5f2] p-5" role="status">
+                  <p class="text-[13px] font-medium">你的答案：<span id="obj-mine">—</span>　·　正确答案：B</p>
+                  <p class="mt-2 text-[13px] leading-7 text-ink-soft">解析：由 \(f(0)=0\) 及 \(f'(0)=1\) 得 \(f(x)=x+o(x)\)，故 \(\int_0^x f(t)\mathrm{d}t=\frac{x^2}{2}+o(x^2)\)，极限为 \(\frac12\)。</p>
+                  <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-[#f0d9d1] pt-3">
+                    <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" data-action="review">加入错题本</button>
+                    <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" data-action="review">排入复习</button>
+                    <a href="practice.html" class="btn btn-quiet h-8 px-3 text-[12.5px]">回到题号墙</a>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 易错陷阱 / 模板 -->
+              <section id="after-submit" class="rounded-2xl border border-line bg-white p-7">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <h3 class="text-[15px] font-semibold">提交后可查看：易错陷阱与母题模板</h3>
+                  <span class="chip bg-[#f1eee6] text-muted">当前为未提交状态</span>
+                </div>
+                <div class="mt-4 grid gap-3 md:grid-cols-2">
+                  <div class="rounded-xl bg-[#faf8f2] p-4">
+                    <p class="text-[12.5px] font-medium text-ink-soft">易错陷阱（来自题目 tags）</p>
+                    <ul class="mt-2 space-y-1.5 text-[12.5px] leading-relaxed text-ink-soft">
+                      <li>· 补线方向写反：\(AO\) 是「从 \(A\) 到 \(O\)」，不是 \(OA\)。</li>
+                      <li>· 闭曲线方向与格林公式符号：本题 \(L+AO\) 为正向，取正号。</li>
+                      <li>· \(e^{y}\) 对 \(x\) 求偏导为 0 的误写。</li>
+                    </ul>
+                  </div>
+                  <div class="rounded-xl bg-[#faf8f2] p-4">
+                    <p class="text-[12.5px] font-medium text-ink-soft">母题模板</p>
+                    <p class="mt-2 text-[12.5px] leading-relaxed text-ink-soft">非封闭曲线 + \(\left(\partial Q/\partial x-\partial P/\partial y\right)\neq 0\) → 补线（优先补坐标轴或直线）→ 格林公式 → 减去补线积分 → 核对方向。</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- 右侧栏 -->
+            <aside class="min-w-0 space-y-5" aria-label="辅助面板">
+              <!-- 问智能体 -->
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <div class="flex items-center gap-2">
+                  <span class="grid size-8 place-items-center rounded-lg bg-[#eef2f8] text-sky"><iconify-icon icon="@fixed:lucide:sparkles" aria-hidden="true" class="text-[16px]"></iconify-icon></span>
+                  <div>
+                    <h3 class="text-[14px] font-semibold">问智能体</h3>
+                    <p class="text-[11.5px] text-muted">苏格拉底式三轮引导 · 不直接给答案</p>
+                  </div>
+                </div>
+                <p class="mt-3 text-[12.5px] leading-relaxed text-ink-soft">带上你的作答、卡住的步骤与本考点近 7 次错因发问；服务端自动补全上下文，你只传 ids。</p>
+                <button type="button" id="open-drawer" class="btn btn-primary mt-4 h-9 w-full">
+                  <iconify-icon icon="@fixed:lucide:message-square" aria-hidden="true" class="text-[15px]"></iconify-icon>一键专属解答
+                </button>
+                <ol class="mt-4 space-y-2 text-[12px] text-muted">
+                  <li class="flex items-center gap-2"><span class="grid size-4 place-items-center rounded-full bg-[#f1eee6] text-[10px] font-semibold">1</span>思路提示：该用哪个定理 / 公式</li>
+                  <li class="flex items-center gap-2"><span class="grid size-4 place-items-center rounded-full bg-[#f1eee6] text-[10px] font-semibold">2</span>分步框架：不给数值</li>
+                  <li class="flex items-center gap-2"><span class="grid size-4 place-items-center rounded-full bg-[#f1eee6] text-[10px] font-semibold">3</span>完整解析 + 陷阱 + 模板</li>
+                </ol>
+                <p class="mt-3 rounded-lg bg-[#faf8f2] px-3 py-2 text-[11.5px] leading-relaxed text-muted">今日额度 12 / 30 · 单次对话成本上限 ¥0.05</p>
+              </section>
+
+              <!-- 公式速查 -->
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[14px] font-semibold">公式速查（做题侧栏）</h3>
+                  <a href="formulas.html" class="text-[12px] text-sky hover:underline">全部</a>
+                </div>
+                <p class="mt-3 text-[13px] font-medium">格林公式</p>
+                <div class="math-block mt-2 rounded-xl bg-[#faf8f2] px-3 py-3 text-[13.5px] leading-8">
+                  \[ \oint_{\partial D^{+}} P\,\mathrm{d}x+Q\,\mathrm{d}y=\iint_{D}\left(\frac{\partial Q}{\partial x}-\frac{\partial P}{\partial y}\right)\mathrm{d}x\,\mathrm{d}y \]
+                </div>
+                <p class="mt-2 text-[12px] leading-relaxed text-ink-soft">使用条件：\(P,Q\) 在闭区域上有一阶连续偏导；曲线为正向（逆时针）；不封闭时先补线。</p>
+                <div class="mt-3 flex items-center justify-between border-t border-line-2 pt-3 text-[12px]">
+                  <span class="text-muted">关联真题 5 道</span>
+                  <a href="practice.html" class="text-sky hover:underline">去做题</a>
+                </div>
+              </section>
+
+              <!-- 考点掌握度 -->
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[14px] font-semibold">本考点掌握度</h3>
+                  <a href="kp.html#kp-lineint" class="text-[12px] text-sky hover:underline">考点详情</a>
+                </div>
+                <div class="mt-3">
+                  <div class="flex items-baseline justify-between text-[13px]"><span>曲线积分 · 格林公式</span><span class="tabular text-muted">p 0.31</span></div>
+                  <div class="mbar mt-2"><span style="width:31%;background:linear-gradient(90deg,#c2402a,#d9563d)"></span></div>
+                  <p class="mt-2 text-[12px] text-ink-soft">等级 2 / 5 · 近 7 次作答错 5 次，主要错因 COMPUTE（4）</p>
+                </div>
+                <div class="hairline mt-4 pt-3">
+                  <p class="text-[12px] font-medium text-ink-soft">前置依赖（kp_closure）</p>
+                  <ul class="mt-2 space-y-2 text-[12.5px]">
+                    <li class="flex items-center justify-between"><a href="kp.html#kp-defint" class="hover:text-sky">定积分的计算与性质</a><span class="tabular text-teal">p 0.66</span></li>
+                    <li class="flex items-center justify-between"><a href="kp.html#kp-lineint" class="hover:text-sky">第一类 / 第二类曲线积分</a><span class="tabular text-amber">p 0.44</span></li>
+                    <li class="flex items-center justify-between"><a href="kp.html#kp-dualint" class="hover:text-sky">二重积分的计算</a><span class="tabular text-teal">p 0.58</span></li>
+                  </ul>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- AI 答疑抽屉（不打断做题） -->
+  <div id="drawer-mask" class="fixed inset-0 z-40 bg-ink/35 opacity-0 transition-opacity duration-200" hidden></div>
+  <section id="drawer" class="fixed right-0 top-0 z-50 flex h-full w-[452px] max-w-[100vw] translate-x-full flex-col border-l border-line bg-[#fbfaf6] shadow-[-24px_0_60px_-30px_rgba(22,32,47,0.45)] transition-transform duration-300" aria-label="AI 专属解答" aria-modal="true" role="dialog">
+    <header class="flex flex-none items-center gap-3 border-b border-line px-5 py-3.5">
+      <span class="grid size-8 place-items-center rounded-lg bg-ink text-white"><iconify-icon icon="@fixed:lucide:sparkles" aria-hidden="true" class="text-[15px]"></iconify-icon></span>
+      <div class="min-w-0 flex-1">
+        <p class="text-[13.5px] font-semibold">AI 专属解答 · 2024 数一 17 题</p>
+        <p class="text-[11.5px] text-muted">入口：刷题页题干旁 · entry_point=PRACTICE</p>
+      </div>
+      <button type="button" id="close-drawer" class="tb-icon-btn size-8" aria-label="关闭答疑抽屉">
+        <iconify-icon icon="@fixed:lucide:x" aria-hidden="true" class="text-[16px]"></iconify-icon>
+      </button>
+    </header>
+
+    <!-- 三轮引导进度 -->
+    <div class="flex flex-none items-center gap-1.5 border-b border-line-2 bg-white px-5 py-3" id="guide-progress">
+      <div class="flex flex-1 items-center gap-2 text-[11.5px]" data-round="1">
+        <span class="grid size-5 place-items-center rounded-full bg-ink text-[10.5px] font-semibold text-white">1</span><span class="font-medium text-ink">思路提示</span>
+      </div>
+      <span class="h-px w-4 bg-line"></span>
+      <div class="flex flex-1 items-center gap-2 text-[11.5px] text-muted" data-round="2">
+        <span class="grid size-5 place-items-center rounded-full bg-[#ece7db] text-[10.5px] font-semibold">2</span><span>分步框架</span>
+      </div>
+      <span class="h-px w-4 bg-line"></span>
+      <div class="flex flex-1 items-center gap-2 text-[11.5px] text-muted" data-round="3">
+        <span class="grid size-5 place-items-center rounded-full bg-[#ece7db] text-[10.5px] font-semibold">3</span><span>完整解析</span>
+      </div>
+    </div>
+
+    <div id="chat-scroll" class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+      <div class="flex justify-end">
+        <div class="max-w-[86%] rounded-2xl rounded-br-md bg-ink px-3.5 py-2.5 text-[13px] leading-relaxed text-white">
+          我做到第 2 步就卡住了：为什么要补线段 \(AO\)？我没想到可以补线。
+        </div>
+      </div>
+      <p class="text-center text-[11px] text-muted">已携带上下文：本题作答快照 · step_results · 该考点近 7 次错因 · 考纲条目 · 公式卡</p>
+    </div>
+
+    <!-- 底部动作条 -->
+    <div id="action-bar" class="hidden flex-none gap-1.5 border-t border-line bg-white px-4 py-2.5" role="group" aria-label="回流动作">
+      <button type="button" class="btn btn-ghost h-8 px-2.5 text-[12px]" data-flow="note"><iconify-icon icon="@fixed:lucide:file-text" aria-hidden="true" class="text-[13px]"></iconify-icon>导出笔记</button>
+      <button type="button" class="btn btn-ghost h-8 px-2.5 text-[12px]" data-flow="wrong"><iconify-icon icon="@fixed:lucide:notebook-pen" aria-hidden="true" class="text-[13px]"></iconify-icon>加入错题</button>
+      <button type="button" class="btn btn-ghost h-8 px-2.5 text-[12px]" data-flow="review"><iconify-icon icon="@fixed:lucide:calendar-days" aria-hidden="true" class="text-[13px]"></iconify-icon>排入复习</button>
+    </div>
+
+    <!-- 输入区 -->
+    <div class="flex-none border-t border-line bg-white px-4 py-3">
+      <div id="quick-replies" class="mb-2 flex flex-wrap gap-1.5"></div>
+      <form id="chat-form" class="flex items-end gap-2">
+        <label class="sr-only" for="chat-input">继续追问</label>
+        <textarea id="chat-input" rows="1" class="field h-10 flex-1 resize-none py-2.5 leading-5" placeholder="继续追问，或说「我懂了」"></textarea>
+        <button type="submit" class="btn btn-primary h-10 px-4" aria-label="发送">
+          <iconify-icon icon="@fixed:lucide:send" aria-hidden="true" class="text-[15px]"></iconify-icon>
+        </button>
+      </form>
+      <p class="mt-1.5 text-[11px] text-muted">SSE 流式输出 · guide_round 存于会话状态，断线可恢复 · 拒答阈值 τ=0.45</p>
+    </div>
+  </section>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      /* ---------- 参数：默认解答题，?id=q3 为客观题 ---------- */
+      const params = new URLSearchParams(location.search);
+      const qid = params.get('id') || 'q17';
+      const isObjective = qid === 'q3';
+      if (!['q1', 'q17', 'q3'].includes(qid)) {
+        const banner = document.getElementById('demo-banner');
+        const n = (qid.match(/\d+/) || ['17'])[0];
+        banner.classList.remove('hidden');
+        banner.classList.add('flex');
+        document.getElementById('demo-banner-text').innerHTML = `你从题号墙点开的是<b class="font-medium">第 ${n} 题</b>。原型只完整录入了两道示例题（第 17 题 · 解答题、第 3 题 · 选择题），下面展示的是<b class="font-medium">第 17 题</b>的完整作答流程；其余题目在真实系统中来自题库和本站原创解析。`;
+      }
+
+      /* 每题用时计时 */
+      let seconds = 4 * 60 + 12;
+      const timer = document.getElementById('q-timer');
+      setInterval(() => {
+        seconds += 1;
+        timer.textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+      }, 1000);
+
+      /* 题型切换 */
+      if (isObjective) {
+        document.getElementById('stem-subjective').classList.add('hidden');
+        document.getElementById('stem-objective').classList.remove('hidden');
+        document.getElementById('answer-subjective').classList.add('hidden');
+        document.getElementById('answer-objective').classList.remove('hidden');
+        document.getElementById('q-type-chip').textContent = '第 3 题 · 选择题 · 5 分';
+        document.getElementById('q-title-text').textContent = '第 3 题 · 变上限积分的极限';
+        document.body.dataset.title = '做题 · 第 3 题';
+      }
+
+      /* ---------- 收藏 / 更多 ---------- */
+      const fav = document.getElementById('btn-bookmark');
+      fav.addEventListener('click', () => {
+        const on = fav.getAttribute('aria-pressed') !== 'true';
+        fav.setAttribute('aria-pressed', String(on));
+        fav.classList.toggle('border-amber', on);
+        fav.classList.toggle('bg-[#fdf3e1]', on);
+        MathPrep.toast(on ? '已收藏，可在题号墙以星标查看' : '已取消收藏');
+      });
+      document.getElementById('btn-more').addEventListener('click', () => MathPrep.toast('更多操作：加入题单 · 标记二刷 · 复制题目链接 · 纠错反馈'));
+      document.querySelectorAll('.q-nav, .q-next').forEach((btn) =>
+        btn.addEventListener('click', () => MathPrep.toast('原型演示：本套卷仅完整展开示例题，' + btn.dataset.dir + '在完整题库中可用'))
+      );
+
+      /* ---------- 解答题：步骤自评 ---------- */
+      const steps = [...document.querySelectorAll('.step')];
+      const state = { rates: {}, verified: {} };
+
+      steps.forEach((step) => {
+        step.querySelectorAll('.rate').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.rates[step.dataset.seq] = btn.dataset.rate;
+            step.querySelectorAll('.rate').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          });
+        });
+      });
+
+      /* 二刷：遮住解析 */
+      document.getElementById('hide-steps').addEventListener('change', (event) => {
+        document.querySelectorAll('.step-body').forEach((body) => {
+          body.classList.toggle('blur-[6px]', event.target.checked);
+          body.classList.toggle('select-none', event.target.checked);
+          body.title = event.target.checked ? '二刷模式：鼠标移开解析，先自己写一遍' : '';
+        });
+        MathPrep.toast(event.target.checked ? '二刷模式：已遮住解析' : '已恢复解析');
+      });
+
+      /* 提交：步骤通过率 + 掌握度变化 */
+      document.getElementById('submit-steps').addEventListener('click', () => {
+        const total = steps.length;
+        let ok = 0;
+        let stuck = 0;
+        steps.forEach((step) => {
+          const seq = step.dataset.seq;
+          const rate = state.rates[seq];
+          if (rate === 'OK') ok += 1;
+          if (!stuck && (rate === 'STUCK' || rate === 'UNKNOWN')) stuck = Number(seq);
+          step.classList.toggle('border-teal', rate === 'OK');
+          step.classList.toggle('border-amber', rate === 'STUCK');
+          step.classList.toggle('border-accent', rate === 'UNKNOWN');
+        });
+        if (!Object.keys(state.rates).length) {
+          MathPrep.toast('请先给每一步选一档自评（做对 / 卡住 / 完全不会）');
+          return;
+        }
+        const rate = ok / total;
+        const pass = rate >= 0.8;
+        document.getElementById('res-rate').textContent = rate.toFixed(2);
+        document.getElementById('res-note').innerHTML = pass
+          ? '通过率 ≥ 0.80，折算为一次「答对」观测：掌握度 p 0.31 → <b>0.37</b>，下一步：进阶变式 2 题。'
+          : '通过率 &lt; 0.80，本次不写「答对」观测；掌握度 p 0.31 → <b>0.33</b>，下一步：分步引导（STEP_GUIDE）。';
+        document.getElementById('res-stuck').textContent = stuck ? `首个卡点：第 ${stuck} 步` : '没有卡住的步骤';
+        document.getElementById('res-mastery').textContent = '规则输出：' + (pass ? 'NEXT_ACTION = ADVANCE' : 'NEXT_ACTION = STEP_GUIDE');
+        const box = document.getElementById('result-subjective');
+        box.classList.remove('hidden');
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const chip = document.querySelector('#after-submit .chip');
+        chip.textContent = '已提交 · 解析已解锁';
+        chip.className = 'chip bg-[#e7f1ee] text-teal';
+        MathPrep.renderMath(box);
+      });
+
+      /* ---------- 客观题：提交 ---------- */
+      let picked = '';
+      document.querySelectorAll('.opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          picked = btn.dataset.opt;
+          document.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        });
+      });
+      document.getElementById('submit-obj').addEventListener('click', () => {
+        if (!picked) {
+          MathPrep.toast('请先选择一个选项');
+          return;
+        }
+        const box = document.getElementById('result-objective');
+        document.getElementById('obj-mine').textContent = picked + (picked === 'B' ? '（正确）' : '（错误）');
+        box.classList.remove('hidden');
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        MathPrep.toast(picked === 'B' ? '答对：掌握度 p 0.41 → 0.46' : '答错：已按 COMPUTE 归因，排入第 1 天复习');
+      });
+
+      document.querySelectorAll('[data-action="review"]').forEach((btn) => {
+        btn.addEventListener('click', () => MathPrep.toast('已排入抗遗忘复习：第 1 / 3 / 7 / 15 天'));
+      });
+
+      /* ---------- AI 答疑抽屉 ---------- */
+      const mask = document.getElementById('drawer-mask');
+      const drawer = document.getElementById('drawer');
+      const scroller = document.getElementById('chat-scroll');
+      const actionBar = document.getElementById('action-bar');
+      const quick = document.getElementById('quick-replies');
+      const chatForm = document.getElementById('chat-form');
+      const chatInput = document.getElementById('chat-input');
+      let round = 0;
+      let busy = false;
+
+      const ROUNDS = {
+        1: {
+          text: `先不急着算，观察被积表达式：\\(e^{y}\\,\\mathrm{d}x+\\left(xe^{y}+2x\\right)\\mathrm{d}y\\)。
+
+① 这是第二类曲线积分，路径 \\(y=x^{2}\\) 是开口弧，**不封闭**；
+② 先检验是否与路径无关：\\(\\frac{\\partial Q}{\\partial x}=e^{y}+2\\)，\\(\\frac{\\partial P}{\\partial y}=e^{y}\\)，两者不相等，所以不能直接换路径；
+③ 但它们的差是常数 2 —— 这正是格林公式最顺手的情形。
+
+想一想：如果补上一条从 \\(A(1,1)\\) 回到 \\(O(0,0)\\) 的线段，闭曲线围成的区域面积你会算吗？[1]`,
+        },
+        2: {
+          text: `按你的卡点，只给框架，不填数值：
+
+第 1 步：写出 \\(P,Q\\)，算出 \\(\\frac{\\partial Q}{\\partial x}-\\frac{\\partial P}{\\partial y}\\)，确认「与路径有关但差为常数」；
+第 2 步：补有向线段 \\(AO\\)（从 \\(A\\) 到 \\(O\\)），说明 \\(L+AO\\) 是正向闭曲线，写出围成区域 \\(D\\) 的不等式；
+第 3 步：对闭曲线用格林公式，把二重积分化成 \\(2\\times\\) 区域面积；
+第 4 步：单独算补线上的积分（注意积分上下限是从 1 到 0），最后相减。[2]
+
+先试着写第 2 步，写完发我，我帮你对。`,
+        },
+        3: {
+          text: `下面是完整解析（判分仍由规则完成，我只做讲解）：
+
+\\(\\frac{\\partial Q}{\\partial x}-\\frac{\\partial P}{\\partial y}=2\\)，补 \\(AO:y=x\\) 得正向闭曲线 \\(L+AO\\)；
+\\(\\oint_{L+AO}=\\iint_{D}2\\,\\mathrm{d}x\\,\\mathrm{d}y=2\\left(\\frac12-\\frac13\\right)=\\frac13\\)；
+\\(\\int_{AO}=\\int_{1}^{0}\\left[e^{x}(1+x)+2x\\right]\\mathrm{d}x=-(e+1)\\)；
+故 \\(I=e+\\frac43\\)。[1]
+
+易错陷阱：补线方向写反；闭曲线定向与符号；把 \\(\\frac{\\partial Q}{\\partial x}\\) 写成 \\(e^{y}\\)。
+母题模板：非封闭 + 差为非零常数 → 补直线 → 格林 → 减补线 → 核方向。
+同类题：2021-num1-Q17、2018-num3-Q9。[3]`,
+        },
+      };
+
+      const QUICK = {
+        0: ['我卡在第 2 步，为什么想到补线？'],
+        1: ['还是卡住：给我分步框架', '我懂了，结束引导'],
+        2: ['给我第 3 轮的完整解析', '我懂了，结束引导'],
+        3: ['把刚才的整理成笔记', '再给我 1 道同类变式'],
+      };
+
+      function setProgress(n) {
+        document.querySelectorAll('#guide-progress [data-round]').forEach((el) => {
+          const r = Number(el.dataset.round);
+          const dot = el.querySelector('span');
+          const label = el.querySelector('span:last-child');
+          el.classList.toggle('text-muted', r > n);
+          el.classList.toggle('font-medium', r === n);
+          el.classList.toggle('text-ink', r <= n);
+          dot.className = 'grid size-5 place-items-center rounded-full text-[10.5px] font-semibold ' +
+            (r < n ? 'bg-teal text-white' : r === n ? 'bg-ink text-white' : 'bg-[#ece7db] text-ink-soft');
+          label.className = r === n ? 'font-medium text-ink' : r < n ? 'text-ink-soft' : 'text-muted';
+        });
+      }
+
+      function renderQuick() {
+        const items = QUICK[round] || [];
+        quick.innerHTML = items
+          .map((t) => `<button type="button" class="rounded-full border border-line bg-white px-3 py-1.5 text-[12px] text-ink-soft hover:border-[#c9c2b3] hover:text-ink">${t}</button>`)
+          .join('');
+      }
+
+      function boldMarkdown(html) {
+        return html.replace(/\*\*(.+?)\*\*/g, '<b class="font-semibold">$1</b>');
+      }
+
+      function addUser(text) {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex justify-end anim-up';
+        const bubble = document.createElement('div');
+        bubble.className = 'max-w-[86%] rounded-2xl rounded-br-md bg-ink px-3.5 py-2.5 text-[13px] leading-relaxed text-white';
+        bubble.textContent = text;
+        wrap.append(bubble);
+        scroller.append(wrap);
+        scroller.scrollTop = scroller.scrollHeight;
+      }
+
+      function streamAssistant(text, onDone) {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex gap-2.5 anim-up';
+        wrap.innerHTML = `<span class="mt-0.5 grid size-7 flex-none place-items-center rounded-lg bg-ink text-white"><iconify-icon icon="@fixed:lucide:sparkles" aria-hidden="true" class="text-[13px]"></iconify-icon></span>
+          <div class="min-w-0 max-w-[86%] rounded-2xl rounded-tl-md border border-line bg-white px-3.5 py-3 text-[13px] leading-7 text-ink">
+            <div class="body whitespace-pre-wrap"></div>
+            <div class="meta mt-2 hidden flex-wrap items-center gap-1.5"></div>
+          </div>`;
+        scroller.append(wrap);
+        const body = wrap.querySelector('.body');
+        const meta = wrap.querySelector('.meta');
+        const typing = document.createElement('p');
+        typing.className = 'typing text-[13px] pt-1';
+        typing.innerHTML = '<i></i><i></i><i></i>';
+        body.append(typing);
+
+        let i = 0;
+        const step = Math.max(2, Math.round(text.length / 150));
+        const timerId = setInterval(() => {
+          i += step;
+          body.textContent = text.slice(0, i);
+          body.classList.add('caret');
+          scroller.scrollTop = scroller.scrollHeight;
+          if (i >= text.length) {
+            clearInterval(timerId);
+            body.classList.remove('caret');
+            const CITE = {
+              1: 'question.html?id=q1',
+              2: 'formulas.html#f-green',
+              3: 'question.html?id=q16',
+            };
+            body.innerHTML = boldMarkdown(text).replace(
+              /\[(\d)\]/g,
+              (all, n) => `<a href="${CITE[n] || '#'}" class="mx-0.5 inline-flex h-5 items-center rounded bg-[#eef2f8] px-1.5 align-middle text-[11px] font-medium text-sky no-underline hover:bg-[#dfe8f5]" title="引用来源可跳原题">[${n}]</a>`
+            );
+            MathPrep.renderMath(wrap);
+            if (meta) {
+              meta.classList.remove('hidden');
+              meta.classList.add('flex');
+              meta.innerHTML = `<span class="text-[11px] text-muted">引用：</span>
+                <a href="question.html?id=q1" class="chip bg-[#eef2f8] text-sky">[1] 2024-num1-Q17 解析</a>
+                <a href="formulas.html#f-green" class="chip bg-[#eef2f8] text-sky">[2] 公式卡 · 格林公式</a>
+                <a href="question.html?id=q16" class="chip bg-[#eef2f8] text-sky">[3] 2018-num3-Q9</a>`;
+            }
+            busy = false;
+            if (onDone) onDone();
+            scroller.scrollTop = scroller.scrollHeight;
+          }
+        }, 40);
+      }
+
+      function runRound(n, onDone) {
+        round = n;
+        busy = true;
+        setProgress(n);
+        streamAssistant(ROUNDS[n].text, () => {
+          if (n === 3) {
+            actionBar.classList.remove('hidden');
+            actionBar.classList.add('flex');
+          }
+          renderQuick();
+          if (onDone) onDone();
+        });
+      }
+
+      function openDrawer() {
+        mask.hidden = false;
+        requestAnimationFrame(() => {
+          mask.classList.remove('opacity-0');
+          drawer.classList.remove('translate-x-full');
+        });
+        scroller.scrollTop = 0;
+        if (!round) {
+          busy = true;
+          setTimeout(() => runRound(1), 500);
+        }
+        document.getElementById('close-drawer').focus();
+      }
+
+      function closeDrawer() {
+        mask.classList.add('opacity-0');
+        drawer.classList.add('translate-x-full');
+        setTimeout(() => (mask.hidden = true), 220);
+        document.getElementById('open-drawer').focus();
+      }
+
+      document.getElementById('open-drawer').addEventListener('click', openDrawer);
+      document.getElementById('ask-inline').addEventListener('click', openDrawer);
+      document.getElementById('ask-inline-2').addEventListener('click', openDrawer);
+      document.getElementById('close-drawer').addEventListener('click', closeDrawer);
+      mask.addEventListener('click', closeDrawer);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !mask.hidden) closeDrawer();
+      });
+
+      quick.addEventListener('click', (event) => {
+        const btn = event.target.closest('button');
+        if (!btn || busy) return;
+        handleSend(btn.textContent);
+      });
+
+      function handleSend(text) {
+        if (!text.trim() || busy) return;
+        addUser(text.trim());
+        if (/懂了|明白了/.test(text)) {
+          const wrap = document.createElement('div');
+          wrap.className = 'flex gap-2.5 anim-up';
+          wrap.innerHTML = `<span class="mt-0.5 grid size-7 flex-none place-items-center rounded-lg bg-ink text-white"><iconify-icon icon="@fixed:lucide:sparkles" aria-hidden="true" class="text-[13px]"></iconify-icon></span>
+            <div class="min-w-0 max-w-[86%] rounded-2xl rounded-tl-md border border-line bg-white px-3.5 py-3 text-[13px] leading-7">
+              很好，引导提前结束。已为你沉淀一张知识卡片：<b class="font-medium">补线 + 格林公式</b>，并排入第 1 / 3 / 7 天复习。
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                <a href="notes.html" class="btn btn-ghost h-7 px-2.5 text-[12px]">查看知识卡片</a>
+                <button type="button" class="btn btn-ghost h-7 px-2.5 text-[12px]" data-flow="review">排入复习</button>
+              </div>
+            </div>`;
+          scroller.append(wrap);
+          scroller.scrollTop = scroller.scrollHeight;
+          actionBar.classList.remove('hidden');
+          actionBar.classList.add('flex');
+          quick.innerHTML = '';
+          return;
+        }
+        const nextRound = Math.min(3, round + 1);
+        runRound(nextRound);
+      }
+
+      chatForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const text = chatInput.value;
+        chatInput.value = '';
+        handleSend(text);
+      });
+      chatInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          chatForm.requestSubmit();
+        }
+      });
+
+      actionBar.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-flow]');
+        if (!btn) return;
+        const map = {
+          note: '已导出知识卡片（Markdown + LaTeX），可在「我的笔记」查看',
+          wrong: '已加入错题本，归因 COMPUTE',
+          review: '已排入抗遗忘复习：第 1 / 3 / 7 / 15 天',
+        };
+        MathPrep.toast(map[btn.dataset.flow]);
+      });
+      scroller.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-flow]');
+        if (btn) MathPrep.toast('已排入抗遗忘复习：第 1 / 3 / 7 / 15 天');
+      });
+    })();
+  </script>
+</body>
+</html>

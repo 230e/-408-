@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>考点图谱 · 数研 考研数学</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-page="kp" data-title="考点图谱" data-crumb="数研 / 学习 / 考点图谱">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 class="font-serif text-[22px] font-semibold">考点图谱 · 数学一</h2>
+              <p class="mt-1 text-[13px] text-muted">按专题展开，逐考点给出 <b class="font-medium text-ink-soft">历年平均分值（考频）</b>、你的掌握度 \(p\)、前置依赖链与关联真题。</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-[12.5px] text-ink-soft">
+                <input type="checkbox" id="only-weak" class="size-4 accent-[#c2402a]">只看薄弱（p &lt; 0.5）
+              </label>
+              <button type="button" id="expand-all" class="btn btn-ghost h-9">展开全部专题</button>
+            </div>
+          </div>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_306px]">
+            <div id="kp-tree" class="min-w-0 space-y-4"></div>
+
+            <aside class="min-w-0 space-y-5">
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14px] font-semibold">大纲隔离</h3>
+                <p class="mt-1.5 text-[12.5px] leading-relaxed text-ink-soft">当前科类：<b class="font-medium text-ink">数学一</b>。数二不考概率统计与无穷级数（部分），切换科类后考点、考频、热力图与前置链都会按大纲重新过滤。</p>
+                <div class="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-[#f4f1ea] p-1" role="group" aria-label="科类">
+                  <button type="button" class="kp-exam h-8 rounded-lg text-[12.5px] font-medium text-ink-soft aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-sm" data-exam="NUM1" aria-pressed="true">数学一</button>
+                  <button type="button" class="kp-exam h-8 rounded-lg text-[12.5px] font-medium text-ink-soft aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-sm" data-exam="NUM2" aria-pressed="false">数学二</button>
+                  <button type="button" class="kp-exam h-8 rounded-lg text-[12.5px] font-medium text-ink-soft aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-sm" data-exam="NUM3" aria-pressed="false">数学三</button>
+                </div>
+                <p id="exam-note" class="mt-2 text-[11.5px] text-muted">数一：高数 56% · 线代 22% · 概率 22%</p>
+              </section>
+
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14px] font-semibold">掌握度等级（BKT 概率）</h3>
+                <ul class="mt-3 space-y-2.5 text-[12.5px]">
+                  <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-teal">Lv.5</b>已掌握</span><span class="tabular text-muted">p ≥ 0.80</span></li>
+                  <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-teal">Lv.4</b>较稳</span><span class="tabular text-muted">0.65 – 0.80</span></li>
+                  <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-sky">Lv.3</b>会做但不稳</span><span class="tabular text-muted">0.50 – 0.65</span></li>
+                  <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-amber">Lv.2</b>易错</span><span class="tabular text-muted">0.35 – 0.50</span></li>
+                  <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-accent">Lv.1</b>未掌握</span><span class="tabular text-muted">p &lt; 0.35</span></li>
+                </ul>
+                <p class="mt-3 text-[11.5px] leading-relaxed text-muted">等级只做展示，推荐与排序用的是原始 \(p\) 值；考频是统计量「历年平均」，与卷面分值口径分开。</p>
+              </section>
+
+              <section class="rounded-2xl bg-ink p-5 text-white">
+                <p class="text-[11.5px] tracking-[0.16em] text-white/45">前置依赖补漏 · kp_closure</p>
+                <p class="mt-2 text-[13.5px] leading-relaxed">级数判敛反复错时，沿祖先链上溯 3 层：<br><span class="text-white/70">级数判敛 → 正项级数 → 极限的计算 → 等价无穷小（p 0.38）</span></p>
+                <p class="mt-2 text-[12px] leading-relaxed text-white/55">对 \(p<0.5\) 的前置考点，由 Java 在计划里插入 KP_STUDY 补漏任务；同一前置 7 天内只补一次。</p>
+                <a href="plan.html" class="btn btn-primary mt-4 h-9 w-full">查看补漏任务</a>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const DATA = [
+        {
+          id: 'm-limit', name: '函数、极限、连续', module: '高等数学', open: true,
+          kps: [
+            { id: 'kp-equiv', name: '等价无穷小', p: 0.41, freq: 16, q: 28, diff: 2, pre: ['极限的计算', '泰勒公式'], qs: ['2021-num1-Q17', '2018-num3-Q9', '2016-num2-Q1'] },
+            { id: 'kp-limit', name: '极限的计算（七种未定式）', p: 0.52, freq: 14, q: 34, diff: 2, pre: ['等价无穷小', '洛必达法则'], qs: ['2023-num1-Q1', '2019-num1-Q1'] },
+            { id: 'kp-squeeze', name: '夹逼准则与单调有界', p: 0.62, freq: 8, q: 12, diff: 3, pre: ['数列极限定义'], qs: ['2022-num1-Q18', '2017-num1-Q18'] },
+            { id: 'kp-cont', name: '连续与间断点', p: 0.70, freq: 9, q: 16, diff: 1, pre: ['极限的计算'], qs: ['2024-num1-Q1', '2015-num3-Q1'] },
+          ],
+        },
+        {
+          id: 'm-diff', name: '一元函数微分学', module: '高等数学', open: true,
+          kps: [
+            { id: 'kp-mvt', name: '中值定理与证明题', p: 0.38, freq: 12, q: 15, diff: 3, pre: ['导数的定义', '罗尔定理'], qs: ['2023-num1-Q19', '2020-num1-Q18'] },
+            { id: 'kp-deriv', name: '导数与微分计算', p: 0.78, freq: 10, q: 22, diff: 1, pre: ['初等函数求导'], qs: ['2024-num1-Q2', '2021-num2-Q2'] },
+            { id: 'kp-lhopital', name: '洛必达法则', p: 0.71, freq: 8, q: 18, diff: 2, pre: ['极限的计算'], qs: ['2020-num1-Q1'] },
+          ],
+        },
+        {
+          id: 'm-int', name: '一元函数积分学', module: '高等数学', open: false,
+          kps: [
+            { id: 'kp-defint', name: '定积分的计算与性质', p: 0.66, freq: 15, q: 30, diff: 2, pre: ['不定积分计算', '变上限积分'], qs: ['2024-num1-Q3', '2022-num2-Q3'] },
+            { id: 'kp-indef', name: '不定积分计算', p: 0.60, freq: 11, q: 26, diff: 2, pre: ['基本积分公式'], qs: ['2021-num1-Q3'] },
+            { id: 'kp-intapp', name: '定积分的几何应用', p: 0.52, freq: 9, q: 14, diff: 2, pre: ['定积分的计算与性质'], qs: ['2023-num2-Q17'] },
+          ],
+        },
+        {
+          id: 'm-multi', name: '多元函数微积分学（数一）', module: '高等数学', open: false,
+          kps: [
+            { id: 'kp-lineint', name: '曲线积分 · 格林公式', p: 0.31, freq: 12, q: 16, diff: 3, pre: ['定积分的计算与性质', '第二类曲线积分', '二重积分的计算'], qs: ['2024-num1-Q17', '2021-num1-Q17', '2018-num3-Q9'] },
+            { id: 'kp-surface', name: '曲面积分 · 高斯公式', p: 0.27, freq: 12, q: 14, diff: 3, pre: ['二重积分的计算', '第二类曲面积分'], qs: ['2022-num1-Q19', '2019-num1-Q20'] },
+            { id: 'kp-dualint', name: '二重积分的计算', p: 0.58, freq: 11, q: 20, diff: 2, pre: ['定积分的计算与性质'], qs: ['2023-num1-Q12'] },
+            { id: 'kp-partial', name: '偏导数与全微分', p: 0.58, freq: 10, q: 24, diff: 2, pre: ['导数与微分计算'], qs: ['2021-num1-Q12', '2017-num1-Q12'] },
+          ],
+        },
+        {
+          id: 'm-series', name: '无穷级数（数一 / 数三）', module: '高等数学', open: false,
+          kps: [
+            { id: 'kp-series', name: '级数判敛', p: 0.36, freq: 14, q: 26, diff: 3, pre: ['正项级数判敛', '极限的计算'], qs: ['2020-num1-Q11', '2019-num1-Q4', '2016-num3-Q4'] },
+            { id: 'kp-power', name: '幂级数收敛域与和函数', p: 0.49, freq: 10, q: 18, diff: 3, pre: ['级数判敛'], qs: ['2022-num1-Q4', '2018-num1-Q4'] },
+          ],
+        },
+        {
+          id: 'm-ode', name: '常微分方程', module: '高等数学', open: false,
+          kps: [
+            { id: 'kp-ode1', name: '一阶微分方程', p: 0.64, freq: 8, q: 16, diff: 2, pre: ['不定积分计算'], qs: ['2023-num2-Q4'] },
+            { id: 'kp-ode2', name: '二阶常系数线性微分方程', p: 0.55, freq: 9, q: 14, diff: 2, pre: ['特征方程'], qs: ['2024-num1-Q4', '2020-num2-Q10'] },
+          ],
+        },
+        {
+          id: 'm-linear', name: '线性代数 · 特征值与二次型', module: '线性代数', open: false,
+          kps: [
+            { id: 'kp-eigen', name: '矩阵的特征值与特征向量', p: 0.47, freq: 14, q: 24, diff: 2, pre: ['行列式与逆矩阵', '线性方程组解的结构'], qs: ['2024-num1-Q21', '2022-num1-Q21'] },
+            { id: 'kp-quad', name: '二次型与正定', p: 0.33, freq: 11, q: 14, diff: 3, pre: ['矩阵的特征值与特征向量'], qs: ['2023-num1-Q21', '2019-num1-Q21'] },
+            { id: 'kp-rank', name: '矩阵的秩与线性方程组', p: 0.60, freq: 10, q: 20, diff: 2, pre: ['初等变换'], qs: ['2021-num1-Q21'] },
+          ],
+        },
+        {
+          id: 'm-prob', name: '概率论与数理统计（数一 / 数三）', module: '概率统计', open: false,
+          kps: [
+            { id: 'kp-cLT', name: '大数定律与中心极限定理', p: 0.29, freq: 8, q: 10, diff: 3, pre: ['随机变量数字特征'], qs: ['2022-num1-Q22'] },
+            { id: 'kp-dist', name: '随机变量分布与数字特征', p: 0.51, freq: 10, q: 22, diff: 2, pre: ['常见分布'], qs: ['2024-num1-Q22', '2021-num1-Q8'] },
+            { id: 'kp-est', name: '参数估计与假设检验', p: 0.35, freq: 11, q: 12, diff: 3, pre: ['数理统计基本概念'], qs: ['2023-num1-Q22'] },
+          ],
+        },
+      ];
+
+      const tree = document.getElementById('kp-tree');
+      const onlyWeak = document.getElementById('only-weak');
+      const state = { exam: 'NUM1', weak: false };
+
+      function levelOf(p) {
+        if (p >= 0.8) return { n: 5, tone: 'teal', text: '已掌握' };
+        if (p >= 0.65) return { n: 4, tone: 'teal', text: '较稳' };
+        if (p >= 0.5) return { n: 3, tone: 'sky', text: '会做但不稳' };
+        if (p >= 0.35) return { n: 2, tone: 'amber', text: '易错' };
+        return { n: 1, tone: 'accent', text: '未掌握' };
+      }
+      const BAR = { teal: '#1e6b62', sky: '#2e5a8f', amber: '#b4791a', accent: '#c2402a' };
+
+      function visibleKps(group) {
+        if (state.exam === 'NUM2' && group.module === '概率统计') return [];
+        if (state.exam === 'NUM2' && group.id === 'm-series') return [];
+        if (!state.weak) return group.kps;
+        return group.kps.filter((kp) => kp.p < 0.5);
+      }
+
+      function render() {
+        tree.innerHTML = DATA.map((group) => {
+          const kps = visibleKps(group);
+          if (!kps.length) return '';
+          const rows = kps
+            .map((kp) => {
+              const lv = levelOf(kp.p);
+              return `<li class="kp-row border-t border-line-2 px-5 py-4" data-id="${kp.id}" data-p="${kp.p}">
+                <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <p class="text-[14.5px] font-medium">${kp.name}</p>
+                      <span class="chip bg-[#f1eee6] text-ink-soft">考频 ${kp.freq} 分 / 年（历年平均）</span>
+                      <span class="chip bg-[#f1eee6] text-ink-soft">难度 ${'●'.repeat(kp.diff)}${'○'.repeat(3 - kp.diff)}</span>
+                      <span class="chip bg-[#f1eee6] text-ink-soft">真题 ${kp.q} 道</span>
+                    </div>
+                    <div class="mt-2 flex items-center gap-3">
+                      <div class="mbar w-[132px]"><span style="width:${Math.round(kp.p * 100)}%;background:${BAR[lv.tone]}"></span></div>
+                      <span class="tabular text-[12.5px] text-ink-soft">p ${kp.p.toFixed(2)}</span>
+                      <span class="text-[12px]" style="color:${BAR[lv.tone]}">Lv.${lv.n} ${lv.text}</span>
+                    </div>
+                  </div>
+                  <div class="flex flex-none flex-wrap items-center gap-2">
+                    <a href="ai-tutor.html" class="btn btn-ghost h-8 px-3 text-[12.5px]"><iconify-icon icon="@fixed:lucide:sparkles" aria-hidden="true" class="text-[14px] text-sky"></iconify-icon>问这个考点</a>
+                    <a href="practice.html" class="btn btn-ghost h-8 px-3 text-[12.5px]">做关联真题</a>
+                    <button type="button" class="btn btn-quiet h-8 px-2.5 text-[12.5px] kp-toggle" aria-expanded="false">详情 ${'▾'}</button>
+                  </div>
+                </div>
+                <div class="kp-detail mt-3 hidden rounded-xl bg-[#faf8f2] p-4" hidden>
+                  <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <p class="text-[12px] font-medium text-ink-soft">前置依赖（kp_closure 祖先链）</p>
+                      <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
+                        ${kp.pre.map((p) => `<span class="chip bg-white text-ink-soft ring-1 ring-line">${p}</span>`).join('<span class="text-line">←</span>')}
+                      </div>
+                      <p class="mt-2 text-[11.5px] leading-relaxed text-muted">连续答错时按此链上溯补漏（最多 3 层），检索过滤同时带 kp_id 与 exam_type。</p>
+                    </div>
+                    <div>
+                      <p class="text-[12px] font-medium text-ink-soft">关联真题（点击做一题多讲）</p>
+                      <div class="mt-2 flex flex-wrap gap-1.5">
+                        ${kp.qs.map((q) => `<a href="question.html?id=q1" class="chip bg-white text-sky ring-1 ring-line hover:ring-[#c9c2b3]">${q}</a>`).join('')}
+                      </div>
+                      <p class="mt-2 text-[11.5px] text-muted">每道题的解析、公式卡、易错陷阱都可被 RAG 引用并溯源。</p>
+                    </div>
+                  </div>
+                </div>
+              </li>`;
+            })
+            .join('');
+
+          return `<section class="rounded-2xl border border-line bg-white" data-group="${group.id}">
+            <button type="button" class="acc-head flex w-full items-center gap-3 px-5 py-3.5 text-left" aria-expanded="${group.open && !state.weak}" aria-controls="panel-${group.id}">
+              <span class="acc-arrow grid size-6 flex-none place-items-center rounded-md bg-[#f1eee6] text-[12px] text-ink-soft transition-transform">▸</span>
+              <span class="min-w-0 flex-1">
+                <span class="flex flex-wrap items-center gap-2">
+                  <span class="font-serif text-[16.5px] font-semibold">${group.name}</span>
+                  <span class="chip bg-[#f1eee6] text-muted">${group.module}</span>
+                </span>
+                <span class="mt-0.5 block text-[12px] text-muted">${kps.length} 个考点 · 平均掌握度 ${(kps.reduce((s, k) => s + k.p, 0) / kps.length).toFixed(2)} · 年考频合计 ${kps.reduce((s, k) => s + k.freq, 0)} 分</span>
+              </span>
+            </button>
+            <ul id="panel-${group.id}" class="acc-panel border-t border-line-2" ${group.open && !state.weak ? '' : 'hidden'}>${rows}</ul>
+          </section>`;
+        }).join('');
+
+        if (!tree.innerHTML.trim()) {
+          tree.innerHTML = '<p class="rounded-2xl border border-dashed border-line bg-white p-10 text-center text-[13px] text-muted">当前筛选下没有考点：试试关掉「只看薄弱」。</p>';
+        }
+        MathPrep.renderMath(tree);
+      }
+
+      tree.addEventListener('click', (event) => {
+        const head = event.target.closest('.acc-head');
+        if (head) {
+          const panel = head.nextElementSibling;
+          const open = panel.hidden;
+          panel.hidden = !open;
+          head.setAttribute('aria-expanded', String(open));
+          head.querySelector('.acc-arrow').style.transform = open ? 'rotate(90deg)' : 'none';
+          return;
+        }
+        const toggle = event.target.closest('.kp-toggle');
+        if (toggle) {
+          const row = toggle.closest('.kp-row');
+          const detail = row.querySelector('.kp-detail');
+          const open = detail.hidden;
+          detail.hidden = !open;
+          detail.classList.toggle('hidden', !open);
+          toggle.setAttribute('aria-expanded', String(open));
+          toggle.textContent = open ? '收起 ▴' : '详情 ▾';
+        }
+      });
+
+      /* 初始箭头方向 */
+      function syncArrows() {
+        tree.querySelectorAll('.acc-head').forEach((head) => {
+          const open = head.getAttribute('aria-expanded') === 'true';
+          head.querySelector('.acc-arrow').style.transform = open ? 'rotate(90deg)' : 'none';
+        });
+      }
+
+      onlyWeak.addEventListener('change', (event) => {
+        state.weak = event.target.checked;
+        render();
+        syncArrows();
+        if (state.weak) tree.querySelectorAll('.acc-panel').forEach((p) => (p.hidden = false));
+      });
+
+      document.getElementById('expand-all').addEventListener('click', () => {
+        const panels = [...tree.querySelectorAll('.acc-panel')];
+        const allOpen = panels.every((p) => !p.hidden);
+        panels.forEach((p) => (p.hidden = allOpen));
+        tree.querySelectorAll('.acc-head').forEach((h) => h.setAttribute('aria-expanded', String(!allOpen)));
+        syncArrows();
+        document.getElementById('expand-all').textContent = allOpen ? '展开全部专题' : '收起全部专题';
+      });
+
+      document.querySelectorAll('.kp-exam').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.exam = btn.dataset.exam;
+          document.querySelectorAll('.kp-exam').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          const notes = {
+            NUM1: '数一：高数 56% · 线代 22% · 概率 22%',
+            NUM2: '数二：高数 78% · 线代 22% · 不考概率统计与无穷级数',
+            NUM3: '数三：微积分 56% · 线代 22% · 概率 22%（无曲线曲面积分）',
+          };
+          document.getElementById('exam-note').textContent = notes[state.exam];
+          render();
+          syncArrows();
+          MathPrep.toast(state.exam === 'NUM2' ? '已按数二大纲过滤：概率统计与无穷级数不再显示' : '已按大纲过滤考点');
+        });
+      });
+
+      /* 深链定位 */
+      function jumpToHash() {
+        const hash = location.hash.replace('#', '');
+        if (!hash) return;
+        const row = tree.querySelector(`.kp-row[data-id="${hash}"]`);
+        if (!row) return;
+        const panel = row.closest('.acc-panel');
+        if (panel) panel.hidden = false;
+        syncArrows();
+        row.scrollIntoView({ block: 'center' });
+        row.classList.add('bg-[#fdf8f0]');
+      }
+
+      render();
+      syncArrows();
+      jumpToHash();
+      window.addEventListener('hashchange', jumpToHash);
+    })();
+  </script>
+</body>
+</html>

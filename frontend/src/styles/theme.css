@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+/* 主题变量与 docs/03-UI原型 各页面内联的 @theme 保持一致 */
+@theme {
+  --color-ink: #16202f;
+  --color-ink-soft: #3d4a5c;
+  --color-muted: #616976;
+  --color-paper: #f4f1ea;
+  --color-card: #ffffff;
+  --color-line: #e4dfd4;
+  --color-line-2: #efebe3;
+  --color-accent: #c2402a;
+  --color-accent-ink: #8f2c1b;
+  --color-teal: #1e6b62;
+  --color-amber: #b4791a;
+  --color-sky: #2e5a8f;
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+}

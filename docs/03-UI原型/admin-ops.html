@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>系统运营与审计 · 数研管理后台</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-shell="admin" data-page="admin-ops" data-title="系统运营与审计" data-crumb="后台 / 运营 / 系统运营与审计">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <!-- AI 运营 -->
+          <section class="rounded-2xl border border-line bg-white p-5">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 class="font-serif text-[19px] font-semibold">AI 运营</h2>
+                <p class="mt-0.5 text-[12.5px] text-muted">全部为动态配置，改完立即生效并记审计；评估门控未通过时禁止发布 prompt。</p>
+              </div>
+              <a href="eval.html" class="btn btn-ghost h-9">查看评估仪表盘</a>
+            </div>
+
+            <div class="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+              <div class="rounded-xl border border-line-2 p-4">
+                <p class="text-[12px] font-medium text-ink-soft">LLM 供应商（双供应商可切换）</p>
+                <div class="mt-3 flex items-center gap-2">
+                  <div class="flex flex-1 items-center gap-2 rounded-lg border border-ink bg-[#faf8f2] px-3 py-2 text-[13px]">
+                    <span class="size-2 rounded-full bg-teal"></span>主：DeepSeek（OpenAI 兼容端点）
+                  </div>
+                </div>
+                <p class="mt-2 text-[12px] text-muted">备选：通义千问 · 熔断后自动切备选，切换记审计</p>
+                <button type="button" id="btn-switch-llm" class="btn btn-ghost mt-3 h-8 px-3 text-[12.5px]">切换主备供应商</button>
+              </div>
+
+              <div class="rounded-xl border border-line-2 p-4">
+                <div class="flex items-center justify-between">
+                  <label for="tau" class="text-[12px] font-medium text-ink-soft">拒答阈值 τ（最大相似度低于此值不生成）</label>
+                  <span id="tau-val" class="tabular text-[13px] font-semibold">0.45</span>
+                </div>
+                <input id="tau" type="range" min="0.35" max="0.55" step="0.01" value="0.45" class="mt-4 w-full accent-[#c2402a]">
+                <div class="mt-1 flex justify-between text-[11px] text-muted"><span>0.35 更宽松</span><span>0.55 更保守</span></div>
+                <p class="mt-2 text-[12px] text-muted">改动后需在 golden set 上重跑「拒答准确率」再发布。</p>
+              </div>
+
+              <div class="rounded-xl border border-line-2 p-4">
+                <p class="text-[12px] font-medium text-ink-soft">配额与限流</p>
+                <div class="mt-3 grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="quota" class="mb-1.5 block text-[11.5px] text-muted">每用户 AI 日配额</label>
+                    <input id="quota" type="number" min="5" max="100" value="30" class="field h-9">
+                  </div>
+                  <div>
+                    <label for="pushmax" class="mb-1.5 block text-[11.5px] text-muted">每日主动推送上限</label>
+                    <input id="pushmax" type="number" min="0" max="5" value="3" class="field h-9">
+                  </div>
+                </div>
+                <label class="mt-3 inline-flex cursor-pointer items-center gap-2 text-[12.5px] text-ink-soft">
+                  <input id="push-switch" type="checkbox" class="size-4 accent-[#c2402a]" checked>开启事件驱动主动推送
+                </label>
+                <p class="mt-2 text-[11.5px] text-muted">同一事件当天幂等去重（SETNX TTL 24h）；关闭后仅保留站内规则模板提醒。</p>
+              </div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-line-2 pt-4">
+              <button type="button" id="btn-save-ops" class="btn btn-primary h-9">保存运营配置</button>
+              <span class="text-[12px] text-muted">当前 prompt_version <code class="rounded bg-[#f1eee6] px-1.5 py-0.5">p5</code> · 最新 eval_run v1.4 门控 <b class="font-medium text-teal">通过</b> · 单次对话成本上限 ¥0.05</span>
+            </div>
+          </section>
+
+          <!-- 导出队列 -->
+          <section id="exports" class="mt-5 rounded-2xl border border-line bg-white">
+            <div class="flex flex-wrap items-end justify-between gap-3 px-5 py-4">
+              <div>
+                <h3 class="text-[14.5px] font-semibold">导出任务队列（export_task）</h3>
+                <p class="mt-0.5 text-[12px] text-muted">文件走一次性下载令牌、默认 24h 过期，过期后由定时任务清理；只导出本人数据。</p>
+              </div>
+              <button type="button" id="btn-clean" class="btn btn-ghost h-8 px-3 text-[12.5px]">立即清理过期任务</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="tbl">
+                <thead><tr><th>任务号</th><th>类型</th><th>用户</th><th>状态</th><th>文件</th><th>过期时间</th><th></th></tr></thead>
+                <tbody id="exp-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)]">
+            <!-- 审计日志 -->
+            <section id="audit" class="min-w-0 rounded-2xl border border-line bg-white">
+              <div class="flex flex-wrap items-end justify-between gap-3 px-5 py-4">
+                <div>
+                  <h3 class="text-[14.5px] font-semibold">审计日志</h3>
+                  <p class="mt-0.5 text-[12px] text-muted">登录成功 / 失败、验证码异常、题库导入、配额超限、AI 拒答、后台写操作、计划重排异常</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <label class="sr-only" for="audit-type">按事件类型筛选</label>
+                  <select id="audit-type" class="field h-9 w-[168px] text-[12.5px]">
+                    <option value="">全部事件</option>
+                    <option value="AUTH">登录 / 验证码</option>
+                    <option value="IMPORT">题库导入</option>
+                    <option value="QUOTA">配额超限</option>
+                    <option value="AI">AI 拒答</option>
+                    <option value="ADMIN">后台写操作</option>
+                    <option value="SYSTEM">定时任务 / 清理</option>
+                  </select>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="tbl">
+                  <thead><tr><th>时间</th><th>主体</th><th>类型</th><th>事件</th><th>对象</th><th>结果</th></tr></thead>
+                  <tbody id="audit-body"></tbody>
+                </table>
+              </div>
+              <p class="border-t border-line-2 px-5 py-3 text-[11.5px] leading-relaxed text-muted">日志脱敏：邮箱与手机号掩码，可用 user_id 反查；留存周期与合规要求一致。</p>
+            </section>
+
+            <!-- 依赖就绪度 -->
+            <aside class="min-w-0 space-y-5">
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14px] font-semibold">容器与依赖就绪度</h3>
+                <ul class="mt-3 space-y-2.5 text-[12.5px]">
+                  <li class="flex items-center justify-between"><span>nginx · 静态 + 双服务分流</span><span class="chip bg-[#e7f1ee] text-teal">正常</span></li>
+                  <li class="flex items-center justify-between"><span>app · SpringBoot 8080</span><span class="chip bg-[#e7f1ee] text-teal">正常</span></li>
+                  <li class="flex items-center justify-between"><span>ai · FastAPI 8000</span><span class="chip bg-[#e7f1ee] text-teal">正常</span></li>
+                  <li class="flex items-center justify-between"><span>mysql / redis / qdrant</span><span class="chip bg-[#e7f1ee] text-teal">正常</span></li>
+                  <li class="flex items-center justify-between"><span>邮件通道（验证码 / 通知）</span><span class="chip bg-[#fdf3e1] text-[#7a5010]">降级</span></li>
+                </ul>
+                <p class="mt-3 text-[11.5px] leading-relaxed text-muted">邮件通道失败时降级：验证码改为站内提示，通知改站内消息；不影响刷题、错题与计划主链路。</p>
+                <div class="mt-3 rounded-xl bg-[#faf8f2] px-3 py-2.5 text-[12px] leading-relaxed text-ink-soft">
+                  <p><b class="font-medium">SSE 代理约束</b>：<code class="rounded bg-white px-1 py-0.5">/api/ai/</code> 必须 <code class="rounded bg-white px-1 py-0.5">proxy_buffering off</code> + <code class="rounded bg-white px-1 py-0.5">proxy_read_timeout 300s</code></p>
+                  <p class="mt-1.5"><b class="font-medium">内部接口</b>：<code class="rounded bg-white px-1 py-0.5">/api/internal/**</code> 对外 deny all</p>
+                </div>
+              </section>
+
+              <section class="rounded-2xl bg-ink p-5 text-white">
+                <p class="text-[11.5px] tracking-[0.16em] text-white/45">发布前 BLOCKER 检查</p>
+                <ul class="mt-2.5 space-y-2 text-[12.5px] leading-relaxed text-white/75">
+                  <li>· ICP 备案与公安备案号已配置</li>
+                  <li>· LLM 账号与密钥就绪（双供应商）</li>
+                  <li>· eval_run 门控通过率 100%</li>
+                  <li>· 备份与恢复演练完成（mysqldump + 卷快照）</li>
+                </ul>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      /* AI 运营 */
+      const tau = document.getElementById('tau');
+      tau.addEventListener('input', () => (document.getElementById('tau-val').textContent = Number(tau.value).toFixed(2)));
+      document.getElementById('btn-switch-llm').addEventListener('click', () => MathPrep.toast('已切换主备 LLM 供应商（熔断阈值 3 次连续失败），变更已记审计'));
+      document.getElementById('btn-save-ops').addEventListener('click', () => {
+        const q = document.getElementById('quota').value;
+        const p = document.getElementById('pushmax').value;
+        MathPrep.toast(`运营配置已保存：τ=${Number(tau.value).toFixed(2)} · 日配额 ${q} · 推送上限 ${p}（redis 热更新，记审计）`);
+      });
+      document.getElementById('push-switch').addEventListener('change', (e) => {
+        MathPrep.toast(e.target.checked ? '已开启事件驱动主动推送（每日上限生效）' : '已关闭主动推送：仅保留规则模板提醒，刷题与计划不受影响');
+      });
+
+      /* 导出队列 */
+      const EXPORTS = [
+        { id: 'E-8842', kind: 'WRONG_BOOK_PDF', user: '林知远 (218)', status: 'RUNNING', size: '—', expire: '生成后 24h' },
+        { id: 'E-8841', kind: 'MASTERY_CSV', user: '林知远 (218)', status: 'DONE', size: '143 KB', expire: '2026-12-24 10:02' },
+        { id: 'E-8840', kind: 'REPORT_PDF', user: '苏念 (201)', status: 'DONE', size: '1.2 MB', expire: '2026-12-23 21:40' },
+        { id: 'E-8839', kind: 'WRONG_BOOK_PDF', user: '陈嘉树 (173)', status: 'EXPIRED', size: '2.4 MB', expire: '2026-12-23 06:10' },
+      ];
+      const STATUS = { RUNNING: ['运行中', 'bg-[#eef2f8] text-sky'], DONE: ['完成', 'bg-[#e7f1ee] text-teal'], EXPIRED: ['已过期', 'bg-[#f1eee6] text-ink-soft'], FAILED: ['失败', 'bg-accent/10 text-accent-ink'] };
+      const expBody = document.getElementById('exp-body');
+
+      function renderExports() {
+        expBody.innerHTML = EXPORTS.map((t) => {
+          const st = STATUS[t.status];
+          return `<tr data-id="${t.id}">
+            <td class="tabular font-medium">${t.id}</td>
+            <td>${t.kind}</td>
+            <td class="text-ink-soft">${t.user}</td>
+            <td><span class="chip ${st[1]}">${st[0]}</span></td>
+            <td class="tabular text-muted">${t.size}</td>
+            <td class="tabular text-muted">${t.expire}</td>
+            <td class="whitespace-nowrap text-right text-[12.5px]">${
+              t.status === 'EXPIRED' || t.status === 'FAILED'
+                ? '<button type="button" class="text-sky hover:underline" data-exp="retry">重试</button>'
+                : t.status === 'RUNNING'
+                  ? '<span class="text-muted">排队中</span>'
+                  : '<span class="text-muted">令牌有效</span>'
+            }</td>
+          </tr>`;
+        }).join('');
+      }
+      expBody.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-exp]');
+        if (!btn) return;
+        const id = btn.closest('tr').dataset.id;
+        const t = EXPORTS.find((x) => x.id === id);
+        t.status = 'RUNNING';
+        t.expire = '生成后 24h';
+        renderExports();
+        MathPrep.toast(`任务 ${id} 已重新入队（异步生成，完成后发一次性下载令牌）`);
+      });
+      document.getElementById('btn-clean').addEventListener('click', () => {
+        const before = EXPORTS.length;
+        for (let i = EXPORTS.length - 1; i >= 0; i -= 1) if (EXPORTS[i].status === 'EXPIRED') EXPORTS.splice(i, 1);
+        renderExports();
+        MathPrep.toast(`已清理 ${before - EXPORTS.length} 个过期任务：删除文件与下载令牌`);
+      });
+
+      /* 审计日志 */
+      const AUDIT = [
+        { t: '09:12:04', who: 'ADMIN', type: 'ADMIN', ev: '提交题目更正，回放 128 条 attempt', obj: '2024-num1-Q17 → v2', ok: 1 },
+        { t: '08:50:11', who: 'USER 096', type: 'ADMIN', ev: '提交纠错工单', obj: 'C-20261223-02', ok: 1 },
+        { t: '08:40:02', who: 'SYSTEM', type: 'SYSTEM', ev: '导出任务过期清理', obj: '#E-8837', ok: 1 },
+        { t: '07:58:33', who: 'SYSTEM', type: 'QUOTA', ev: 'AI 日配额用尽，拒绝继续调用', obj: 'user 096 · 30/30', ok: 0 },
+        { t: '07:41:21', who: 'AI', type: 'AI', ev: '低相似度拒答（τ=0.45）', obj: '「数二考概率吗」', ok: 1 },
+        { t: '04:06:18', who: 'ADMIN', type: 'IMPORT', ev: '导入题库，2 行失败', obj: '#B-20261223-02', ok: 0 },
+        { t: '04:00:02', who: 'SYSTEM', type: 'SYSTEM', ev: '每日计划重排，异常 1 人已重试', obj: '86 人', ok: 1 },
+        { t: '02:15:40', who: 'SYSTEM', type: 'QUOTA', ev: 'IP 限流触发', obj: '203.0.113.** · 60 次/分', ok: 0 },
+        { t: '昨天 23:12', who: 'USER 218', type: 'AUTH', ev: '登录成功（记住我，30 天）', obj: 'jti 已签发', ok: 1 },
+        { t: '昨天 22:48', who: 'USER 155', type: 'AUTH', ev: '验证码连续错误 5 次，锁定 10 分钟', obj: 'heyutong@***.cn', ok: 0 },
+      ];
+      const TYPE = { AUTH: '登录 / 验证码', IMPORT: '题库导入', QUOTA: '配额超限', AI: 'AI 拒答', ADMIN: '后台写操作', SYSTEM: '定时任务' };
+      const auditBody = document.getElementById('audit-body');
+      const filter = document.getElementById('audit-type');
+
+      function renderAudit() {
+        const rows = AUDIT.filter((r) => !filter.value || r.type === filter.value);
+        auditBody.innerHTML = rows.length
+          ? rows
+              .map(
+                (r) => `<tr>
+                  <td class="tabular whitespace-nowrap text-muted">${r.t}</td>
+                  <td class="whitespace-nowrap font-medium">${r.who}</td>
+                  <td class="whitespace-nowrap"><span class="chip bg-[#f1eee6] text-ink-soft">${TYPE[r.type]}</span></td>
+                  <td class="min-w-[200px] text-ink-soft">${r.ev}</td>
+                  <td class="whitespace-nowrap text-ink-soft">${r.obj}</td>
+                  <td>${r.ok ? '<span class="chip bg-[#e7f1ee] text-teal">成功</span>' : '<span class="chip bg-accent/10 text-accent-ink">拒绝 / 失败</span>'}</td>
+                </tr>`
+              )
+              .join('')
+          : '<tr><td colspan="6" class="py-10 text-center text-[13px] text-muted">该类型下暂无事件。</td></tr>';
+      }
+      filter.addEventListener('change', renderAudit);
+
+      renderExports();
+      renderAudit();
+
+      if (location.hash === '#exports' || location.hash === '#audit') {
+        setTimeout(() => document.querySelector(location.hash).scrollIntoView({ block: 'start' }), 80);
+      }
+    })();
+  </script>
+</body>
+</html>

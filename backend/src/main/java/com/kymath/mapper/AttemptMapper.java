@@ -1,0 +1,66 @@
+package com.kymath.mapper;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.kymath.domain.entity.Attempt;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+@Mapper
+public interface AttemptMapper extends BaseMapper<Attempt> {
+
+    @Select("""
+            SELECT COUNT(*) AS total,
+                   COALESCE(SUM(correct = 1), 0) AS correctCount,
+                   COALESCE(SUM(correct = 0), 0) AS wrongCount,
+                   COUNT(DISTINCT question_id) AS questionCount,
+                   COUNT(DISTINCT DATE(created_at)) AS activeDays
+            FROM attempt
+            WHERE user_id = #{userId} AND created_at >= #{from} AND created_at < #{to}
+            """)
+    Map<String, Object> selectWeekSummary(@Param("userId") Long userId,
+                                          @Param("from") LocalDateTime from,
+                                          @Param("to") LocalDateTime to);
+
+    @Select("""
+            SELECT wrong_type AS wrongType, COUNT(*) AS cnt
+            FROM attempt
+            WHERE user_id = #{userId} AND created_at >= #{from} AND created_at < #{to}
+              AND wrong_type IS NOT NULL
+            GROUP BY wrong_type
+            """)
+    List<Map<String, Object>> selectWeekWrongTypeDist(@Param("userId") Long userId,
+                                                      @Param("from") LocalDateTime from,
+                                                      @Param("to") LocalDateTime to);
+
+    @Select("""
+            SELECT COUNT(*) FROM attempt WHERE user_id = #{userId} AND question_id = #{questionId}
+            """)
+    long countByUserAndQuestion(@Param("userId") Long userId, @Param("questionId") Long questionId);
+
+    @Select("""
+            SELECT q.kp_id AS kpId, COUNT(*) AS cnt
+            FROM attempt a
+            JOIN question_kp q ON q.question_id = a.question_id
+            WHERE a.user_id = #{userId} AND a.created_at >= #{from}
+            GROUP BY q.kp_id
+            ORDER BY cnt DESC
+            LIMIT 5
+            """)
+    List<Map<String, Object>> selectWeekTopKp(@Param("userId") Long userId,
+                                              @Param("from") LocalDateTime from);
+
+    @Select("""
+            SELECT a.wrong_type AS wrongType, COUNT(*) AS cnt
+            FROM attempt a
+            JOIN question_kp qk ON qk.question_id = a.question_id
+            WHERE a.user_id = #{userId} AND qk.kp_id = #{kpId} AND a.wrong_type IS NOT NULL
+            GROUP BY a.wrong_type
+            """)
+    List<Map<String, Object>> selectWrongTypeDistByKp(@Param("userId") Long userId,
+                                                      @Param("kpId") Long kpId);
+}

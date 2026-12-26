@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用户管理 · 数研管理后台</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-shell="admin" data-page="admin-users" data-title="用户管理" data-crumb="后台 / 运营 / 用户管理">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="rounded-2xl border border-line bg-white p-5"><p class="text-[12px] text-muted">注册用户</p><p class="tabular mt-2 font-serif text-[30px] font-semibold leading-none">342</p><p class="mt-2.5 text-[12px] text-ink-soft">公益免费 · 无支付 / 会员 / 多租户</p></div>
+            <div class="rounded-2xl border border-line bg-white p-5"><p class="text-[12px] text-muted">近 7 日活跃</p><p class="tabular mt-2 font-serif text-[30px] font-semibold leading-none">86</p><p class="mt-2.5 text-[12px] text-ink-soft">DAU 定义：当日有作答或答疑</p></div>
+            <div class="rounded-2xl border border-line bg-white p-5"><p class="text-[12px] text-muted">已禁用</p><p class="tabular mt-2 font-serif text-[30px] font-semibold leading-none text-accent">3</p><p class="mt-2.5 text-[12px] text-ink-soft">多为配额绕过 / 批量刷接口</p></div>
+            <div class="rounded-2xl border border-line bg-white p-5"><p class="text-[12px] text-muted">注销申请</p><p class="tabular mt-2 font-serif text-[30px] font-semibold leading-none text-amber">1</p><p class="mt-2.5 text-[12px] text-ink-soft">需人工确认后匿名化</p></div>
+          </section>
+
+          <section class="mt-5 rounded-2xl border border-line bg-white p-5">
+            <div class="flex flex-wrap items-end gap-3">
+              <div class="min-w-[220px] flex-1">
+                <label for="u-kw" class="mb-1.5 block text-[12px] font-medium text-ink-soft">搜索昵称或邮箱</label>
+                <input id="u-kw" type="search" class="field" placeholder="如 林知远 或 kaoyan.cn">
+              </div>
+              <div>
+                <label for="u-role" class="mb-1.5 block text-[12px] font-medium text-ink-soft">角色</label>
+                <select id="u-role" class="field w-[120px]"><option value="">全部</option><option>USER</option><option>ADMIN</option></select>
+              </div>
+              <div>
+                <label for="u-status" class="mb-1.5 block text-[12px] font-medium text-ink-soft">状态</label>
+                <select id="u-status" class="field w-[140px]"><option value="">全部</option><option value="1">正常</option><option value="0">已禁用</option><option value="del">注销申请</option></select>
+              </div>
+              <div>
+                <label for="u-exam" class="mb-1.5 block text-[12px] font-medium text-ink-soft">科类</label>
+                <select id="u-exam" class="field w-[120px]"><option value="">全部</option><option value="NUM1">数学一</option><option value="NUM2">数学二</option><option value="NUM3">数学三</option></select>
+              </div>
+              <button type="button" id="u-reset" class="btn btn-ghost h-10">重置</button>
+              <span id="u-count" class="ml-auto text-[12.5px] text-muted">共 342 人 · 本页显示 7 条示例</span>
+            </div>
+          </section>
+
+          <section class="mt-5 rounded-2xl border border-line bg-white">
+            <div class="overflow-x-auto">
+              <table class="tbl">
+                <thead>
+                  <tr><th>用户</th><th>科类 / 目标 / 阶段</th><th>注册</th><th>最近登录</th><th>今日 AI 用量</th><th>角色</th><th>状态</th><th></th></tr>
+                </thead>
+                <tbody id="u-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 配额调整面板 -->
+          <section id="quota-panel" class="mt-5 hidden rounded-2xl border border-[#d8e0ee] bg-[#f4f8fd] p-5" aria-live="polite">
+            <div class="flex flex-wrap items-end gap-3">
+              <div>
+                <p class="text-[13px] font-semibold text-[#2b4468]">调整 AI 日配额</p>
+                <p id="quota-user" class="mt-1 text-[12.5px] text-ink-soft"></p>
+              </div>
+              <div class="ml-auto flex flex-wrap items-end gap-2">
+                <div>
+                  <label for="quota-input" class="mb-1.5 block text-[12px] font-medium text-ink-soft">新的日配额（次 / 天）</label>
+                  <input id="quota-input" type="number" min="0" max="200" class="field w-[150px]">
+                </div>
+                <button type="button" id="quota-save" class="btn btn-primary h-10">保存</button>
+                <button type="button" id="quota-cancel" class="btn btn-ghost h-10">取消</button>
+              </div>
+            </div>
+            <p class="mt-3 text-[11.5px] leading-relaxed text-muted">配额键 <code class="rounded bg-white px-1 py-0.5">ai:quota:{uid}:{date}</code>；调整只影响当日与之后，不改历史用量；写操作记审计。</p>
+          </section>
+
+          <section class="mt-5 grid gap-5 md:grid-cols-3">
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <h3 class="text-[14px] font-semibold">数据隔离</h3>
+              <ul class="mt-2.5 space-y-2 text-[12.5px] leading-relaxed text-ink-soft">
+                <li>· 所有业务查询强制带 <code class="rounded bg-[#f1eee6] px-1 py-0.5">user_id</code>，由 MyBatis-Plus 拦截器统一注入</li>
+                <li>· Qdrant 检索固定 <code class="rounded bg-[#f1eee6] px-1 py-0.5">owner_user_id IN (0, uid)</code>，私有笔记不串数据</li>
+                <li>· 越权用例常态回归：改 user_id、访问他人 session、导出他人数据</li>
+              </ul>
+            </div>
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <h3 class="text-[14px] font-semibold">公益站防滥用</h3>
+              <ul class="mt-2.5 space-y-2 text-[12.5px] leading-relaxed text-ink-soft">
+                <li>· 邮箱验证码：5 分钟过期，同邮箱 60s 限发，连续错 5 次锁 10 分钟</li>
+                <li>· AI 日配额默认 30 次，事件推送也计入配额</li>
+                <li>· IP 限流 + SSE 并发上限；JWT 黑名单 jwt:deny:{jti}</li>
+              </ul>
+            </div>
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <h3 class="text-[14px] font-semibold">注销与数据可携带</h3>
+              <ul class="mt-2.5 space-y-2 text-[12.5px] leading-relaxed text-ink-soft">
+                <li>· 用户可先导出错题 PDF / 学情 CSV，再申请注销</li>
+                <li>· 注销执行：匿名化昵称与邮箱、清理导出文件、删除私有向量点</li>
+                <li>· 审计日志按合规留存，但不再关联可识别信息</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const USERS = [
+        { id: 218, name: '林知远', email: 'linzhiyuan@kaoyan.cn', exam: 'NUM1', target: 130, stage: 'BASE', reg: '2026-11-30', login: '今天 08:40', quotaUsed: 12, quota: 30, role: 'USER', status: 1 },
+        { id: 096, name: '周予安', email: 'zhouyuan@kaoyan.cn', exam: 'NUM1', target: 110, stage: 'BASE', reg: '2026-12-02', login: '今天 07:55', quotaUsed: 30, quota: 30, role: 'USER', status: 1 },
+        { id: 173, name: '陈嘉树', email: 'chenjs@kaoyan.cn', exam: 'NUM2', target: 120, stage: 'REINFORCE', reg: '2026-11-18', login: '昨天 23:10', quotaUsed: 6, quota: 30, role: 'USER', status: 1 },
+        { id: 201, name: '苏念', email: 'sunian@kaoyan.cn', exam: 'NUM3', target: 130, stage: 'BASE', reg: '2026-12-10', login: '昨天 21:30', quotaUsed: 3, quota: 30, role: 'USER', status: 1 },
+        { id: 155, name: '何雨桐', email: 'heyutong@kaoyan.cn', exam: 'NUM1', target: 140, stage: 'SPRINT', reg: '2026-11-05', login: '12-20 19:02', quotaUsed: 18, quota: 30, role: 'USER', status: 0 },
+        { id: 262, name: '顾青', email: 'guqing@kaoyan.cn', exam: 'NUM2', target: 110, stage: 'BASE', reg: '2026-12-15', login: '12-19 10:26', quotaUsed: 0, quota: 30, role: 'USER', status: 'del' },
+        { id: 1, name: '内容管理员', email: 'admin@mathprep.cn', exam: '', target: '', stage: '', reg: '2026-11-01', login: '今天 09:12', quotaUsed: 2, quota: 30, role: 'ADMIN', status: 1 },
+      ];
+      const EXAM = { NUM1: '数学一', NUM2: '数学二', NUM3: '数学三' };
+      const state = { kw: '', role: '', status: '', exam: '', editing: null };
+      const body = document.getElementById('u-body');
+      const panel = document.getElementById('quota-panel');
+
+      function filtered() {
+        return USERS.filter((u) => {
+          if (state.role && u.role !== state.role) return false;
+          if (state.exam && u.exam !== state.exam) return false;
+          if (state.status === '1' && u.status !== 1) return false;
+          if (state.status === '0' && u.status === 1) return false;
+          if (state.status === 'del' && u.status !== 'del') return false;
+          if (state.kw && !(u.name + u.email).toLowerCase().includes(state.kw.toLowerCase())) return false;
+          return true;
+        });
+      }
+
+      function statusChip(u) {
+        if (u.status === 'del') return '<span class="chip bg-[#fdf3e1] text-[#7a5010]">注销申请</span>';
+        if (u.status === 'gone') return '<span class="chip bg-[#f1eee6] text-ink-soft">已注销</span>';
+        if (u.status === 0) return '<span class="chip bg-accent/10 text-accent-ink">已禁用</span>';
+        return '<span class="chip bg-[#e7f1ee] text-teal">正常</span>';
+      }
+
+      function render() {
+        const rows = filtered();
+        document.getElementById('u-count').textContent = `共 342 人 · 筛选命中 ${rows.length} 条示例`;
+        if (!rows.length) {
+          body.innerHTML = '<tr><td colspan="8" class="py-12 text-center text-[13px] text-muted">没有匹配的用户。</td></tr>';
+          return;
+        }
+        body.innerHTML = rows
+          .map((u) => {
+            const full = u.quotaUsed >= u.quota;
+            const profile = u.role === 'ADMIN' ? '后台账号' : `${EXAM[u.exam]} · 目标 ${u.target} · ${u.stage}`;
+            const actions = [];
+            if (u.role !== 'ADMIN') actions.push(`<button type="button" class="text-sky hover:underline" data-act="quota">调整配额</button>`);
+            if (u.status === 'del') actions.push(`<button type="button" class="text-accent hover:underline" data-act="erase">处理注销</button>`);
+            else if (u.status !== 'gone' && u.role !== 'ADMIN') actions.push(`<button type="button" class="text-muted hover:text-accent" data-act="toggle">${u.status === 1 ? '禁用' : '启用'}</button>`);
+            return `<tr data-id="${u.id}">
+              <td><span class="font-medium">${u.name}</span><span class="block text-[11.5px] text-muted">${u.email} · uid ${u.id}</span></td>
+              <td class="whitespace-nowrap text-ink-soft">${profile}</td>
+              <td class="tabular whitespace-nowrap text-muted">${u.reg}</td>
+              <td class="whitespace-nowrap text-muted">${u.login}</td>
+              <td class="tabular whitespace-nowrap"><b class="${full ? 'text-accent' : ''}">${u.quotaUsed}</b> / ${u.quota}${full ? ' <span class="chip bg-accent/10 text-accent-ink">已用尽</span>' : ''}</td>
+              <td><span class="chip ${u.role === 'ADMIN' ? 'bg-ink text-white' : 'bg-[#f1eee6] text-ink-soft'}">${u.role}</span></td>
+              <td>${statusChip(u)}</td>
+              <td class="whitespace-nowrap text-right text-[12.5px]">${actions.join('<span class="mx-1.5 text-line">|</span>')}</td>
+            </tr>`;
+          })
+          .join('');
+      }
+
+      body.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-act]');
+        if (!btn) return;
+        const u = USERS.find((x) => x.id === Number(btn.closest('tr').dataset.id));
+        const act = btn.dataset.act;
+        if (act === 'quota') {
+          state.editing = u.id;
+          panel.classList.remove('hidden');
+          document.getElementById('quota-user').textContent = `${u.name}（uid ${u.id}）· 今日已用 ${u.quotaUsed} / ${u.quota} 次`;
+          document.getElementById('quota-input').value = String(u.quota);
+          panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          document.getElementById('quota-input').focus();
+          return;
+        }
+        if (act === 'toggle') {
+          if (u.status === 1) {
+            u.status = 0;
+            MathPrep.toast(`已禁用 ${u.name}：JWT 进黑名单，下次请求即失效`);
+          } else {
+            u.status = 1;
+            MathPrep.toast(`已启用 ${u.name}`);
+          }
+          render();
+          return;
+        }
+        if (act === 'erase') {
+          u.status = 'gone';
+          u.name = '已注销用户';
+          u.email = `deleted+${u.id}@anonymous.invalid`;
+          render();
+          MathPrep.toast('注销已执行：昵称与邮箱匿名化、导出文件清理、私有向量点删除');
+        }
+      });
+
+      document.getElementById('quota-save').addEventListener('click', () => {
+        const u = USERS.find((x) => x.id === state.editing);
+        const val = Number(document.getElementById('quota-input').value);
+        if (!u || !Number.isFinite(val) || val < 0 || val > 200) {
+          MathPrep.toast('配额应为 0—200 的整数');
+          return;
+        }
+        u.quota = Math.round(val);
+        panel.classList.add('hidden');
+        state.editing = null;
+        render();
+        MathPrep.toast(`已把 ${u.name} 的 AI 日配额调整为 ${u.quota} 次（记审计）`);
+      });
+      document.getElementById('quota-cancel').addEventListener('click', () => {
+        panel.classList.add('hidden');
+        state.editing = null;
+      });
+
+      document.getElementById('u-kw').addEventListener('input', (e) => {
+        state.kw = e.target.value.trim();
+        render();
+      });
+      document.getElementById('u-role').addEventListener('change', (e) => {
+        state.role = e.target.value;
+        render();
+      });
+      document.getElementById('u-status').addEventListener('change', (e) => {
+        state.status = e.target.value;
+        render();
+      });
+      document.getElementById('u-exam').addEventListener('change', (e) => {
+        state.exam = e.target.value;
+        render();
+      });
+      document.getElementById('u-reset').addEventListener('click', () => {
+        Object.assign(state, { kw: '', role: '', status: '', exam: '' });
+        ['u-kw', 'u-role', 'u-status', 'u-exam'].forEach((id) => (document.getElementById(id).value = ''));
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>整卷模考 · 数研 考研数学</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-page="mock" data-title="整卷模考" data-crumb="数研 / 规划 / 整卷模考">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <!-- 状态切换（原型演示） -->
+          <div class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-[#d6cfbf] bg-white/70 px-4 py-2.5 text-[12.5px] text-muted">
+            <span class="font-medium text-ink-soft">原型状态切换：</span>
+            <button type="button" class="mv h-8 rounded-lg px-3 text-[12.5px] font-medium aria-pressed:bg-ink aria-pressed:text-white" data-view="start" aria-pressed="true">① 考前须知</button>
+            <button type="button" class="mv h-8 rounded-lg px-3 text-[12.5px] font-medium aria-pressed:bg-ink aria-pressed:text-white" data-view="exam" aria-pressed="false">② 考试中</button>
+            <button type="button" class="mv h-8 rounded-lg px-3 text-[12.5px] font-medium aria-pressed:bg-ink aria-pressed:text-white" data-view="report" aria-pressed="false">③ 模考报告</button>
+            <span class="ml-auto">模考只做诊断，不写掌握度</span>
+          </div>
+
+          <!-- ① 考前须知 -->
+          <section id="view-start">
+            <div class="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+              <div class="rounded-2xl border border-line bg-white p-7">
+                <p class="text-[11.5px] tracking-[0.2em] text-muted">MOCK EXAM · 整卷限时</p>
+                <h2 class="mt-2 font-serif text-[27px] font-semibold leading-tight">2023 年 · 数学一 · 整卷模考</h2>
+                <p class="mt-3 text-[13.5px] leading-relaxed text-ink-soft">
+                  22 题 · 满分 150 分 · 限时 180 分钟。开始后由服务端 <code class="rounded bg-[#f1eee6] px-1.5 py-0.5 text-[12px]">started_at + duration_sec</code> 计时，前端计时仅作展示；断线后回到本页可恢复现场。
+                </p>
+
+                <ol class="mt-5 space-y-2.5 text-[13px] leading-relaxed">
+                  <li class="flex gap-3"><span class="tabular flex-none text-[12px] font-semibold text-muted">01</span><span>选择题 10 题（每题 5 分）、填空题 6 题（每题 5 分）：<b class="font-medium">规则判分</b>，提交即出结果。</span></li>
+                  <li class="flex gap-3"><span class="tabular flex-none text-[12px] font-semibold text-muted">02</span><span>解答题 6 题（共 70 分）：<b class="font-medium">分步对照 + 三档自评</b>，关键结论可选填 LaTeX，由服务端做符号等价校验。</span></li>
+                  <li class="flex gap-3"><span class="tabular flex-none text-[12px] font-semibold text-muted">03</span><span>交卷前可随时切题、标记待查；逾期提交会被拒绝（错误码 4004）。</span></li>
+                  <li class="flex gap-3"><span class="tabular flex-none text-[12px] font-semibold text-muted">04</span><span>不做排名、不做榜单；模考结果只用于诊断，不写入掌握度（避免重复计入 BKT）。</span></li>
+                </ol>
+
+                <div class="mt-6 flex flex-wrap items-center gap-3">
+                  <button type="button" id="btn-start" class="btn btn-primary h-11 px-6 text-[14.5px]">开始考试（180 分钟）</button>
+                  <button type="button" id="btn-resume" class="btn btn-ghost h-11">恢复上次进度（2022 数一 · 剩余 96 分钟）</button>
+                </div>
+                <p class="mt-3 text-[12px] text-muted">提交使用幂等锁 <code class="rounded bg-[#f1eee6] px-1.5 py-0.5">lock:mock:submit:{mockId}</code>，重复点击只生效一次。</p>
+              </div>
+
+              <aside class="space-y-5">
+                <div class="rounded-2xl border border-line bg-white p-5">
+                  <h3 class="text-[14px] font-semibold">选择一套卷</h3>
+                  <ul class="mt-3 space-y-2 text-[12.5px]">
+                    <li><button type="button" class="mock-pick flex w-full items-center justify-between rounded-xl border border-ink bg-[#faf8f2] px-3.5 py-3 text-left" data-paper="2023 数学一" aria-pressed="true"><span><b class="font-medium">2023 数学一</b><span class="block text-[11.5px] text-muted">未做过 · 建议用于第 4 周阶段小测</span></span><span class="chip bg-ink text-white">已选</span></button></li>
+                    <li><button type="button" class="mock-pick flex w-full items-center justify-between rounded-xl border border-line px-3.5 py-3 text-left" data-paper="2022 数学一" aria-pressed="false"><span><b class="font-medium">2022 数学一</b><span class="block text-[11.5px] text-muted">上次中断 · 剩余 96 分钟</span></span><span class="chip bg-[#f1eee6] text-ink-soft">可恢复</span></button></li>
+                    <li><button type="button" class="mock-pick flex w-full items-center justify-between rounded-xl border border-line px-3.5 py-3 text-left" data-paper="2021 数学一" aria-pressed="false"><span><b class="font-medium">2021 数学一</b><span class="block text-[11.5px] text-muted">已做过 · 客观题 44 / 80</span></span><span class="chip bg-[#f1eee6] text-ink-soft">重做</span></button></li>
+                  </ul>
+                  <p class="mt-3 text-[11.5px] leading-relaxed text-muted">模考按 <code class="rounded bg-[#f1eee6] px-1 py-0.5">exam_type</code> 过滤题目，数二不会抽到概率题。</p>
+                </div>
+                <div class="rounded-2xl bg-ink p-5 text-white">
+                  <p class="text-[11.5px] tracking-[0.16em] text-white/45">上次模考</p>
+                  <p class="mt-2 font-serif text-[30px] font-semibold leading-none">90<span class="text-[15px] font-normal text-white/50"> / 150</span></p>
+                  <p class="mt-2 text-[12px] leading-relaxed text-white/60">2022 数学一 · 客观题 50 / 80 · 主观题折算 0.57 · 超时 3 题未答</p>
+                  <button type="button" class="btn btn-primary mt-4 h-9 w-full mv" data-view="report">查看上次报告</button>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- ② 考试中 -->
+          <section id="view-exam" class="hidden">
+            <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_286px]">
+              <div class="min-w-0 space-y-4">
+                <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white px-5 py-3.5">
+                  <div class="flex items-center gap-2">
+                    <span class="chip bg-ink text-white">2023 · 数学一</span>
+                    <span class="text-[12.5px] text-muted">服务端计时中 · 答案快照每 5 秒保存</span>
+                  </div>
+                  <div class="ml-auto flex items-center gap-2">
+                    <span class="tb-chip text-accent-ink" style="border-color:rgba(194,64,42,.4);background:#fdf5f2"><iconify-icon icon="@fixed:lucide:clock" aria-hidden="true" class="text-[14px]"></iconify-icon>剩余 <b id="exam-clock" class="tabular font-semibold">02:41:36</b></span>
+                    <button type="button" id="btn-submit-exam" class="btn btn-primary h-9">交卷</button>
+                  </div>
+                </div>
+
+                <article class="rounded-2xl border border-line bg-white p-7">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span id="exam-q-chip" class="chip bg-accent/10 text-accent-ink">第 3 题 · 选择题 · 5 分</span>
+                    <span class="chip bg-[#f1eee6] text-ink-soft">难度 ●●○</span>
+                    <span class="ml-auto text-[12px] text-muted">已答 <b id="exam-answered" class="tabular text-ink">9</b> / 22</span>
+                  </div>
+                  <div id="exam-stem" class="mt-4 text-[15.5px] leading-[2]"></div>
+                  <div id="exam-options" class="mt-4 grid gap-2.5 sm:grid-cols-2"></div>
+                  <div id="exam-note" class="mt-4 hidden rounded-xl bg-[#faf8f2] px-4 py-3 text-[12.5px] leading-relaxed text-muted"></div>
+
+                  <div class="mt-6 flex flex-wrap items-center gap-2 border-t border-line-2 pt-5">
+                    <button type="button" id="exam-prev" class="btn btn-ghost h-9">上一题</button>
+                    <button type="button" id="exam-next" class="btn btn-ghost h-9">下一题</button>
+                    <button type="button" id="exam-flag" class="btn btn-quiet h-9">标记待查</button>
+                    <a href="practice.html" class="btn btn-quiet ml-auto h-9 text-[12.5px]">不会做？先跳过（跳着刷）</a>
+                  </div>
+                </article>
+              </div>
+
+              <!-- 答题卡 -->
+              <aside class="min-w-0">
+                <div class="rounded-2xl border border-line bg-white p-5">
+                  <h3 class="text-[14px] font-semibold">答题卡</h3>
+                  <div class="mt-3 grid grid-cols-6 gap-1.5" id="exam-sheet"></div>
+                  <div class="mt-3 space-y-1.5 text-[11.5px] text-muted">
+                    <p class="flex items-center gap-2"><i class="size-3 rounded-[4px] bg-[#e7f1ee] ring-1 ring-[#bcd9d2]"></i>已答</p>
+                    <p class="flex items-center gap-2"><i class="size-3 rounded-[4px] bg-white ring-1 ring-line"></i>未答</p>
+                    <p class="flex items-center gap-2"><i class="size-3 rounded-[4px] bg-[#fdf3e1] ring-1 ring-[#ead3a8]"></i>标记待查</p>
+                    <p class="flex items-center gap-2"><i class="size-3 rounded-[4px] bg-white ring-1 ring-sky"></i>当前题</p>
+                  </div>
+                  <p class="mt-3 text-[11.5px] leading-relaxed text-muted">交卷前可随时切题；超时后由服务端判定 EXPIRED。</p>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- ③ 报告 -->
+          <section id="view-report" class="hidden">
+            <div class="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+              <div class="space-y-5">
+                <div class="rounded-2xl border border-line bg-white p-6">
+                  <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <p class="text-[12px] text-muted">2023 年 · 数学一 · 整卷模考（2026-12-23 提交）</p>
+                      <p class="mt-1.5 font-serif text-[42px] font-semibold leading-none">101<span class="text-[16px] font-normal text-muted"> / 150 参考分</span></p>
+                      <p class="mt-2 text-[12.5px] text-muted">客观题规则判分 + 主观题分步折算，只作参考，不承诺精确分数</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 text-right sm:grid-cols-3">
+                      <div class="rounded-xl bg-[#f7f4ec] px-3.5 py-2.5"><b class="tabular block text-[19px] font-semibold text-teal">58</b><span class="text-[11.5px] text-muted">客观题 / 80</span></div>
+                      <div class="rounded-xl bg-[#f7f4ec] px-3.5 py-2.5"><b class="tabular block text-[19px] font-semibold">0.62</b><span class="text-[11.5px] text-muted">主观题折算率</span></div>
+                      <div class="rounded-xl bg-[#f7f4ec] px-3.5 py-2.5"><b class="tabular block text-[19px] font-semibold text-accent">3</b><span class="text-[11.5px] text-muted">超时未答</span></div>
+                    </div>
+                  </div>
+                  <div class="mt-5 grid gap-3 sm:grid-cols-3">
+                    <div class="rounded-xl border border-line-2 p-3.5"><p class="text-[11.5px] text-muted">选择题</p><p class="tabular mt-1 text-[15px] font-semibold">35 / 50</p><p class="mt-1 text-[11.5px] text-muted">错 3 题：Q3、Q7、Q9</p></div>
+                    <div class="rounded-xl border border-line-2 p-3.5"><p class="text-[11.5px] text-muted">填空题</p><p class="tabular mt-1 text-[15px] font-semibold">23 / 30</p><p class="mt-1 text-[11.5px] text-muted">错 1 题：Q11</p></div>
+                    <div class="rounded-xl border border-line-2 p-3.5"><p class="text-[11.5px] text-muted">解答题</p><p class="tabular mt-1 text-[15px] font-semibold">折算 0.62</p><p class="mt-1 text-[11.5px] text-muted">3 题步骤通过率 &lt; 0.8</p></div>
+                  </div>
+                  <p class="mt-4 rounded-xl bg-[#faf8f2] px-4 py-3 text-[12px] leading-relaxed text-muted">本次模考不写 <code class="rounded bg-white px-1 py-0.5">mastery</code>：模考是诊断，不是一次 BKT 观测。如需把错题纳入掌握度，请到错题本重做。</p>
+                </div>
+
+                <div class="rounded-2xl border border-line bg-white p-5">
+                  <h3 class="text-[14.5px] font-semibold">逐题耗时分布</h3>
+                  <p class="mt-0.5 text-[12px] text-muted">虚线为建议用时：选择/填空约 3 分钟，解答约 12 分钟</p>
+                  <div id="timechart" class="mt-2 h-[250px] w-full" role="img" aria-label="逐题耗时柱状图，超时题目以强调色标记"></div>
+                </div>
+              </div>
+
+              <aside class="space-y-5">
+                <div class="rounded-2xl border border-line bg-white p-5">
+                  <h3 class="text-[14px] font-semibold">交卷后的下一步</h3>
+                  <ul class="mt-3 space-y-2.5 text-[12.5px] leading-relaxed text-ink-soft">
+                    <li class="flex gap-2"><span class="chip bg-accent/10 text-accent-ink">Q17</span><span>曲线积分：步骤 2「补线后格林公式」卡住，建议先做变式 2 题。</span></li>
+                    <li class="flex gap-2"><span class="chip bg-[#fdf3e1] text-[#7a5010]">Q11</span><span>级数判敛：与错题本第 1 题同考点，已合并复习排期。</span></li>
+                    <li class="flex gap-2"><span class="chip bg-[#eef2f8] text-sky">时间</span><span>3 题超时未答，建议先练「3 分钟止损」：超过 3 分钟先标记跳过。</span></li>
+                  </ul>
+                  <div class="mt-4 flex flex-wrap gap-2">
+                    <a href="wrong.html" class="btn btn-primary h-9">把错题加入错题本</a>
+                    <a href="report.html" class="btn btn-ghost h-9">看学情报告变化</a>
+                  </div>
+                </div>
+                <div class="rounded-2xl border border-line bg-white p-5">
+                  <h3 class="text-[14px] font-semibold">模考规则提醒</h3>
+                  <ul class="mt-3 space-y-2 text-[12.5px] leading-relaxed text-ink-soft">
+                    <li>· 服务端计时，逾期提交返回 4004</li>
+                    <li>· 提交接口幂等，重复提交不重复计分</li>
+                    <li>· 主观题沿用「分步对照 + 三档自评」，不做 AI 打分</li>
+                    <li>· 不做排名与榜单</li>
+                  </ul>
+                </div>
+              </aside>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://registry.npmmirror.com/echarts/6.1.0/files/dist/echarts.min.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      /* ---------- 视图切换 ---------- */
+      const views = { start: document.getElementById('view-start'), exam: document.getElementById('view-exam'), report: document.getElementById('view-report') };
+      function setView(name) {
+        Object.entries(views).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
+        document.querySelectorAll('.mv').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
+        if (name === 'report') drawTimeChart();
+        window.scrollTo({ top: 0 });
+      }
+      document.querySelectorAll('.mv').forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
+
+      /* ---------- 选卷 ---------- */
+      document.querySelectorAll('.mock-pick').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mock-pick').forEach((b) => {
+            const on = b === btn;
+            b.className = 'mock-pick flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left ' + (on ? 'border border-ink bg-[#faf8f2]' : 'border border-line');
+            b.setAttribute('aria-pressed', String(on));
+            b.querySelector('.chip').className = 'chip ' + (on ? 'bg-ink text-white' : 'bg-[#f1eee6] text-ink-soft');
+            b.querySelector('.chip').textContent = on ? '已选' : (b.dataset.paper === '2022 数学一' ? '可恢复' : '重做');
+          });
+          MathPrep.toast(`已选：${btn.dataset.paper} 整卷模考`);
+        });
+      });
+      document.getElementById('btn-start').addEventListener('click', () => setView('exam'));
+      document.getElementById('btn-resume').addEventListener('click', () => {
+        setView('exam');
+        MathPrep.toast('已恢复 2022 数一现场：剩余 96 分钟，答案快照与标记已回填');
+      });
+
+      /* ---------- 考试中 ---------- */
+      const QUESTIONS = {
+        1: { type: '选择', score: 5, stem: '已知 \\(f(x)=x\\sin x\\)，则 \\(f\'\'(0)=\\)（　　）', options: ['\\(0\\)', '\\(1\\)', '\\(2\\)', '\\(-1\\)'], answer: 'C' },
+        3: { type: '选择', score: 5, stem: '设 \\(f(x)\\) 连续，且 \\(f(0)=0,\\ f\'(0)=1\\)，则 \\(\\displaystyle\\lim_{x\\to 0}\\frac{\\int_0^x f(t)\\,\\mathrm{d}t}{x^{2}}=\\)（　　）', options: ['\\(\\dfrac14\\)', '\\(\\dfrac12\\)', '\\(1\\)', '\\(0\\)'], answer: 'B' },
+        7: { type: '选择', score: 5, stem: '设 \\(A\\) 为 3 阶矩阵，且 \\(|A|=2\\)，则 \\(|2A^{-1}|=\\)（　　）', options: ['\\(4\\)', '\\(2\\)', '\\(1\\)', '\\(8\\)'], answer: 'A' },
+        11: { type: '填空', score: 5, stem: '级数 \\(\\displaystyle\\sum_{n=1}^{\\infty}\\frac{(-1)^{n}}{\\sqrt{n}}\\) 的敛散性为（　　）', blank: '条件收敛' },
+        12: { type: '填空', score: 5, stem: '\\(\\displaystyle\\int_0^1 x e^{x}\\,\\mathrm{d}x=\\)（　　）', blank: '1' },
+        17: { type: '解答', score: 12, stem: '设 \\(L\\) 为抛物线 \\(y=x^{2}\\) 上从 \\(O(0,0)\\) 到 \\(A(1,1)\\) 的一段弧，计算 \\(\\displaystyle\\int_L e^{y}\\,\\mathrm{d}x+(xe^{y}+2x)\\,\\mathrm{d}y\\)。（解答题：交卷后按分步对照三档自评）' },
+        18: { type: '解答', score: 12, stem: '求微分方程 \\(y\'\'-2y\'+y=e^{x}\\) 的通解。（解答题：交卷后按分步对照三档自评）' },
+      };
+      const answered = new Set([1, 2, 4, 5, 6, 8, 10, 13, 17]);
+      const flagged = new Set([11, 19]);
+      const marks = {};
+      let current = 3;
+
+      const sheet = document.getElementById('exam-sheet');
+      const stem = document.getElementById('exam-stem');
+      const options = document.getElementById('exam-options');
+      const note = document.getElementById('exam-note');
+      const chip = document.getElementById('exam-q-chip');
+
+      function renderSheet() {
+        let html = '';
+        for (let q = 1; q <= 22; q += 1) {
+          const st = flagged.has(q) ? 'flag' : answered.has(q) ? 'done' : 'none';
+          const bg = st === 'flag' ? 'bg-[#fdf3e1] text-[#7a5010]' : st === 'done' ? 'bg-[#e7f1ee] text-teal' : 'bg-white text-ink';
+          html += `<button type="button" class="qsheet grid aspect-square place-items-center rounded-lg border text-[12px] font-semibold tabular ${bg} ${q === current ? 'border-sky ring-1 ring-sky' : 'border-line'}" data-q="${q}" aria-label="第 ${q} 题">${q}</button>`;
+        }
+        sheet.innerHTML = html;
+        document.getElementById('exam-answered').textContent = String(answered.size);
+      }
+
+      function renderQuestion() {
+        const q = QUESTIONS[current];
+        renderSheet();
+        if (!q) {
+          chip.textContent = `第 ${current} 题`;
+          chip.className = 'chip bg-[#f1eee6] text-ink-soft';
+          stem.innerHTML = `<p class="text-muted">第 ${current} 题：题干较长，原型仅完整展开第 1、3、7、11、12、17、18 题。</p>
+            <p class="mt-2 text-[13px] text-muted">在真实系统中，本题与其它题一样来自题库，含 LaTeX 题干、分步解析与关键结论预标。</p>
+            <a href="practice.html" class="btn btn-ghost mt-4 h-9">在题号墙查看这套卷</a>`;
+          options.innerHTML = '';
+          note.classList.add('hidden');
+          return;
+        }
+        chip.textContent = `第 ${current} 题 · ${q.type}题 · ${q.score} 分`;
+        chip.className = 'chip bg-accent/10 text-accent-ink';
+        stem.innerHTML = `<p>${q.stem}</p>`;
+        if (q.options) {
+          options.innerHTML = q.options
+            .map(
+              (opt, i) => `<button type="button" class="eopt flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14.5px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="${'ABCD'[i]}" aria-pressed="${marks[current] === 'ABCD'[i]}">
+                <span class="grid size-7 flex-none place-items-center rounded-full border border-line text-[12.5px] font-semibold">${'ABCD'[i]}</span>${opt}</button>`
+            )
+            .join('');
+          note.classList.add('hidden');
+        } else if (q.blank) {
+          options.innerHTML = `<input type="text" class="field max-w-[280px]" placeholder="填写结果" value="${marks[current] || ''}" aria-label="第 ${current} 题答案" id="exam-blank">`;
+          note.classList.remove('hidden');
+          note.textContent = '填空题按规则比对唯一真源答案，支持等价形式规范化（如 1 与 1.0）。';
+        } else {
+          options.innerHTML = `<div class="rounded-xl border border-line-2 bg-[#faf8f2] p-4 text-[12.5px] leading-relaxed text-ink-soft">
+            <p class="font-medium text-ink">解答题作答方式</p>
+            <p class="mt-1.5">模考中先写下你的关键结论与步骤自评，交卷后按分步对照三档自评（做对 / 卡住 / 完全不会），由服务端做符号等价校验；不采用拍照上传 + AI 判分。</p>
+          </div>`;
+          note.classList.add('hidden');
+        }
+        MathPrep.renderMath(stem);
+        MathPrep.renderMath(options);
+      }
+
+      sheet.addEventListener('click', (event) => {
+        const btn = event.target.closest('.qsheet');
+        if (!btn) return;
+        current = Number(btn.dataset.q);
+        renderQuestion();
+      });
+
+      options.addEventListener('click', (event) => {
+        const btn = event.target.closest('.eopt');
+        if (!btn) return;
+        marks[current] = btn.dataset.opt;
+        answered.add(current);
+        flagged.delete(current);
+        renderQuestion();
+      });
+      options.addEventListener('input', (event) => {
+        if (event.target.id === 'exam-blank') {
+          marks[current] = event.target.value;
+          if (event.target.value.trim()) answered.add(current);
+          else answered.delete(current);
+          document.getElementById('exam-answered').textContent = String(answered.size);
+          renderSheetSoft();
+        }
+      });
+      function renderSheetSoft() {
+        const keep = current;
+        renderSheet();
+        current = keep;
+      }
+
+      document.getElementById('exam-prev').addEventListener('click', () => {
+        current = current > 1 ? current - 1 : 22;
+        renderQuestion();
+      });
+      document.getElementById('exam-next').addEventListener('click', () => {
+        current = current < 22 ? current + 1 : 1;
+        renderQuestion();
+      });
+      document.getElementById('exam-flag').addEventListener('click', () => {
+        if (flagged.has(current)) flagged.delete(current);
+        else flagged.add(current);
+        renderQuestion();
+        MathPrep.toast(flagged.has(current) ? `第 ${current} 题已标记待查` : `已取消第 ${current} 题标记`);
+      });
+      document.getElementById('btn-submit-exam').addEventListener('click', () => {
+        setView('report');
+        MathPrep.toast('已交卷：客观题 58 / 80，主观题折算 0.62（模考不写掌握度）');
+      });
+
+      /* 倒计时 */
+      let left = 2 * 3600 + 41 * 60 + 36;
+      const clock = document.getElementById('exam-clock');
+      setInterval(() => {
+        left = Math.max(0, left - 1);
+        clock.textContent = [Math.floor(left / 3600), Math.floor((left % 3600) / 60), left % 60].map((n) => String(n).padStart(2, '0')).join(':');
+      }, 1000);
+
+      /* 报告：逐题耗时 */
+      let timeChart;
+      function drawTimeChart() {
+        const el = document.getElementById('timechart');
+        if (!window.echarts || timeChart || !el) return;
+        const used = [2.1, 1.6, 4.8, 2.4, 1.9, 2.2, 3.6, 2.0, 3.4, 2.6, 5.2, 2.8, 1.7, 2.3, 2.9, 3.1, 16.5, 12.4, 14.8, 0, 0, 0];
+        const limit = used.map((_, i) => (i >= 16 ? 12 : 3));
+        const over = used.map((v, i) => (v > limit[i] ? v : 0));
+        timeChart = echarts.init(el);
+        timeChart.setOption({
+          textStyle: { fontFamily: '"PingFang SC", "Microsoft YaHei", system-ui, sans-serif', color: '#616976', fontSize: 11.5 },
+          grid: { left: 40, right: 16, top: 24, bottom: 26 },
+          tooltip: { trigger: 'axis', backgroundColor: '#16202f', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 }, formatter: (p) => `第 ${p[0].dataIndex + 1} 题：${p[0].value} 分钟` },
+          xAxis: { type: 'category', data: Array.from({ length: 22 }, (_, i) => i + 1), name: '题号', nameTextStyle: { color: '#616976' }, axisLine: { lineStyle: { color: '#e4dfd4' } }, axisTick: { show: false } },
+          yAxis: { type: 'value', name: '分钟', nameTextStyle: { color: '#616976' }, splitLine: { lineStyle: { color: '#efebe3' } } },
+          series: [
+            { name: '用时', type: 'bar', stack: 't', barWidth: '58%', data: used.map((v, i) => v - over[i]), itemStyle: { color: '#2e5a8f', borderRadius: [3, 3, 0, 0] } },
+            { name: '超出建议', type: 'bar', stack: 't', data: over, itemStyle: { color: '#c2402a', borderRadius: [3, 3, 0, 0] } },
+          ],
+        });
+      }
+
+      renderQuestion();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+package com.kymath.controller;
+
+import com.kymath.common.Result;
+import com.kymath.security.SecurityUtils;
+import com.kymath.service.PlanService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/plan")
+public class PlanController {
+
+    private final PlanService planService;
+
+    public PlanController(PlanService planService) {
+        this.planService = planService;
+    }
+
+    @GetMapping("/today")
+    public Result<Map<String, Object>> today() {
+        return Result.ok(planService.today(SecurityUtils.currentUserId()));
+    }
+
+    @PutMapping("/today")
+    public Result<Map<String, Object>> updateToday(@RequestBody List<Map<String, Object>> updates) {
+        return Result.ok(planService.updateToday(SecurityUtils.currentUserId(), updates));
+    }
+}

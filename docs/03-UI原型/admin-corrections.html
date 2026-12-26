@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>内容纠错闭环 · 数研管理后台</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-shell="admin" data-page="admin-corrections" data-title="内容纠错闭环" data-crumb="后台 / 内容 / 内容纠错闭环">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <!-- 说明 -->
+          <section class="rounded-2xl border border-line bg-white p-5">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="min-w-0 max-w-[760px]">
+                <h2 class="font-serif text-[20px] font-semibold">内容纠错闭环</h2>
+                <p class="mt-1 text-[13px] leading-relaxed text-ink-soft">
+                  人工录入真题，答案 / 解析录错会污染一批用户的 <code class="rounded bg-[#f1eee6] px-1.5 py-0.5 text-[12px]">correct</code> 与 <code class="rounded bg-[#f1eee6] px-1.5 py-0.5 text-[12px]">mastery</code>。
+                  更正不是「改一行字」：要升版本、算影响面、<b class="font-medium text-ink">按时间顺序全量回放重算</b>，再通知用户。
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2 text-[12px]">
+                <span class="rounded-xl bg-[#f7f4ec] px-3.5 py-2.5"><b class="tabular block text-[18px] font-semibold text-accent">3</b>待核实</span>
+                <span class="rounded-xl bg-[#f7f4ec] px-3.5 py-2.5"><b class="tabular block text-[18px] font-semibold">1</b>今日已更正</span>
+                <span class="rounded-xl bg-[#f7f4ec] px-3.5 py-2.5"><b class="tabular block text-[18px] font-semibold">5</b>本月更正</span>
+              </div>
+            </div>
+          </section>
+
+          <div class="mt-5 grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+            <!-- 工单队列 -->
+            <aside class="min-w-0">
+              <div class="flex items-center justify-between">
+                <h3 class="text-[14px] font-semibold">工单队列</h3>
+                <span class="text-[12px] text-muted">共 5 条 · 3 待核实</span>
+              </div>
+              <ul id="ticket-list" class="mt-3 space-y-2"></ul>
+              <div class="mt-4 rounded-2xl border border-dashed border-[#d6cfbf] bg-white/60 px-4 py-3 text-[11.5px] leading-relaxed text-muted">
+                来源有三：用户报错（前台题目页「纠错反馈」）、人工抽检（评估失败样例）、导入校验失败行。
+              </div>
+            </aside>
+
+            <!-- 工单详情 -->
+            <section class="min-w-0 space-y-5" aria-live="polite">
+              <div class="rounded-2xl border border-line bg-white p-5" id="ticket-head"></div>
+
+              <div class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14.5px] font-semibold">更正内容</h3>
+                <p class="mt-0.5 text-[12px] text-muted">提交后 answer_version + 1，原答案与解析保留快照便于审计与回滚。</p>
+                <form id="fix-form" class="mt-4 grid gap-4 md:grid-cols-2">
+                  <div class="md:col-span-2">
+                    <label for="fix-answer" class="mb-1.5 block text-[12px] font-medium text-ink-soft">答案（判分唯一真源，LaTeX）</label>
+                    <textarea id="fix-answer" rows="2" class="field h-auto py-2.5 text-[13px] leading-6"></textarea>
+                  </div>
+                  <div class="md:col-span-2">
+                    <label for="fix-analysis" class="mb-1.5 block text-[12px] font-medium text-ink-soft">解析（本站原创，逐句需有引用来源）</label>
+                    <textarea id="fix-analysis" rows="3" class="field h-auto py-2.5 text-[13px] leading-6"></textarea>
+                  </div>
+                  <div>
+                    <label for="fix-score" class="mb-1.5 block text-[12px] font-medium text-ink-soft">卷面分值（真值，未确认留空）</label>
+                    <input id="fix-score" type="text" class="field" inputmode="decimal">
+                  </div>
+                  <div>
+                    <label for="fix-kp" class="mb-1.5 block text-[12px] font-medium text-ink-soft">主考点</label>
+                    <select id="fix-kp" class="field">
+                      <option>曲线积分 · 格林公式</option>
+                      <option>级数判敛</option>
+                      <option>曲面积分 · 高斯公式</option>
+                      <option>变上限积分的极限</option>
+                    </select>
+                  </div>
+                  <div class="md:col-span-2">
+                    <label for="fix-note" class="mb-1.5 block text-[12px] font-medium text-ink-soft">更正说明与依据（必填，写入 correction_note）</label>
+                    <textarea id="fix-note" rows="2" class="field h-auto py-2.5 text-[13px] leading-6" placeholder="如：核对 2024 真题原卷 P3，第 3 步积分下限应为 1、上限 0，原解析符号写反。"></textarea>
+                  </div>
+                </form>
+
+                <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-line-2 pt-4">
+                  <button type="button" id="btn-impact" class="btn btn-ghost h-9"><iconify-icon icon="@fixed:lucide:filter" aria-hidden="true" class="text-[14px]"></iconify-icon>计算影响面</button>
+                  <button type="button" id="btn-submit-fix" class="btn btn-primary h-9">提交更正并重算</button>
+                  <span class="text-[11.5px] text-muted">不提交则不修改任何数据</span>
+                </div>
+
+                <!-- 影响面 -->
+                <div id="impact" class="mt-4 hidden rounded-2xl border border-[#d8e0ee] bg-[#f4f8fd] p-4"></div>
+
+                <!-- 二次确认 -->
+                <div id="confirm-box" class="mt-4 hidden rounded-2xl border border-[#eec4b8] bg-[#fdf5f2] p-4">
+                  <p class="text-[13px] font-semibold text-accent-ink">这一步会改学情，请确认</p>
+                  <ul class="mt-2 space-y-1.5 text-[12.5px] leading-relaxed text-ink-soft">
+                    <li>· 将把 <b id="confirm-code" class="font-medium">2024-num1-Q17</b> 的 answer_version 升到 v2，旧答案与解析留快照；</li>
+                    <li>· 受影响用户的 mastery 由后台任务全量回放重算（非打补丁），<b class="font-medium">不可在请求里跑</b>；</li>
+                    <li>· Qdrant 以 <code class="rounded bg-white px-1 py-0.5">q:{source_code}#c2</code> 重新 upsert 并删除旧点；</li>
+                    <li>· <b id="confirm-users" class="font-medium">96</b> 名用户会收到站内提示，不做静默修改。</li>
+                  </ul>
+                  <label class="mt-3 inline-flex cursor-pointer items-start gap-2 text-[12.5px] text-ink">
+                    <input id="confirm-check" type="checkbox" class="mt-0.5 size-4 accent-[#c2402a]">
+                    <span>我已核对真题原卷，并已执行 <code class="rounded bg-white px-1 py-0.5">mysqldump</code> 备份（回滚靠版本快照）</span>
+                  </label>
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <button type="button" id="btn-confirm-fix" class="btn btn-primary h-9" disabled>确认执行更正</button>
+                    <button type="button" id="btn-cancel-fix" class="btn btn-ghost h-9">取消</button>
+                  </div>
+                </div>
+
+                <!-- 执行进度 -->
+                <div id="progress" class="mt-4 hidden rounded-2xl border border-[#bcd9d2] bg-[#f2f8f6] p-4">
+                  <p class="text-[13px] font-semibold text-teal">回放重算任务已入队</p>
+                  <ol id="progress-steps" class="mt-3 space-y-2 text-[12.5px]"></ol>
+                  <p class="mt-3 text-[11.5px] leading-relaxed text-muted">任务走 Redis 锁 <code class="rounded bg-white px-1 py-0.5">lock:correction:{questionId}</code>；回放顺序按 <code class="rounded bg-white px-1 py-0.5">attempt.created_at</code>，从该用户该考点初始 p=0.20 起跑 MasteryEngine.update()，并写 mastery_log(source=CORRECTION_REPLAY)。</p>
+                </div>
+              </div>
+
+              <!-- 执行步骤说明 -->
+              <div class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14.5px] font-semibold">更正执行的四个动作</h3>
+                <div class="mt-3 grid gap-3 md:grid-cols-2">
+                  <div class="rounded-xl bg-[#faf8f2] p-4"><p class="text-[12.5px] font-medium">① 升版本 + 留快照</p><p class="mt-1 text-[12px] leading-relaxed text-ink-soft">answer_version + 1、写 correction_note / corrected_at、记 import_batch 操作者。</p></div>
+                  <div class="rounded-xl bg-[#faf8f2] p-4"><p class="text-[12.5px] font-medium">② 算影响面</p><p class="mt-1 text-[12px] leading-relaxed text-ink-soft">按 question_kp 找 kp_id，查 attempt（含 step_results），列出受影响 user_id 与后续观测序列。</p></div>
+                  <div class="rounded-xl bg-[#faf8f2] p-4"><p class="text-[12.5px] font-medium">③ 全量回放重算</p><p class="mt-1 text-[12px] leading-relaxed text-ink-soft">BKT 非线性，不能只加减偏移；按时间顺序回放，覆盖 mastery.p 与 review_stage。</p></div>
+                  <div class="rounded-xl bg-[#faf8f2] p-4"><p class="text-[12.5px] font-medium">④ 连带修正 + 通知</p><p class="mt-1 text-[12px] leading-relaxed text-ink-soft">plan_task 重排一次、错题本重归类、Qdrant 重新 upsert、agent_memory 标 needs_review；站内通知用户。</p></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const TICKETS = [
+        {
+          id: 'C-20261223-01', code: '2024-num1-Q17', source: '用户报错', kind: '解析步骤错误', status: 'open', time: '今天 09:12',
+          reporter: '用户 218 · 同报 2 人',
+          desc: '「第 3 步 ∫_AO 的符号写反了：解析写 +(e+1)，按上下限从 1 到 0 算应为 −(e+1)，所以最终结果应是 e+4/3 而不是 e+1/3。」',
+          stem: '\\(L\\) 为 \\(y=x^{2}\\) 上从 \\(O(0,0)\\) 到 \\(A(1,1)\\) 的弧，求 \\(\\int_L e^{y}dx+(xe^{y}+2x)dy\\)',
+          answer: '\\(I=e+\\dfrac{1}{3}\\)（v1，有误）',
+          score: '12', kp: '曲线积分 · 格林公式',
+          fixAnswer: 'I=e+\\frac{4}{3}',
+          fixAnalysis: '① ∂Q/∂x−∂P/∂y=2；② 补 AO:y=x，∮_{L+AO}=2·(1/2−1/3)=1/3；③ ∫_{AO}=∫_1^0 [e^x(1+x)+2x]dx=−(e+1)；④ I=1/3−(−(e+1))=e+4/3。',
+          fixNote: '核对 2024 真题原卷：第 3 步积分上下限为 1→0，原解析符号写反；已同步修正答案与解析。',
+          impact: { replay: true, attempts: 128, users: 96, up: 55, down: 41, plans: 62, wrong: 23, mem: 4, notify: 96 },
+        },
+        {
+          id: 'C-20261223-02', code: '2021-num1-Q17', source: '用户报错', kind: '分值错误', status: 'open', time: '今天 08:50',
+          reporter: '用户 096',
+          desc: '「这题卷面是 12 分，后台录成了 10 分，模考和热力图的分值都少算了 2 分。」',
+          stem: '\\(L\\) 为上半圆周 \\(x^{2}+y^{2}=2x\\ (y\\ge 0)\\)，逆时针，计算 \\(\\int_L(x+y^{2})dy\\)',
+          answer: '\\(\\pi+\\dfrac{8}{3}\\)（正确，无需改答案）',
+          score: '10（应为 12）', kp: '曲线积分 · 格林公式',
+          fixAnswer: '\\pi+\\frac{8}{3}',
+          fixAnalysis: '（解析不变，仅更正卷面分值）',
+          fixNote: '核对 2021 真题原卷：第 17 题为解答题，卷面 12 分；分值属统计口径，不影响正确率。',
+          impact: { replay: false, attempts: 0, users: 0, up: 0, down: 0, plans: 0, wrong: 0, mem: 0, notify: 0, scoreOnly: 76 },
+        },
+        {
+          id: 'C-20261223-03', code: '2020-num1-Q11', source: '人工抽检', kind: '解析不完整', status: 'open', time: '昨天 22:10',
+          reporter: '评估失败样例 #FS-27',
+          desc: '解析直接从莱布尼茨判别法开始，没有先判绝对值级数；用户容易误以为「交错级数收敛就是条件收敛」。',
+          stem: '级数 \\(\\sum_{n=1}^{\\infty}\\frac{(-1)^{n}}{\\sqrt{n}}\\) 的敛散性为 ______',
+          answer: '条件收敛（正确，无需改答案）',
+          score: '5', kp: '级数判敛',
+          fixAnswer: '条件收敛',
+          fixAnalysis: '先判绝对值级数 ∑1/√n（p=1/2≤1）发散，故不绝对收敛；再验证 u_n=1/√n 单调递减且趋于 0，由莱布尼茨判别法收敛；故条件收敛。',
+          fixNote: '补齐「先判绝对值」这一步，与公式卡 f-leibniz 的表述保持一致。',
+          impact: { replay: true, attempts: 94, users: 72, up: 30, down: 22, plans: 41, wrong: 17, mem: 3, notify: 72 },
+        },
+        {
+          id: 'C-20261221-01', code: '2022-num1-Q22', source: '用户报错', kind: '分值缺失', status: 'fixed', time: '12-21 14:20',
+          reporter: '用户 061',
+          desc: 'score 为空导致模考按题型估算。',
+          stem: '求 \\(\\theta\\) 的矩估计量与最大似然估计量',
+          answer: '\\(\\hat\\theta=\\dfrac{\\bar X}{1-\\bar X}\\)', score: '12（已补录）', kp: '参数估计与假设检验',
+          fixAnswer: '\\hat\\theta=\\frac{\\bar X}{1-\\bar X}', fixAnalysis: '（已更正，v2）', fixNote: '按 2022 原卷补录 12 分。',
+          impact: { replay: false, attempts: 0, users: 0, up: 0, down: 0, plans: 0, wrong: 0, mem: 0, notify: 0, scoreOnly: 58 },
+        },
+        {
+          id: 'C-20261218-02', code: '2018-num3-Q9', source: '导入校验', kind: 'score 为空', status: 'closed', time: '12-18 11:05',
+          reporter: '批次 #B-20261210-02',
+          desc: '导入时 score 列为空，已按题型估算并带 scoreEstimated=true。',
+          stem: '计算 \\(\\int_L (x^{2}-2xy)dx+(y^{2}-2xy)dy\\)，\\(L:x^{2}+y^{2}=1\\) 正向',
+          answer: '0', score: '待补录（当前估算 5）', kp: '曲线积分 · 格林公式',
+          fixAnswer: '0', fixAnalysis: '（无需修改）', fixNote: '等待原卷扫描件核对后补录。',
+          impact: { replay: false, attempts: 0, users: 0, up: 0, down: 0, plans: 0, wrong: 0, mem: 0, notify: 0, scoreOnly: 0 },
+        },
+      ];
+
+      const STATUS = {
+        open: { label: '待核实', cls: 'bg-accent/10 text-accent-ink' },
+        fixed: { label: '已更正', cls: 'bg-[#e7f1ee] text-teal' },
+        closed: { label: '已关闭', cls: 'bg-[#f1eee6] text-ink-soft' },
+      };
+      const state = { active: 'C-20261223-01', impacted: false };
+
+      const list = document.getElementById('ticket-list');
+      const head = document.getElementById('ticket-head');
+      const impact = document.getElementById('impact');
+      const confirmBox = document.getElementById('confirm-box');
+      const progress = document.getElementById('progress');
+
+      function current() {
+        return TICKETS.find((t) => t.id === state.active);
+      }
+
+      function renderList() {
+        list.innerHTML = TICKETS.map((t) => {
+          const st = STATUS[t.status];
+          const active = t.id === state.active;
+          return `<li><button type="button" class="w-full rounded-2xl border px-4 py-3 text-left transition ${
+            active ? 'border-ink bg-[#faf8f2]' : 'border-line bg-white hover:border-[#c9c2b3]'
+          }" data-id="${t.id}" aria-current="${active}">
+            <span class="flex items-center gap-2">
+              <span class="tabular text-[11.5px] text-muted">${t.id}</span>
+              <span class="chip ml-auto ${st.cls}">${st.label}</span>
+            </span>
+            <span class="mt-1.5 block text-[13px] font-medium">${t.code} · ${t.kind}</span>
+            <span class="mt-1 block text-[11.5px] text-muted">${t.source} · ${t.time}</span>
+          </button></li>`;
+        }).join('');
+      }
+
+      function renderDetail() {
+        const t = current();
+        const st = STATUS[t.status];
+        const readOnly = t.status !== 'open';
+        head.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="chip bg-ink text-white tabular">${t.id}</span>
+                <span class="chip ${st.cls}">${st.label}</span>
+                <span class="chip bg-[#f1eee6] text-ink-soft">${t.source}</span>
+                <span class="chip bg-[#eef2f8] text-sky tabular">${t.code}</span>
+              </div>
+              <h3 class="mt-2.5 font-serif text-[20px] font-semibold">${t.kind} · ${t.code}</h3>
+              <p class="mt-1 text-[12px] text-muted">提交：${t.reporter} · ${t.time}</p>
+            </div>
+            <a href="question.html?id=q1" class="btn btn-ghost h-9">前台查看该题</a>
+          </div>
+          <div class="mt-4 rounded-xl bg-[#faf8f2] px-4 py-3">
+            <p class="text-[12px] font-medium text-ink-soft">问题描述</p>
+            <p class="mt-1.5 text-[13px] leading-relaxed">${t.desc}</p>
+          </div>
+          <div class="mt-4 grid gap-3 md:grid-cols-2">
+            <div class="rounded-xl border border-line-2 p-3.5">
+              <p class="text-[12px] font-medium text-ink-soft">当前题干</p>
+              <p class="mt-1.5 text-[13px] leading-8">${t.stem}</p>
+            </div>
+            <div class="rounded-xl border border-line-2 p-3.5">
+              <p class="text-[12px] font-medium text-ink-soft">当前答案 / 分值 / 考点</p>
+              <p class="mt-1.5 text-[13px] leading-8">${t.answer}</p>
+              <p class="mt-1 text-[12.5px] text-ink-soft">卷面分值：${t.score} · 主考点：${t.kp}</p>
+            </div>
+          </div>`;
+
+        document.getElementById('fix-answer').value = t.fixAnswer;
+        document.getElementById('fix-analysis').value = t.fixAnalysis;
+        document.getElementById('fix-score').value = String(t.score).replace(/[^0-9.]/g, '');
+        document.getElementById('fix-note').value = t.fixNote;
+        ['fix-answer', 'fix-analysis', 'fix-score', 'fix-note'].forEach((id) => {
+          document.getElementById(id).disabled = readOnly;
+        });
+        document.getElementById('fix-kp').disabled = readOnly;
+        document.getElementById('fix-kp').value = t.kp;
+        document.getElementById('btn-submit-fix').disabled = readOnly;
+        document.getElementById('btn-impact').disabled = readOnly;
+        impact.classList.add('hidden');
+        confirmBox.classList.add('hidden');
+        progress.classList.add('hidden');
+        state.impacted = false;
+        document.getElementById('confirm-code').textContent = t.code;
+        document.getElementById('confirm-users').textContent = String(t.impact.notify || t.impact.scoreOnly || 0);
+        MathPrep.renderMath(head);
+      }
+
+      function renderImpact() {
+        const t = current();
+        const im = t.impact;
+        if (im.replay) {
+          impact.innerHTML = `
+            <p class="text-[13px] font-semibold text-[#2b4468]">影响面（更正前预估）</p>
+            <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div class="rounded-xl bg-white px-3.5 py-2.5"><b class="tabular block text-[19px] font-semibold">${im.attempts}</b><span class="text-[11.5px] text-muted">受影响 attempt 条</span></div>
+              <div class="rounded-xl bg-white px-3.5 py-2.5"><b class="tabular block text-[19px] font-semibold">${im.users}</b><span class="text-[11.5px] text-muted">受影响用户</span></div>
+              <div class="rounded-xl bg-white px-3.5 py-2.5"><b class="tabular block text-[19px] font-semibold text-teal">${im.up}</b><span class="text-[11.5px] text-muted">mastery 上调</span></div>
+              <div class="rounded-xl bg-white px-3.5 py-2.5"><b class="tabular block text-[19px] font-semibold text-accent">${im.down}</b><span class="text-[11.5px] text-muted">mastery 下调</span></div>
+            </div>
+            <p class="mt-3 text-[12.5px] leading-relaxed text-ink-soft">连带：plan_task 重排 ${im.plans} 条 · 错题本重归类 ${im.wrong} 条 · agent_memory 标 needs_review ${im.mem} 条 · 站内通知 ${im.notify} 人。</p>
+            <div class="mt-3 overflow-x-auto">
+              <table class="tbl">
+                <thead><tr><th>用户</th><th>该题作答</th><th>该考点 p（更正前）</th><th>重算后 p</th><th>下一步</th></tr></thead>
+                <tbody>
+                  <tr><td>林知远 (uid 218)</td><td>v1 判错 · 步骤卡第 2 步</td><td class="tabular">0.31</td><td class="tabular text-teal">0.37</td><td class="text-ink-soft">变式 2 题</td></tr>
+                  <tr><td>用户 096</td><td>v1 判错</td><td class="tabular">0.44</td><td class="tabular text-teal">0.49</td><td class="text-ink-soft">进阶 1 题</td></tr>
+                  <tr><td>用户 173</td><td>v1 判对（错判为对）</td><td class="tabular">0.62</td><td class="tabular text-accent">0.54</td><td class="text-ink-soft">回退复习</td></tr>
+                </tbody>
+              </table>
+            </div>`;
+        } else if (im.scoreOnly) {
+          impact.innerHTML = `
+            <p class="text-[13px] font-semibold text-[#2b4468]">影响面（更正前预估）</p>
+            <p class="mt-2 text-[12.5px] leading-relaxed text-ink-soft">本次只更正<b class="font-medium text-ink">卷面分值</b>：不影响 <code class="rounded bg-white px-1 py-0.5">correct</code> 与 <code class="rounded bg-white px-1 py-0.5">mastery</code>，<b class="font-medium text-ink">不触发回放</b>；涉及 ${im.scoreOnly} 条 mock_exam_item 的分值统计，需要刷新热力图缓存 <code class="rounded bg-white px-1 py-0.5">cache:heatmap:NUM1</code>。</p>
+            <p class="mt-2 text-[12px] text-muted">口径：question.score 是卷面真值；knowledge_point.exam_frequency 是历年平均，不随本题变化。</p>`;
+        } else {
+          impact.innerHTML = '<p class="text-[12.5px] text-ink-soft">本题暂无影响面数据（已关闭或尚未产生作答记录）。</p>';
+        }
+        impact.classList.remove('hidden');
+        state.impacted = true;
+      }
+
+      list.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-id]');
+        if (!btn) return;
+        state.active = btn.dataset.id;
+        state.impacted = false;
+        renderList();
+        renderDetail();
+      });
+
+      document.getElementById('btn-impact').addEventListener('click', renderImpact);
+
+      document.getElementById('btn-submit-fix').addEventListener('click', () => {
+        const note = document.getElementById('fix-note').value.trim();
+        if (!note) {
+          MathPrep.toast('更正说明与依据为必填项');
+          document.getElementById('fix-note').focus();
+          return;
+        }
+        if (!state.impacted) renderImpact();
+        confirmBox.classList.remove('hidden');
+        document.getElementById('confirm-check').checked = false;
+        document.getElementById('btn-confirm-fix').disabled = true;
+        confirmBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      document.getElementById('confirm-check').addEventListener('change', (event) => {
+        document.getElementById('btn-confirm-fix').disabled = !event.target.checked;
+      });
+      document.getElementById('btn-cancel-fix').addEventListener('click', () => {
+        confirmBox.classList.add('hidden');
+        MathPrep.toast('已取消，未修改任何数据');
+      });
+
+      document.getElementById('btn-confirm-fix').addEventListener('click', () => {
+        const t = current();
+        confirmBox.classList.add('hidden');
+        progress.classList.remove('hidden');
+        const stepsBox = document.getElementById('progress-steps');
+        const steps = [
+          ['① answer_version v1 → v2，写入 correction_note 与 corrected_at', 'done'],
+          ['② 回放任务入队（Redis 锁），按 created_at 顺序重算', 'run'],
+          [`③ 回放 ${t.impact.users} 人 / ${t.impact.attempts} 条 attempt，写 mastery_log(CORRECTION_REPLAY)`, 'run'],
+          [`④ 连带：plan_task ${t.impact.plans} 条重排、错题本 ${t.impact.wrong} 条重归类、Qdrant q:${t.code}#c2 upsert`, 'wait'],
+          [`⑤ 站内通知 ${t.impact.notify} 人「本题答案已更正，掌握度已重算」`, 'wait'],
+        ];
+        stepsBox.innerHTML = steps
+          .map((s, i) => `<li class="flex items-start gap-2" data-i="${i}"><span class="mt-0.5 grid size-4 flex-none place-items-center rounded-full bg-[#ece7db] text-[10px] font-semibold text-ink-soft">${i + 1}</span><span class="text-ink-soft">${s[0]}</span></li>`)
+          .join('');
+
+        let i = 0;
+        const timer = setInterval(() => {
+          const li = stepsBox.querySelector(`[data-i="${i}"]`);
+          if (li) {
+            li.querySelector('span:first-child').className = 'mt-0.5 grid size-4 flex-none place-items-center rounded-full bg-teal text-[10px] font-semibold text-white';
+            li.querySelector('span:first-child').textContent = '✓';
+            li.querySelector('span:last-child').className = 'text-ink';
+          }
+          i += 1;
+          if (i > steps.length) {
+            clearInterval(timer);
+            t.status = 'fixed';
+            renderList();
+            renderDetail();
+            progress.classList.remove('hidden');
+            document.getElementById('progress-steps').innerHTML =
+              `<li class="flex items-center gap-2 text-teal"><iconify-icon icon="@fixed:lucide:circle-check" aria-hidden="true" class="text-[15px]"></iconify-icon>回放重算完成：${t.impact.users} 人 mastery 已更新，${t.impact.attempts} 条 attempt 快照保留</li>
+               <li class="flex items-center gap-2 text-ink-soft">工单 ${t.id} 已更正 · answer_version = v2 · 可凭版本快照回滚</li>`;
+            MathPrep.toast(`工单 ${t.id} 已更正：回放 ${t.impact.attempts} 条 attempt，通知 ${t.impact.notify} 人`);
+          }
+        }, 650);
+        progress.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      renderList();
+      renderDetail();
+    })();
+  </script>
+</body>
+</html>

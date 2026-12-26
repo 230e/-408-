@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>题单与收藏 · 数研 考研数学</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-page="collections" data-title="题单与收藏" data-crumb="数研 / 工具 / 题单与收藏">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <section class="rounded-2xl border border-line bg-white p-5">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 class="font-serif text-[22px] font-semibold">题单与收藏</h2>
+                <p class="mt-1 text-[13px] text-muted">自定义题单（每个题单最多 200 题）· 收藏 · 二刷标记。二刷时前端「遮住答案重做」，不计入有效刷题量。</p>
+              </div>
+              <div class="flex items-center gap-1 rounded-xl bg-[#f4f1ea] p-1" role="tablist" aria-label="分组">
+                <button type="button" role="tab" class="ctab h-9 rounded-lg px-4 text-[13px] font-medium text-ink-soft aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-sm" data-tab="lists" aria-selected="true">我的题单 <span class="tabular text-muted">3</span></button>
+                <button type="button" role="tab" class="ctab h-9 rounded-lg px-4 text-[13px] font-medium text-ink-soft aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-sm" data-tab="fav" aria-selected="false">收藏 <span class="tabular text-muted">12</span></button>
+                <button type="button" role="tab" class="ctab h-9 rounded-lg px-4 text-[13px] font-medium text-ink-soft aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-sm" data-tab="redo" aria-selected="false">二刷标记 <span class="tabular text-muted">8</span></button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 我的题单 -->
+          <section id="tab-lists" class="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <article class="flex flex-col rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="font-serif text-[17px] font-semibold">曲线积分专项</h3>
+                  <p class="mt-1 text-[12.5px] text-ink-soft">格林公式 + 补线，先把这一类打通。</p>
+                </div>
+                <span class="chip bg-accent/10 text-accent-ink">薄弱</span>
+              </div>
+              <div class="mt-4 flex items-baseline gap-2"><b class="tabular font-serif text-[26px] font-semibold leading-none">12</b><span class="text-[12.5px] text-muted">/ 200 题 · 已做 7 题</span></div>
+              <div class="mbar mt-3"><span style="width:58%;background:#2e5a8f"></span></div>
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                <span class="chip bg-[#f1eee6] text-ink-soft">2024-num1-Q17</span>
+                <span class="chip bg-[#f1eee6] text-ink-soft">2021-num1-Q17</span>
+                <span class="chip bg-[#f1eee6] text-ink-soft">+10</span>
+              </div>
+              <div class="mt-4 flex flex-wrap gap-2 border-t border-line-2 pt-3.5">
+                <a href="practice.html" class="btn btn-primary h-8 px-3 text-[12.5px]">开始刷</a>
+                <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px] list-view">查看题目</button>
+                <button type="button" class="btn btn-quiet h-8 px-2.5 text-[12.5px]">重命名</button>
+              </div>
+            </article>
+
+            <article class="flex flex-col rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="font-serif text-[17px] font-semibold">考前必刷 20 题</h3>
+                  <p class="mt-1 text-[12.5px] text-ink-soft">按提分 ROI 排序，高数为主。</p>
+                </div>
+                <span class="chip bg-[#f1eee6] text-ink-soft">自定义</span>
+              </div>
+              <div class="mt-4 flex items-baseline gap-2"><b class="tabular font-serif text-[26px] font-semibold leading-none">20</b><span class="text-[12.5px] text-muted">/ 200 题 · 已做 9 题</span></div>
+              <div class="mbar mt-3"><span style="width:45%;background:#2e5a8f"></span></div>
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                <span class="chip bg-[#f1eee6] text-ink-soft">2023-num1-Q20</span>
+                <span class="chip bg-[#f1eee6] text-ink-soft">2020-num1-Q11</span>
+                <span class="chip bg-[#f1eee6] text-ink-soft">+18</span>
+              </div>
+              <div class="mt-4 flex flex-wrap gap-2 border-t border-line-2 pt-3.5">
+                <a href="practice.html" class="btn btn-primary h-8 px-3 text-[12.5px]">开始刷</a>
+                <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px] list-view">查看题目</button>
+                <button type="button" class="btn btn-quiet h-8 px-2.5 text-[12.5px]">重命名</button>
+              </div>
+            </article>
+
+            <article class="flex flex-col rounded-2xl border border-line bg-white p-5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="font-serif text-[17px] font-semibold">二刷清单（模考错题）</h3>
+                  <p class="mt-1 text-[12.5px] text-ink-soft">来自 2022、2023 两次模考的错题。</p>
+                </div>
+                <span class="chip bg-[#fdf3e1] text-[#7a5010]">模考</span>
+              </div>
+              <div class="mt-4 flex items-baseline gap-2"><b class="tabular font-serif text-[26px] font-semibold leading-none">8</b><span class="text-[12.5px] text-muted">/ 200 题 · 已做 3 题</span></div>
+              <div class="mbar mt-3"><span style="width:38%;background:#b4791a"></span></div>
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                <span class="chip bg-[#f1eee6] text-ink-soft">2023-num1-Q3</span>
+                <span class="chip bg-[#f1eee6] text-ink-soft">2023-num1-Q11</span>
+                <span class="chip bg-[#f1eee6] text-ink-soft">+6</span>
+              </div>
+              <div class="mt-4 flex flex-wrap gap-2 border-t border-line-2 pt-3.5">
+                <a href="practice.html" class="btn btn-primary h-8 px-3 text-[12.5px]">开始刷</a>
+                <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px] list-view">查看题目</button>
+                <button type="button" class="btn btn-quiet h-8 px-2.5 text-[12.5px]">重命名</button>
+              </div>
+            </article>
+          </section>
+
+          <!-- 我的题单：查看题目展开面板 -->
+          <section id="list-detail" class="mt-5 hidden rounded-2xl border border-line bg-white p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 id="list-detail-title" class="text-[15px] font-semibold">曲线积分专项 · 题目清单</h3>
+                <p id="list-detail-meta" class="mt-1 text-[12.5px] text-muted">共 12 题 · 显示前 6 题 · 按加入时间排序</p>
+              </div>
+              <button type="button" id="list-detail-close" class="btn btn-ghost h-8 px-3 text-[12.5px]">收起</button>
+            </div>
+            <div id="list-detail-body" class="mt-4 grid gap-2.5 lg:grid-cols-2"></div>
+          </section>
+
+          <!-- 收藏 -->
+          <section id="tab-fav" class="mt-5 hidden rounded-2xl border border-line bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+              <p class="text-[13px] text-ink-soft">收藏用于「重点题反复看」，与错题本互不影响：错题记错因，收藏记关注。</p>
+              <a href="practice.html" class="btn btn-ghost h-8 px-3 text-[12.5px]">在题号墙以星标查看</a>
+            </div>
+            <table class="tbl">
+              <thead><tr><th>题目</th><th>考点</th><th>题型</th><th>收藏时间</th><th></th></tr></thead>
+              <tbody id="fav-body"></tbody>
+            </table>
+          </section>
+
+          <!-- 二刷 -->
+          <section id="tab-redo" class="mt-5 hidden rounded-2xl border border-line bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+              <p class="text-[13px] text-ink-soft">二刷时打开「遮住答案重做」，作答不计入首次观测，只用于检验是否真的掌握。</p>
+              <span class="chip bg-[#f1eee6] text-ink-soft">二刷率 = 二刷题数 / 已做真题数</span>
+            </div>
+            <table class="tbl">
+              <thead><tr><th>题目</th><th>考点</th><th>上次结果</th><th>标记时间</th><th></th></tr></thead>
+              <tbody id="redo-body"></tbody>
+            </table>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const LISTS = {
+        '曲线积分专项': {
+          meta: '共 12 题 · 显示前 6 题 · 按加入时间排序',
+          items: [
+            ['2024 · 数一 · 17', '解答', '曲线积分 · 格林公式', '未做'],
+            ['2021 · 数一 · 17', '解答', '曲线积分 · 格林公式', '做对'],
+            ['2018 · 数三 · 9', '填空', '曲线积分 · 斯托克斯', '做错'],
+            ['2017 · 数一 · 18', '解答', '曲线积分 · 格林公式', '未做'],
+            ['2015 · 数一 · 18', '解答', '曲线积分 · 对称性', '做对'],
+            ['2013 · 数一 · 17', '解答', '曲线积分 · 格林公式', '未做'],
+          ],
+        },
+        '考前必刷 20 题': {
+          meta: '共 20 题 · 显示前 6 题 · 按提分 ROI 排序',
+          items: [
+            ['2020 · 数一 · 11', '填空', '级数判敛', '做错'],
+            ['2023 · 数一 · 20', '解答', '曲面积分 · 高斯公式', '未做'],
+            ['2023 · 数一 · 21', '解答', '二次型与正定', '做错'],
+            ['2022 · 数一 · 22', '解答', '大数定律与中心极限定理', '未做'],
+            ['2024 · 数一 · 21', '解答', '特征值与特征向量', '做对'],
+            ['2021 · 数一 · 17', '解答', '曲线积分 · 格林公式', '做对'],
+          ],
+        },
+        '二刷清单（模考错题）': {
+          meta: '共 8 题 · 显示前 6 题 · 按模考时间排序',
+          items: [
+            ['2023 · 数一 · 3', '选择', '变上限积分的极限', '做错'],
+            ['2023 · 数一 · 11', '填空', '级数判敛', '做错'],
+            ['2023 · 数一 · 17', '解答', '曲线积分 · 格林公式', '卡步骤'],
+            ['2022 · 数一 · 7', '选择', '伴随与逆矩阵的行列式', '做错'],
+            ['2022 · 数一 · 19', '解答', '曲线积分 · 格林公式', '超时未答'],
+            ['2022 · 数一 · 22', '解答', '参数估计', '未答'],
+          ],
+        },
+      };
+
+      const detail = document.getElementById('list-detail');
+      const detailBody = document.getElementById('list-detail-body');
+
+      document.querySelectorAll('.list-view').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('article');
+          const name = card.querySelector('h3').textContent.trim();
+          const list = LISTS[name];
+          if (!list) return;
+          document.getElementById('list-detail-title').textContent = name + ' · 题目清单';
+          document.getElementById('list-detail-meta').textContent = list.meta;
+          detailBody.innerHTML = list.items
+            .map((it, i) => {
+              const tone = it[3] === '做对' ? 'text-teal' : it[3] === '未做' ? 'text-muted' : 'text-accent-ink';
+              return `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line-2 px-3.5 py-3 text-[12.5px]">
+                <span class="tabular text-muted">${String(i + 1).padStart(2, '0')}</span>
+                <span class="font-medium">${it[0]}</span>
+                <span class="chip bg-[#f1eee6] text-ink-soft">${it[1]}</span>
+                <span class="min-w-0 flex-1 truncate text-ink-soft">${it[2]}</span>
+                <span class="${tone}">${it[3]}</span>
+                <a href="question.html?id=q1" class="text-sky hover:underline">去做题</a>
+              </div>`;
+            })
+            .join('');
+          detail.classList.remove('hidden');
+          detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+      document.getElementById('list-detail-close').addEventListener('click', () => detail.classList.add('hidden'));
+
+      document.querySelectorAll('.ctab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll('.ctab').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          document.getElementById('tab-lists').classList.toggle('hidden', tab !== 'lists');
+          document.getElementById('tab-fav').classList.toggle('hidden', tab !== 'fav');
+          document.getElementById('tab-redo').classList.toggle('hidden', tab !== 'redo');
+          if (tab !== 'lists') detail.classList.add('hidden');
+        });
+      });
+
+      const FAV = [
+        ['2024 · 数一 · 17', '曲线积分 · 格林公式', '解答', '12-23'],
+        ['2021 · 数一 · 17', '曲线积分 · 格林公式', '解答', '12-22'],
+        ['2023 · 数一 · 20', '曲面积分 · 高斯公式', '解答', '12-21'],
+        ['2020 · 数一 · 11', '级数判敛', '填空', '12-21'],
+        ['2024 · 数一 · 21', '矩阵的特征值与特征向量', '解答', '12-19'],
+        ['2022 · 数一 · 1', '等价无穷小', '选择', '12-18'],
+      ];
+      document.getElementById('fav-body').innerHTML = FAV.map(
+        (r) => `<tr>
+          <td class="font-medium">${r[0]}</td>
+          <td class="text-ink-soft">${r[1]}</td>
+          <td><span class="chip bg-[#f1eee6] text-ink-soft">${r[2]}</span></td>
+          <td class="tabular text-muted">${r[3]}</td>
+          <td class="text-right whitespace-nowrap"><a href="question.html?id=q1" class="text-sky hover:underline">去做题</a> <span class="mx-1.5 text-line">|</span> <button type="button" class="text-muted hover:text-accent fav-del">取消收藏</button></td>
+        </tr>`
+      ).join('');
+      document.getElementById('fav-body').addEventListener('click', (event) => {
+        if (event.target.closest('.fav-del')) {
+          const row = event.target.closest('tr');
+          row.remove();
+          MathPrep.toast('已取消收藏（题号墙星标同步移除）');
+        }
+      });
+
+      const REDO = [
+        ['2023 · 数一 · 3', '变上限积分的极限', '做错 · 4.8 分钟', '12-23'],
+        ['2023 · 数一 · 11', '级数判敛', '做错 · 5.2 分钟', '12-23'],
+        ['2024 · 数一 · 17', '曲线积分 · 格林公式', '卡在第 2 步', '12-22'],
+        ['2022 · 数一 · 7', '伴随与逆矩阵的行列式', '做错 · 3.6 分钟', '12-22'],
+        ['2023 · 数一 · 21', '二次型与正定', '做错', '12-20'],
+        ['2018 · 数三 · 9', '曲线积分', '做错', '12-18'],
+      ];
+      document.getElementById('redo-body').innerHTML = REDO.map(
+        (r) => `<tr>
+          <td class="font-medium">${r[0]}</td>
+          <td class="text-ink-soft">${r[1]}</td>
+          <td class="text-accent-ink">${r[2]}</td>
+          <td class="tabular text-muted">${r[3]}</td>
+          <td class="text-right whitespace-nowrap"><a href="question.html?id=q1" class="text-sky hover:underline">遮住答案重做</a></td>
+        </tr>`
+      ).join('');
+    })();
+  </script>
+</body>
+</html>

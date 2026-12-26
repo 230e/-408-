@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>考点与考频 · 数研管理后台</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-shell="admin" data-page="admin-kp" data-title="考点与考频" data-crumb="后台 / 内容 / 考点与考频">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <!-- 口径 -->
+          <section class="rounded-2xl border border-line bg-white p-5">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="min-w-0 max-w-[720px]">
+                <h2 class="font-serif text-[20px] font-semibold">考点图谱与考频口径</h2>
+                <p class="mt-1 text-[13px] leading-relaxed text-ink-soft">
+                  <b class="font-medium text-ink">knowledge_point.exam_frequency</b> 是历年平均分值（统计量），只用于考点标注与 ROI 公式；<b class="font-medium text-ink">question.score</b> 是卷面真值，用于模考与热力图。两者不能互相冒充。
+                </p>
+              </div>
+              <div class="rounded-xl bg-[#faf8f2] px-4 py-3 text-[12.5px]">
+                <p class="font-medium text-ink-soft">数学一 · 年考频合计校验</p>
+                <p class="mt-1.5 tabular">高等数学 <b class="font-semibold">84</b> + 线性代数 <b class="font-semibold">34</b> + 概率统计 <b class="font-semibold">32</b> = <b class="font-semibold text-teal">150</b> ✓</p>
+                <p class="mt-1 text-[11.5px] text-muted">与卷面 150 分制一致；数二 / 数三按各自大纲定额</p>
+              </div>
+            </div>
+          </section>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+            <!-- 考点表 -->
+            <section class="min-w-0 rounded-2xl border border-line bg-white">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+                <div>
+                  <h3 class="text-[14.5px] font-semibold">考点表（knowledge_point）</h3>
+                  <p class="mt-0.5 text-[12px] text-muted">level：1 科目 / 2 章 / 3 考点 / 4 原子知识点；applicable_exams 为位掩码 1=NUM1 2=NUM2 4=NUM3</p>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" id="btn-add-kp" class="btn btn-ghost h-8 px-3 text-[12.5px]"><iconify-icon icon="@fixed:lucide:plus" aria-hidden="true" class="text-[14px]"></iconify-icon>新增考点</button>
+                  <button type="button" id="btn-rebuild" class="btn btn-ghost h-8 px-3 text-[12.5px]">重建语料索引</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="tbl">
+                  <thead>
+                    <tr><th>考点</th><th>path</th><th>适用科类</th><th>年考频</th><th>平均难度</th><th>题量</th></tr>
+                  </thead>
+                  <tbody id="kp-body"></tbody>
+                </table>
+              </div>
+              <p class="border-t border-line-2 px-5 py-3 text-[11.5px] leading-relaxed text-muted">修改 exam_frequency 会影响考频标注、ROI 排序与热力图说明文案；不会改动任何 question.score。</p>
+            </section>
+
+            <!-- 编辑面板 -->
+            <aside class="min-w-0 space-y-5">
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[14.5px] font-semibold">编辑考点</h3>
+                  <span id="edit-level" class="chip bg-[#f1eee6] text-ink-soft">level 3</span>
+                </div>
+                <form id="kp-form" class="mt-3 space-y-3.5">
+                  <div>
+                    <label for="kp-name" class="mb-1.5 block text-[12px] font-medium text-ink-soft">名称</label>
+                    <input id="kp-name" class="field" type="text">
+                  </div>
+                  <div>
+                    <label for="kp-path" class="mb-1.5 block text-[12px] font-medium text-ink-soft">path（只读，改名不动 path 以免断引用）</label>
+                    <input id="kp-path" class="field bg-[#faf8f2] text-[12.5px]" type="text" readonly>
+                  </div>
+                  <div>
+                    <p class="mb-1.5 text-[12px] font-medium text-ink-soft">适用科类（位掩码）</p>
+                    <div class="flex flex-wrap gap-4 text-[13px]">
+                      <label class="inline-flex cursor-pointer items-center gap-2"><input type="checkbox" id="kp-num1" class="size-4 accent-[#c2402a]">数学一（1）</label>
+                      <label class="inline-flex cursor-pointer items-center gap-2"><input type="checkbox" id="kp-num2" class="size-4 accent-[#c2402a]">数学二（2）</label>
+                      <label class="inline-flex cursor-pointer items-center gap-2"><input type="checkbox" id="kp-num3" class="size-4 accent-[#c2402a]">数学三（4）</label>
+                    </div>
+                    <p id="kp-mask" class="mt-2 text-[11.5px] text-muted">当前位掩码：5</p>
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label for="kp-freq" class="mb-1.5 block text-[12px] font-medium text-ink-soft">年考频（历年平均，分）</label>
+                      <input id="kp-freq" class="field" type="text" inputmode="decimal">
+                    </div>
+                    <div>
+                      <label for="kp-diff" class="mb-1.5 block text-[12px] font-medium text-ink-soft">平均难度（0—1）</label>
+                      <input id="kp-diff" class="field" type="text" inputmode="decimal">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="kp-summary" class="mb-1.5 block text-[12px] font-medium text-ink-soft">考点说明（知能行式「内容包括…」）</label>
+                    <textarea id="kp-summary" rows="3" class="field h-auto py-2.5 text-[12.5px] leading-6"></textarea>
+                  </div>
+                  <div>
+                    <p class="mb-1.5 text-[12px] font-medium text-ink-soft">前置依赖（kp_closure 祖先链，最多 3 层）</p>
+                    <ul id="kp-anc" class="flex flex-wrap gap-1.5"></ul>
+                    <div class="mt-2 flex gap-2">
+                      <select id="kp-anc-add" class="field h-9 flex-1 text-[12.5px]" aria-label="添加上级考点"></select>
+                      <button type="button" id="btn-anc-add" class="btn btn-ghost h-9">添加</button>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 border-t border-line-2 pt-4">
+                    <button type="submit" class="btn btn-primary h-9">保存考点</button>
+                    <button type="button" id="btn-reset-kp" class="btn btn-ghost h-9">还原</button>
+                    <span id="kp-dirty" class="text-[11.5px] text-muted">未修改</span>
+                  </div>
+                </form>
+              </section>
+
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14.5px] font-semibold">保存后的连带影响</h3>
+                <ul class="mt-2.5 space-y-2 text-[12.5px] leading-relaxed text-ink-soft">
+                  <li>· 刷新 <code class="rounded bg-[#f1eee6] px-1 py-0.5">cache:heatmap:{examType}</code>，避免前台读到旧考频</li>
+                  <li>· 下次离线跑批按新 summary 切片重建 Qdrant 语料</li>
+                  <li>· 缩小 applicable_exams 时，被移除科类的用户计划与复习排期由 Java 重新评估</li>
+                  <li>· 写操作记审计：actor / kp_id / 变更前后快照</li>
+                </ul>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const KPS = [
+        { id: 312, name: '等价无穷小', path: 'math/calculus/limit/equiv_infinitesimal', level: 4, exams: 7, freq: 16, diff: 0.58, q: 28, sum: '常用等价关系、替换条件与失效场景；配合泰勒展开处理加减项。', anc: ['函数与极限', '极限的计算'] },
+        { id: 311, name: '极限的计算', path: 'math/calculus/limit/compute', level: 3, exams: 7, freq: 14, diff: 0.55, q: 34, sum: '七种未定式、洛必达、等价替换与泰勒展开的选择顺序。', anc: ['函数与极限'] },
+        { id: 342, name: '曲线积分 · 格林公式', path: 'math/calculus/line_integral/green', level: 3, exams: 1, freq: 12, diff: 0.72, q: 16, sum: '两类曲线积分、补线技巧、格林公式与路径无关的条件。', anc: ['定积分的计算与性质', '二重积分的计算'] },
+        { id: 343, name: '曲面积分 · 高斯公式', path: 'math/calculus/surface_integral/gauss', level: 3, exams: 1, freq: 12, diff: 0.78, q: 14, sum: '两类曲面积分、补面、高斯公式与散度。', anc: ['二重积分的计算'] },
+        { id: 361, name: '级数判敛', path: 'math/calculus/series/convergence', level: 3, exams: 5, freq: 14, diff: 0.68, q: 26, sum: '正项级数、交错级数、绝对收敛与条件收敛的判定顺序。', anc: ['正项级数判敛', '极限的计算'] },
+        { id: 371, name: '矩阵的特征值与特征向量', path: 'math/linear_algebra/eigen/eigenvalue', level: 3, exams: 7, freq: 14, diff: 0.62, q: 24, sum: '特征值求法、迹与行列式验算、相似对角化判定。', anc: ['行列式与逆矩阵'] },
+        { id: 414, name: '大数定律与中心极限定理', path: 'math/probability/limit_theorem/clt', level: 3, exams: 5, freq: 8, diff: 0.7, q: 10, sum: '切比雪夫、辛钦、列维-林德伯格定理的条件与区别。', anc: ['随机变量数字特征'] },
+        { id: 421, name: '参数估计与假设检验', path: 'math/probability/statistics/estimation', level: 3, exams: 5, freq: 11, diff: 0.74, q: 12, sum: '矩估计、最大似然估计、无偏性与置信区间。', anc: ['数理统计基本概念'] },
+      ];
+      const state = { active: 312, draft: null };
+
+      const body = document.getElementById('kp-body');
+      const $ = (id) => document.getElementById(id);
+
+      function examsLabel(mask) {
+        const arr = [];
+        if (mask & 1) arr.push('数一');
+        if (mask & 2) arr.push('数二');
+        if (mask & 4) arr.push('数三');
+        return arr.length === 3 ? '数一 / 二 / 三' : arr.join(' / ');
+      }
+      function current() {
+        return KPS.find((k) => k.id === state.active);
+      }
+
+      function renderTable() {
+        body.innerHTML = KPS.map((k) => {
+          const on = k.id === state.active;
+          return `<tr data-id="${k.id}" class="${on ? 'bg-[#faf8f2]' : ''} cursor-pointer">
+            <td><span class="font-medium ${on ? 'text-ink' : ''}">${k.name}</span><span class="ml-1.5 chip bg-[#f1eee6] text-muted">lv${k.level}</span></td>
+            <td><code class="text-[11.5px] text-muted">${k.path}</code></td>
+            <td class="whitespace-nowrap">${examsLabel(k.exams)}</td>
+            <td class="tabular font-semibold">${k.freq} 分</td>
+            <td class="tabular">${k.diff.toFixed(2)}</td>
+            <td class="tabular">${k.q}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      function renderForm() {
+        const k = current();
+        $('kp-name').value = k.name;
+        $('kp-path').value = k.path;
+        $('edit-level').textContent = 'level ' + k.level;
+        $('kp-num1').checked = Boolean(k.exams & 1);
+        $('kp-num2').checked = Boolean(k.exams & 2);
+        $('kp-num3').checked = Boolean(k.exams & 4);
+        $('kp-freq').value = k.freq;
+        $('kp-diff').value = k.diff;
+        $('kp-summary').value = k.sum;
+        $('kp-mask').textContent = '当前位掩码：' + (Number($('kp-num1').checked) + 2 * Number($('kp-num2').checked) + 4 * Number($('kp-num3').checked));
+        $('kp-anc').innerHTML = k.anc
+          .map((a) => `<li class="chip bg-[#eef2f8] text-sky">${a}<button type="button" class="ml-1 text-[11px] text-sky/70 hover:text-accent" data-anc="${a}" aria-label="移除 ${a}">×</button></li>`)
+          .join('');
+        const options = KPS.filter((x) => x.id !== k.id && !k.anc.includes(x.name)).map((x) => `<option>${x.name}</option>`).join('');
+        $('kp-anc-add').innerHTML = options || '<option>无可添加的上级考点</option>';
+        $('kp-dirty').textContent = '未修改';
+      }
+
+      body.addEventListener('click', (event) => {
+        const tr = event.target.closest('tr[data-id]');
+        if (!tr) return;
+        state.active = Number(tr.dataset.id);
+        renderTable();
+        renderForm();
+      });
+
+      $('kp-anc').addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-anc]');
+        if (!btn) return;
+        const k = current();
+        k.anc = k.anc.filter((a) => a !== btn.dataset.anc);
+        renderForm();
+        $('kp-dirty').textContent = '有未保存修改';
+      });
+      $('btn-anc-add').addEventListener('click', () => {
+        const k = current();
+        const val = $('kp-anc-add').value;
+        if (!val || k.anc.includes(val)) return;
+        if (k.anc.length >= 3) {
+          MathPrep.toast('kp_closure 上溯最多 3 层，不能再加');
+          return;
+        }
+        k.anc.push(val);
+        renderForm();
+        $('kp-dirty').textContent = '有未保存修改';
+      });
+
+      function syncMask() {
+        $('kp-mask').textContent = '当前位掩码：' + (Number($('kp-num1').checked) + 2 * Number($('kp-num2').checked) + 4 * Number($('kp-num3').checked));
+        $('kp-dirty').textContent = '有未保存修改';
+      }
+      ['kp-num1', 'kp-num2', 'kp-num3'].forEach((id) => $(id).addEventListener('change', syncMask));
+      ['kp-name', 'kp-freq', 'kp-diff', 'kp-summary'].forEach((id) => $(id).addEventListener('input', () => ($('kp-dirty').textContent = '有未保存修改')));
+
+      $('kp-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const k = current();
+        const freq = Number($('kp-freq').value);
+        const diff = Number($('kp-diff').value);
+        const mask = Number($('kp-num1').checked) + 2 * Number($('kp-num2').checked) + 4 * Number($('kp-num3').checked);
+        if (!Number.isFinite(freq) || freq < 0 || freq > 40) {
+          MathPrep.toast('年考频应为 0—40 之间的数值');
+          return;
+        }
+        if (!mask) {
+          MathPrep.toast('至少保留一个适用科类，否则该考点在任何大纲下都不会出现');
+          return;
+        }
+        if (!Number.isFinite(diff) || diff < 0 || diff > 1) {
+          MathPrep.toast('平均难度应在 0—1 之间');
+          return;
+        }
+        k.name = $('kp-name').value.trim() || k.name;
+        k.freq = freq;
+        k.diff = diff;
+        k.exams = mask;
+        k.sum = $('kp-summary').value.trim();
+        renderTable();
+        renderForm();
+        MathPrep.toast(`已保存考点「${k.name}」：已刷新 cache:heatmap，语料待下次离线跑批重建`);
+      });
+
+      $('btn-reset-kp').addEventListener('click', () => {
+        renderForm();
+        MathPrep.toast('已还原为保存前的值');
+      });
+
+      $('btn-add-kp').addEventListener('click', () => MathPrep.toast('新增考点：需指定 parent、path、level 与 applicable_exams'));
+      $('btn-rebuild').addEventListener('click', () => MathPrep.toast('已触发语料重建：按 kp 切片 → bge-m3 生成 dense+sparse → 写入 Qdrant（离线跑批，不占在线请求）'));
+
+      renderTable();
+      renderForm();
+    })();
+  </script>
+</body>
+</html>

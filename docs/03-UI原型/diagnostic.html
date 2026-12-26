@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新手诊断 · 数研 考研数学</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="min-h-full bg-paper text-ink antialiased" data-page="diagnostic">
+  <header class="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
+    <div class="mx-auto flex h-16 max-w-[1080px] items-center gap-6 px-6">
+      <a href="login.html" class="flex items-center gap-2.5 text-ink no-underline">
+        <span class="app-brand-mark">数</span>
+        <span class="text-[14px] font-semibold tracking-wide">数研 · 新手诊断</span>
+      </a>
+      <ol id="stepper" class="ml-auto flex items-center gap-2 text-[12.5px] text-muted" aria-label="诊断流程">
+        <li data-step="1" class="flex items-center gap-2"><span class="grid size-5 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white">1</span>自我介绍</li>
+        <li aria-hidden="true" class="text-line">——</li>
+        <li data-step="2" class="flex items-center gap-2"><span class="grid size-5 place-items-center rounded-full bg-[#e6e0d3] text-[11px] font-semibold text-ink-soft">2</span>6 题诊断卷</li>
+        <li aria-hidden="true" class="text-line">——</li>
+        <li data-step="3" class="flex items-center gap-2"><span class="grid size-5 place-items-center rounded-full bg-[#e6e0d3] text-[11px] font-semibold text-ink-soft">3</span>首周学习路径</li>
+      </ol>
+      <a href="home.html" class="text-[12.5px] text-sky hover:underline">跳过，先去工作台</a>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-[1080px] px-6 pb-24 pt-10">
+
+    <!-- 第 1 步：四选一分流 -->
+    <section id="step-1" aria-labelledby="s1-title">
+      <p class="text-[11.5px] tracking-[0.2em] text-muted">STEP 01 / 学习进度</p>
+      <h1 id="s1-title" class="mt-2 font-serif text-[30px] font-semibold leading-tight">你的学习进度怎么样？</h1>
+      <p class="mt-2 max-w-[620px] text-[14px] leading-relaxed text-ink-soft">
+        选一项最接近的状态。我们会据此决定诊断卷的难度，并在交卷后给出首周学习路径与第一阶段（BASE）任务。
+      </p>
+
+      <div class="mt-7 grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label="学习进度">
+        <button type="button" class="group rounded-2xl border border-line bg-white p-5 text-left transition hover:border-[#c9c2b3] hover:shadow-[0_10px_24px_-18px_rgba(22,32,47,0.5)] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" role="radio" aria-pressed="true" data-progress="start">
+          <span class="flex items-center justify-between">
+            <span class="font-serif text-[17px] font-semibold">还没开始</span>
+            <span class="chip bg-[#f1eee6] text-muted">基础未过一轮</span>
+          </span>
+          <span class="mt-2 block text-[13px] leading-relaxed text-ink-soft">课本忘得差不多，先补概念再刷题，诊断卷会偏基础。</span>
+          <span class="mt-4 flex items-center gap-4 text-[12px] text-muted"><span>建议每日 120 分钟</span><span>BASE 阶段 4 周</span></span>
+        </button>
+        <button type="button" class="group rounded-2xl border border-line bg-white p-5 text-left transition hover:border-[#c9c2b3] hover:shadow-[0_10px_24px_-18px_rgba(22,32,47,0.5)] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" role="radio" aria-pressed="false" data-progress="wrong">
+          <span class="flex items-center justify-between">
+            <span class="font-serif text-[17px] font-semibold">错太多</span>
+            <span class="chip bg-accent/10 text-accent-ink">一听就懂，一做就懵</span>
+          </span>
+          <span class="mt-2 block text-[13px] leading-relaxed text-ink-soft">先把错因分清：概念没懂、算错、还是前置知识没打牢。</span>
+          <span class="mt-4 flex items-center gap-4 text-[12px] text-muted"><span>建议每日 150 分钟</span><span>先做错题归因</span></span>
+        </button>
+        <button type="button" class="group rounded-2xl border border-line bg-white p-5 text-left transition hover:border-[#c9c2b3] hover:shadow-[0_10px_24px_-18px_rgba(22,32,47,0.5)] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" role="radio" aria-pressed="false" data-progress="gap">
+          <span class="flex items-center justify-between">
+            <span class="font-serif text-[17px] font-semibold">查漏补缺</span>
+            <span class="chip bg-[#f1eee6] text-muted">已过一轮</span>
+          </span>
+          <span class="mt-2 block text-[13px] leading-relaxed text-ink-soft">整体有框架，个别考点不稳，用真题定位薄弱点。</span>
+          <span class="mt-4 flex items-center gap-4 text-[12px] text-muted"><span>建议每日 150 分钟</span><span>REINFORCE 阶段起步</span></span>
+        </button>
+        <button type="button" class="group rounded-2xl border border-line bg-white p-5 text-left transition hover:border-[#c9c2b3] hover:shadow-[0_10px_24px_-18px_rgba(22,32,47,0.5)] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" role="radio" aria-pressed="false" data-progress="beginner">
+          <span class="flex items-center justify-between">
+            <span class="font-serif text-[17px] font-semibold">我是大一 / 基础薄弱</span>
+            <span class="chip bg-[#f1eee6] text-muted">先啃课本例题</span>
+          </span>
+          <span class="mt-2 block text-[13px] leading-relaxed text-ink-soft">从考点图谱最底层节点开始，每个考点配公式卡与模板。</span>
+          <span class="mt-4 flex items-center gap-4 text-[12px] text-muted"><span>建议每日 90 分钟</span><span>BASE 阶段 6 周</span></span>
+        </button>
+      </div>
+
+      <div class="mt-8 grid gap-5 rounded-2xl border border-line bg-white p-6 md:grid-cols-3">
+        <div>
+          <label for="exam-type" class="mb-1.5 block text-[12.5px] font-medium text-ink-soft">报考科类</label>
+          <select id="exam-type" class="field">
+            <option value="NUM1" selected>数学一（高数 56% · 线代 22% · 概率 22%）</option>
+            <option value="NUM2">数学二（高数 78% · 线代 22% · 不考概率）</option>
+            <option value="NUM3">数学三（微积分 56% · 线代 22% · 概率 22%）</option>
+          </select>
+        </div>
+        <div>
+          <label for="target-score" class="mb-1.5 block text-[12.5px] font-medium text-ink-soft">目标分数</label>
+          <select id="target-score" class="field">
+            <option>110 分（过线稳妥）</option>
+            <option selected>130 分（工科主流名校）</option>
+            <option>140 分以上（冲刺顶尖）</option>
+          </select>
+        </div>
+        <div>
+          <label for="daily-min" class="mb-1.5 block text-[12.5px] font-medium text-ink-soft">每日可投入</label>
+          <select id="daily-min" class="field">
+            <option>90 分钟</option>
+            <option selected>150 分钟</option>
+            <option>210 分钟以上</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-8 flex flex-wrap items-center gap-4">
+        <button type="button" id="to-step-2" class="btn btn-primary h-11 px-6 text-[14.5px]">开始 6 题诊断卷（约 12 分钟）</button>
+        <p class="text-[12.5px] text-muted">诊断卷只用于定起点，不写错题本，也不计入掌握度观测。</p>
+      </div>
+    </section>
+
+    <!-- 第 2 步：诊断卷 -->
+    <section id="step-2" class="hidden" aria-labelledby="s2-title">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-[11.5px] tracking-[0.2em] text-muted">STEP 02 / 诊断卷</p>
+          <h1 id="s2-title" class="mt-2 font-serif text-[30px] font-semibold leading-tight">高数 · 线代 · 概率各 2 题</h1>
+          <p class="mt-2 text-[14px] text-ink-soft">已选：<b id="chosen-progress" class="font-medium text-ink">还没开始</b> · <span id="chosen-exam">数学一</span> · 目标 130 分</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="tb-chip"><iconify-icon icon="@fixed:lucide:clock" aria-hidden="true" class="text-[14px]"></iconify-icon>已用 <b id="diag-timer" class="tabular text-ink">00:00</b></span>
+          <span class="tb-chip">已答 <b id="diag-done" class="tabular text-ink">0</b> / 6</span>
+        </div>
+      </div>
+
+      <div class="mt-6 space-y-5">
+        <!-- Q1 -->
+        <article class="rounded-2xl border border-line bg-white p-6" data-q="1" data-answer="A">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="chip bg-ink text-white">第 1 题 · 选择</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">函数与极限</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">难度 ●●○</span>
+          </div>
+          <p class="mt-4 text-[15px] leading-8">当 \(x\to 0\) 时，\(\dfrac{\ln(1+x)-x}{x^2}\) 的极限为（　　）</p>
+          <div class="mt-4 grid gap-2.5 sm:grid-cols-2">
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="A" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">A</span>\(-\dfrac{1}{2}\)</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="B" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">B</span>\(\dfrac{1}{2}\)</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="C" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">C</span>\(-1\)</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="D" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">D</span>\(0\)</button>
+          </div>
+        </article>
+
+        <!-- Q2 -->
+        <article class="rounded-2xl border border-line bg-white p-6" data-q="2" data-answer="A">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="chip bg-ink text-white">第 2 题 · 选择</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">线性代数</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">难度 ●●○</span>
+          </div>
+          <p class="mt-4 text-[15px] leading-8">设 \(A\) 为 3 阶矩阵，且 \(|A| = 2\)，则 \(|2A^{-1}| =\) （　　）</p>
+          <div class="mt-4 grid gap-2.5 sm:grid-cols-2">
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="A" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">A</span>\(4\)</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="B" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">B</span>\(2\)</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="C" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">C</span>\(1\)</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="D" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">D</span>\(8\)</button>
+          </div>
+        </article>
+
+        <!-- Q3 -->
+        <article class="rounded-2xl border border-line bg-white p-6" data-q="3" data-answer="1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="chip bg-ink text-white">第 3 题 · 填空</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">定积分计算</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">难度 ●○○</span>
+          </div>
+          <p class="mt-4 text-[15px] leading-8">计算 \(\displaystyle\int_0^1 x e^{x}\,\mathrm{d}x =\) （　　）</p>
+          <input type="text" inputmode="text" autocomplete="off" class="field mt-4 max-w-[240px]" placeholder="填写结果，如 1" aria-label="第 3 题答案" data-blank="3">
+        </article>
+
+        <!-- Q4 -->
+        <article class="rounded-2xl border border-line bg-white p-6" data-q="4" data-answer="C">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="chip bg-ink text-white">第 4 题 · 选择</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">多元函数微分</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">难度 ●●○</span>
+          </div>
+          <p class="mt-4 text-[15px] leading-8">函数 \(f(x,y)=x^{2}-y^{2}\) 在点 \((0,0)\) 处（　　）</p>
+          <div class="mt-4 grid gap-2.5 sm:grid-cols-2">
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="A" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">A</span>有极大值</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="B" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">B</span>有极小值</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="C" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">C</span>无极值</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="D" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">D</span>不连续</button>
+          </div>
+        </article>
+
+        <!-- Q5 -->
+        <article class="rounded-2xl border border-line bg-white p-6" data-q="5" data-answer="B">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="chip bg-ink text-white">第 5 题 · 选择</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">概率论</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">难度 ●●○</span>
+          </div>
+          <p class="mt-4 text-[15px] leading-8">设随机变量 \(X\sim N(0,1)\)，\(\Phi(1)=0.8413\)，则 \(P(|X|<1)=\) （　　）</p>
+          <div class="mt-4 grid gap-2.5 sm:grid-cols-2">
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="A" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">A</span>\(0.3413\)</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="B" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">B</span>\(0.6826\)</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="C" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">C</span>\(0.9544\)</button>
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-left text-[14px] hover:border-[#c9c2b3] aria-pressed:border-accent aria-pressed:bg-[#fdf6f3]" data-opt="D" aria-pressed="false"><span class="grid size-6 flex-none place-items-center rounded-full border border-line text-[12px] font-semibold">D</span>\(0.5\)</button>
+          </div>
+        </article>
+
+        <!-- Q6 -->
+        <article class="rounded-2xl border border-line bg-white p-6" data-q="6" data-answer="e^2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="chip bg-ink text-white">第 6 题 · 填空</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">重要极限</span>
+            <span class="chip bg-[#f1eee6] text-ink-soft">难度 ●○○</span>
+          </div>
+          <p class="mt-4 text-[15px] leading-8">\(\displaystyle\lim_{n\to\infty}\left(1+\frac{2}{n}\right)^{n}=\) （　　）</p>
+          <input type="text" inputmode="text" autocomplete="off" class="field mt-4 max-w-[240px]" placeholder="填写结果，如 e^2" aria-label="第 6 题答案" data-blank="6">
+        </article>
+      </div>
+
+      <div class="mt-8 flex flex-wrap items-center gap-4">
+        <button type="button" id="submit-diag" class="btn btn-primary h-11 px-6 text-[14.5px]">交卷并生成首周路径</button>
+        <button type="button" id="back-step-1" class="btn btn-ghost h-11">返回上一步</button>
+        <p class="text-[12.5px] text-muted">原型演示：未作答的题按未答处理。</p>
+      </div>
+    </section>
+
+    <!-- 第 3 步：结果与首周路径 -->
+    <section id="step-3" class="hidden" aria-labelledby="s3-title">
+      <p class="text-[11.5px] tracking-[0.2em] text-muted">STEP 03 / DIAGNOSTIC_DONE 事件</p>
+      <h1 id="s3-title" class="mt-2 font-serif text-[30px] font-semibold leading-tight">诊断完成：你的起点在「基础 + 薄弱」之间</h1>
+      <p class="mt-2 max-w-[680px] text-[14px] leading-relaxed text-ink-soft">
+        交卷触发 <code class="rounded bg-[#ece7db] px-1.5 py-0.5 text-[12px]">DIAGNOSTIC_DONE</code> 事件，智能体给出首周学习路径；任务由规则写入计划，确认后才生效。
+      </p>
+
+      <div class="mt-7 grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+        <!-- 成绩卡 -->
+        <div class="rounded-2xl border border-line bg-white p-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p class="text-[12.5px] text-muted">诊断卷得分（6 题 · 每题 5 分）</p>
+              <p class="mt-1 font-serif text-[40px] font-semibold leading-none"><span id="diag-score">25</span><span class="text-[16px] font-normal text-muted"> / 30</span></p>
+            </div>
+            <div class="flex gap-2 text-right text-[12px] text-muted">
+              <div class="rounded-xl bg-[#f7f4ec] px-3 py-2"><b id="diag-right" class="block tabular text-[17px] font-semibold text-teal">5</b>答对</div>
+              <div class="rounded-xl bg-[#f7f4ec] px-3 py-2"><b id="diag-wrong" class="block tabular text-[17px] font-semibold text-accent">1</b>答错 / 未答</div>
+              <div class="rounded-xl bg-[#f7f4ec] px-3 py-2"><b id="diag-used" class="block tabular text-[17px] font-semibold text-ink">—</b>用时</div>
+            </div>
+          </div>
+
+          <div class="hairline mt-5 pt-5">
+            <p class="text-[13px] font-medium">逐题反馈（按考点暴露薄弱点）</p>
+            <ul id="diag-review" class="mt-3 space-y-2 text-[13px]"></ul>
+          </div>
+        </div>
+
+        <!-- 首周路径 -->
+        <div class="rounded-2xl border border-line bg-white p-6">
+          <div class="flex items-center gap-2">
+            <span class="grid size-7 place-items-center rounded-lg bg-[#eef2f8] text-sky"><iconify-icon icon="@fixed:lucide:sparkles" aria-hidden="true" class="text-[15px]"></iconify-icon></span>
+            <p class="text-[13.5px] font-semibold">首周学习路径（BASE · 第 1 阶段）</p>
+          </div>
+          <ol class="mt-4 space-y-3 text-[13px]">
+            <li class="flex gap-3"><span class="mt-0.5 tabular text-[12px] font-semibold text-muted">D1</span><span><b class="font-medium">等价无穷小</b> · p 0.41<br><span class="text-ink-soft">概念补漏 20 分钟 + 变式 3 题 + 复习排期</span></span></li>
+            <li class="flex gap-3"><span class="mt-0.5 tabular text-[12px] font-semibold text-muted">D2</span><span><b class="font-medium">偏导数与全微分</b> · p 0.58<br><span class="text-ink-soft">真题 2021·数一·12 + 错因归因</span></span></li>
+            <li class="flex gap-3"><span class="mt-0.5 tabular text-[12px] font-semibold text-muted">D3</span><span><b class="font-medium">矩阵特征值与特征向量</b> · p 0.47<br><span class="text-ink-soft">模板卡 1 张 + 真题 2 题</span></span></li>
+            <li class="flex gap-3"><span class="mt-0.5 tabular text-[12px] font-semibold text-muted">D4</span><span><b class="font-medium">阶段小测（12 题）</b><br><span class="text-ink-soft">由掌握度与错因决定题目，跳过已掌握题</span></span></li>
+            <li class="flex gap-3"><span class="mt-0.5 tabular text-[12px] font-semibold text-muted">D5—D7</span><span><b class="font-medium">抗遗忘复习 + 周复盘报告</b><br><span class="text-ink-soft">第 1 / 3 / 7 天复习点自动排期</span></span></li>
+          </ol>
+          <div class="mt-5 flex flex-wrap gap-3">
+            <a href="plan.html" class="btn btn-primary">确认并写入学习计划</a>
+            <a href="home.html" class="btn btn-ghost">先看看工作台</a>
+          </div>
+          <p class="mt-3 text-[11.5px] leading-relaxed text-muted">写操作需经 interrupt 人工确认；不确认则不修改你的计划版本。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const steps = [1, 2, 3].map((n) => document.getElementById('step-' + n));
+      const stepperItems = document.querySelectorAll('#stepper li[data-step]');
+      const progressName = { start: '还没开始', wrong: '错太多', gap: '查漏补缺', beginner: '我是大一 / 基础薄弱' };
+      let progress = 'start';
+      const answers = { 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' };
+      const keys = { 1: 'A', 2: 'A', 3: '1', 4: 'C', 5: 'B', 6: 'e^2' };
+      const kpMap = {
+        1: '等价无穷小（泰勒展开）',
+        2: '伴随与逆矩阵的行列式',
+        3: '分部积分法',
+        4: '二元函数极值判别',
+        5: '正态分布与标准化',
+        6: '重要极限 · 第二个重要极限',
+      };
+      let started = 0;
+      let timerId = null;
+
+      function showStep(n) {
+        steps.forEach((el, i) => el.classList.toggle('hidden', i !== n - 1));
+        stepperItems.forEach((li) => {
+          const idx = Number(li.dataset.step);
+          const dot = li.querySelector('span');
+          dot.className = 'grid size-5 place-items-center rounded-full text-[11px] font-semibold ' +
+            (idx <= n ? 'bg-ink text-white' : 'bg-[#e6e0d3] text-ink-soft');
+          li.classList.toggle('font-semibold', idx === n);
+          li.classList.toggle('text-ink', idx === n);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      document.querySelectorAll('[data-progress]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          progress = btn.dataset.progress;
+          document.querySelectorAll('[data-progress]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        });
+      });
+
+      document.getElementById('to-step-2').addEventListener('click', () => {
+        document.getElementById('chosen-progress').textContent = progressName[progress];
+        const examSel = document.getElementById('exam-type');
+        document.getElementById('chosen-exam').textContent = examSel.value === 'NUM2' ? '数学二' : examSel.value === 'NUM3' ? '数学三' : '数学一';
+        showStep(2);
+        started = Date.now();
+        clearInterval(timerId);
+        timerId = setInterval(() => {
+          const s = Math.floor((Date.now() - started) / 1000);
+          document.getElementById('diag-timer').textContent =
+            String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+        }, 1000);
+      });
+
+      document.getElementById('back-step-1').addEventListener('click', () => showStep(1));
+
+      function refreshCount() {
+        const done = Object.values(answers).filter((v) => String(v).trim() !== '').length;
+        document.getElementById('diag-done').textContent = String(done);
+      }
+
+      document.querySelectorAll('article[data-q]').forEach((card) => {
+        const q = Number(card.dataset.q);
+        card.querySelectorAll('[data-opt]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            answers[q] = btn.dataset.opt;
+            card.querySelectorAll('[data-opt]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+            refreshCount();
+          });
+        });
+        const blank = card.querySelector('[data-blank]');
+        if (blank) {
+          blank.addEventListener('input', () => {
+            answers[q] = blank.value.trim();
+            refreshCount();
+          });
+        }
+      });
+
+      function normalize(v) {
+        return String(v).trim().toLowerCase().replace(/\s+/g, '').replace(/²/g, '^2').replace(/−/g, '-');
+      }
+
+      document.getElementById('submit-diag').addEventListener('click', () => {
+        clearInterval(timerId);
+        if (Object.values(answers).every((v) => String(v).trim() === '') && !confirm('还没有作答任何题目，仍要交卷吗？')) return;
+        const used = Math.max(1, Math.round((Date.now() - started) / 1000));
+        let right = 0;
+        const rows = [];
+        for (let q = 1; q <= 6; q += 1) {
+          const mine = normalize(answers[q]);
+          const ok = mine !== '' && mine === normalize(keys[q]);
+          if (ok) right += 1;
+          rows.push({ q, ok, answered: mine !== '', kp: kpMap[q], key: keys[q] });
+        }
+        document.getElementById('diag-score').textContent = String(right * 5);
+        document.getElementById('diag-right').textContent = String(right);
+        document.getElementById('diag-wrong').textContent = String(6 - right);
+        document.getElementById('diag-used').textContent = Math.floor(used / 60) + '′' + String(used % 60).padStart(2, '0') + '″';
+        document.getElementById('diag-review').innerHTML = rows
+          .map((r) => {
+            const tone = r.ok ? 'text-teal bg-[#e7f1ee]' : r.answered ? 'text-accent-ink bg-accent/10' : 'text-muted bg-[#f1eee6]';
+            const label = r.ok ? '答对' : r.answered ? '答错' : '未答';
+            return `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line-2 px-3 py-2">
+              <span class="tabular text-[12px] text-muted">Q${r.q}</span>
+              <span class="chip ${tone}">${label}</span>
+              <span class="min-w-0 flex-1">${r.kp}</span>
+              <span class="text-[12px] text-muted">答案 \\(${r.key.replace('^2', '^{2}').replace('e^', 'e^')}\\)</span>
+            </li>`;
+          })
+          .join('');
+        MathPrep.renderMath(document.getElementById('diag-review'));
+        showStep(3);
+      });
+    })();
+  </script>
+</body>
+</html>

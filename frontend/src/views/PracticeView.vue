@@ -1,0 +1,344 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { Icon } from '@iconify/vue'
+import { questionApi, wrongBookApi } from '../api'
+import { useAuthStore } from '../stores/auth'
+import { renderLatex } from '../utils/latex'
+import { toast, wip } from '../utils/toast'
+
+const auth = useAuthStore()
+
+const EXAM_LABEL: Record<string, string> = { NUM1: '数学一', NUM2: '数学二', NUM3: '数学三' }
+const SECTION_META: Record<number, { name: string; type: string }> = {
+  1: { name: '一、选择题', type: '选择' },
+  2: { name: '二、填空题', type: '填空' },
+  3: { name: '三、解答题', type: '解答' }
+}
+const WRONG_LABEL: Record<string, string> = {
+  CONCEPT: 'CONCEPT 概念没懂',
+  COMPUTE: 'COMPUTE 计算失误',
+  CARELESS: 'CARELESS 粗心',
+  DECAYED: 'DECAYED 遗忘'
+}
+
+const papers = ref<any[]>([])
+const grid = ref<any | null>(null)
+const wrongItems = ref<any[]>([])
+const loading = ref(true)
+const errorMsg = ref('')
+const showNo = ref(true)
+const showDiff = ref(true)
+const mineOnly = ref(false)
+
+const exam = computed(() => auth.examType)
+const cells = computed<any[]>(() => grid.value?.cells || [])
+
+const sections = computed(() => {
+  const buckets = new Map<number, any[]>()
+  for (const cell of cells.value) {
+    const key = Number(cell.qType ?? 3)
+    if (!buckets.has(key)) {
+      buckets.set(key, [])
+    }
+    buckets.get(key)!.push(cell)
+  }
+  return [...buckets.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([qType, list]) => {
+      const meta = SECTION_META[qType] || { name: '题目', type: '题目' }
+      const qNos = list.map((cell) => Number(cell.qNo))
+      return {
+        qType,
+        name: meta.name,
+        type: meta.type,
+        cells: list,
+        from: Math.min(...qNos),
+        to: Math.max(...qNos)
+      }
+    })
+})
+
+function stateOf(cell: any) {
+  if (!cell.attempted) return 'none'
+  if (cell.correct === true) return 'right'
+  if (cell.correct === false) return 'wrong'
+  return 'doing'
+}
+
+const doneCount = computed(() => cells.value.filter((cell) => cell.attempted).length)
+const rightCount = computed(() => cells.value.filter((cell) => cell.correct === true).length)
+const wrongCount = computed(() => cells.value.filter((cell) => cell.correct === false).length)
+const rateText = computed(() => (doneCount.value ? `${Math.round((rightCount.value / doneCount.value) * 100)}%` : '—'))
+const inWrongBookCount = computed(() => cells.value.filter((cell) => cell.inWrongBook).length)
+
+const paperWrong = computed(() => {
+  const ids = new Set(cells.value.map((cell) => Number(cell.questionId)))
+  return wrongItems.value.filter((item) => ids.has(Number(item.questionId))).slice(0, 3)
+})
+
+const nextStep = computed(() => {
+  const rest = cells.value.length - doneCount.value
+  if (!cells.value.length) {
+    return '题库还没有导入真题：先在管理后台导入题源 JSON，题号墙会自动生成。'
+  }
+  if (rest > 0) {
+    return '本卷还有 ' + rest + ' 题没做，建议按题号顺序继续；做错的题会自动进入错题本并排入抗遗忘复习。'
+  }
+  return '本卷已全部作答：去错题本按「今天到期」复习，或到学情报告看提分 ROI 排序。'
+})
+
+async function loadGrid(paperId: number) {
+  grid.value = await questionApi.grid(paperId)
+}
+
+async function pickYear(year: number) {
+  const paper = papers.value.find((item) => item.year === year)
+  if (!paper) return
+  try {
+    await loadGrid(paper.id)
+    toast(`已切换到 ${year} 年 ${EXAM_LABEL[exam.value]} 真题`)
+  } catch (error: any) {
+    toast(error?.message || '题号墙加载失败')
+  }
+}
+
+async function switchExam(type: 'NUM1' | 'NUM2' | 'NUM3') {
+  if (type === exam.value) return
+  auth.setExamType(type)
+  await loadPapers()
+}
+
+async function loadPapers() {
+  loading.value = true
+  errorMsg.value = ''
+  grid.value = null
+  try {
+    papers.value = (await questionApi.papers(exam.value)) || []
+    if (papers.value.length) {
+      await loadGrid(papers.value[0].id)
+    }
+  } catch (error: any) {
+    papers.value = []
+    errorMsg.value = error?.message || '题号墙加载失败'
+  } finally {
+    loading.value = false
+  }
+  try {
+    const page = await wrongBookApi.list({ page: 1, size: 100 })
+    wrongItems.value = page?.list || []
+  } catch {
+    wrongItems.value = []
+  }
+}
+
+function resetView() {
+  showNo.value = true
+  showDiff.value = true
+  mineOnly.value = false
+}
+
+function sectionBar(section: { cells: any[] }) {
+  const done = section.cells.filter((cell) => cell.attempted).length
+  return Math.round((done / section.cells.length) * 100)
+}
+
+function sectionDone(section: { cells: any[] }) {
+  return section.cells.filter((cell) => cell.attempted).length
+}
+
+function openQuestion() {
+  toast('做题页建设中：按 docs/03-UI原型/question.html 实现后开放')
+}
+
+onMounted(loadPapers)
+</script>
+
+<template>
+  <div class="mx-auto max-w-[1240px] px-7 py-6">
+    <!-- 试卷组选择 -->
+    <section class="rounded-2xl border border-line bg-white p-5">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div class="flex items-center gap-1 rounded-xl bg-[#f4f1ea] p-1" role="group" aria-label="报考科类">
+          <button
+            v-for="item in (['NUM1', 'NUM2', 'NUM3'] as const)"
+            :key="item"
+            type="button"
+            class="h-8 rounded-lg px-3.5 text-[13px] font-medium text-ink-soft"
+            :class="exam === item ? 'bg-white text-ink shadow-sm' : ''"
+            :aria-pressed="String(exam === item)"
+            @click="switchExam(item)"
+          >
+            {{ EXAM_LABEL[item] }}
+          </button>
+        </div>
+        <p class="text-[12.5px] text-muted">选择试卷组，一屏看完一套卷，可跳着刷。</p>
+        <button type="button" class="btn btn-ghost ml-auto h-9" @click="wip('整卷模考')">整卷限时模考（180 分钟）</button>
+      </div>
+
+      <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="年份">
+        <button
+          v-for="paper in papers"
+          :key="paper.id"
+          type="button"
+          class="h-8 rounded-lg border px-3 text-[12.5px] tabular"
+          :class="grid && paper.year === grid.year ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink-soft hover:border-[#c9c2b3]'"
+          :aria-pressed="String(Boolean(grid && paper.year === grid.year))"
+          @click="pickYear(paper.year)"
+        >
+          {{ paper.year }}
+        </button>
+        <span v-if="!papers.length && !loading" class="text-[12.5px] text-muted">暂无试卷组</span>
+      </div>
+
+      <!-- 工具栏：三个显示开关 -->
+      <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line-2 pt-4">
+        <div class="flex flex-wrap items-center gap-5">
+          <label class="inline-flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+            <input v-model="showNo" type="checkbox" class="size-4 accent-[#c2402a]" />显示题号
+          </label>
+          <label class="inline-flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+            <input v-model="showDiff" type="checkbox" class="size-4 accent-[#c2402a]" />显示难度
+          </label>
+          <label class="inline-flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+            <input v-model="mineOnly" type="checkbox" class="size-4 accent-[#c2402a]" />我刷的题
+          </label>
+        </div>
+        <p class="ml-auto text-[12.5px] text-muted">难度点来自题源标注；作答状态由唯一判分入口写回</p>
+      </div>
+    </section>
+
+    <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_306px]">
+      <!-- 题号墙 -->
+      <section class="min-w-0 rounded-2xl border border-line bg-white p-6" aria-labelledby="wall-title">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="wall-title" class="font-serif text-[21px] font-semibold">
+              <span>{{ grid ? `${grid.year} 年 · ${EXAM_LABEL[grid.examType] || EXAM_LABEL[exam]}` : `${EXAM_LABEL[exam]} 真题` }}</span> 真题
+            </h2>
+            <p class="mt-1 text-[12.5px] text-muted">
+              {{ grid ? `${grid.qCount} 题 · 满分 150 分 · 建议用时 180 分钟` : '等待题库导入' }}
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="resetView">重置筛选</button>
+          </div>
+        </div>
+
+        <p v-if="loading" class="mt-5 rounded-xl border border-dashed border-line p-8 text-center text-[13px] text-muted">正在加载题号墙…</p>
+        <p v-else-if="errorMsg" class="mt-5 rounded-xl border border-dashed border-line p-8 text-center text-[13px] text-muted">
+          题号墙暂不可用：{{ errorMsg }}
+        </p>
+        <p v-else-if="!cells.length" class="mt-5 rounded-xl border border-dashed border-line p-8 text-center text-[13px] text-muted">
+          题库还没有导入真题：先在管理后台导入题源 JSON，题号墙会自动生成。
+        </p>
+
+        <div v-else class="mt-5 space-y-6" :class="[showNo ? '' : 'qwall-hide-no', showDiff ? '' : 'qwall-hide-diff']">
+          <div v-for="section in sections" :key="section.qType">
+            <div class="mb-2.5 flex items-baseline gap-3">
+              <h3 class="text-[13px] font-semibold">{{ section.name }}</h3>
+              <span class="text-[12px] text-muted">{{ section.type }}题 · 第 {{ section.from }}–{{ section.to }} 题 · {{ section.cells.length }} 题</span>
+            </div>
+            <div class="grid gap-2 grid-cols-10 qwall">
+              <button
+                v-for="cell in section.cells"
+                :key="cell.questionId"
+                type="button"
+                class="qcell"
+                :data-state="stateOf(cell)"
+                :class="mineOnly && !cell.attempted && !cell.inWrongBook ? 'pointer-events-none opacity-25' : ''"
+                :aria-label="`第 ${cell.qNo} 题，难度 ${cell.difficulty ?? 2} 星`"
+                @click="openQuestion"
+              >
+                <span class="qno">{{ cell.qNo }}</span>
+                <Icon v-if="cell.inWrongBook" icon="lucide:star" class="qflag" aria-hidden="true" />
+                <span class="qdiff">
+                  <i v-for="i in [1, 2, 3]" :key="i" :class="i <= (cell.difficulty ?? 0) ? 'on' : ''"></i>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-line-2 pt-4 text-[12px] text-muted">
+          <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[4px] bg-white ring-1 ring-line"></i>未做</span>
+          <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[4px] bg-[#e7f1ee] ring-1 ring-[#bcd9d2]"></i>做对</span>
+          <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[4px] bg-[#fbe9e4] ring-1 ring-[#eec4b8]"></i>做错</span>
+          <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[4px] bg-white ring-1 ring-sky"></i>进行中</span>
+          <span class="inline-flex items-center gap-1.5"><Icon icon="lucide:star" class="text-[12px] text-amber" aria-hidden="true" />在错题本</span>
+        </div>
+      </section>
+
+      <!-- 本卷统计 -->
+      <aside class="min-w-0 space-y-5">
+        <section class="rounded-2xl border border-line bg-white p-5">
+          <h3 class="text-[14px] font-semibold">本卷做题记录</h3>
+          <div class="mt-4 grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-[#f7f4ec] p-3">
+              <p class="text-[11.5px] text-muted">已做</p>
+              <p class="tabular mt-1 text-[22px] font-semibold leading-none">{{ doneCount }}<span class="text-[13px] font-normal text-muted"> / {{ cells.length }}</span></p>
+            </div>
+            <div class="rounded-xl bg-[#f7f4ec] p-3">
+              <p class="text-[11.5px] text-muted">正确率</p>
+              <p class="tabular mt-1 text-[22px] font-semibold leading-none">{{ rateText }}</p>
+            </div>
+            <div class="rounded-xl bg-[#f7f4ec] p-3">
+              <p class="text-[11.5px] text-muted">错题待复盘</p>
+              <p class="tabular mt-1 text-[22px] font-semibold leading-none text-accent">{{ wrongCount }}</p>
+            </div>
+            <div class="rounded-xl bg-[#f7f4ec] p-3">
+              <p class="text-[11.5px] text-muted">在错题本</p>
+              <p class="tabular mt-1 text-[22px] font-semibold leading-none">{{ inWrongBookCount }}</p>
+            </div>
+          </div>
+          <div class="hairline mt-4 pt-4">
+            <p class="text-[12.5px] font-medium">按题型</p>
+            <ul class="mt-3 space-y-2.5 text-[12.5px]">
+              <li v-for="section in sections" :key="section.qType">
+                <div class="flex items-baseline justify-between">
+                  <span>{{ section.type }}题</span>
+                  <span class="tabular text-muted">{{ sectionDone(section) }}/{{ section.cells.length }}</span>
+                </div>
+                <div class="mbar mt-1.5">
+                  <span
+                    :style="{
+                      width: `${sectionBar(section)}%`,
+                      background: sectionDone(section) === section.cells.length && section.cells.length ? '#1e6b62' : '#2e5a8f'
+                    }"
+                  ></span>
+                </div>
+              </li>
+              <li v-if="!sections.length" class="text-[12px] text-muted">暂无题型数据</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="rounded-2xl border border-line bg-white p-5">
+          <h3 class="text-[14px] font-semibold">这张卷的错题</h3>
+          <p v-if="!paperWrong.length" class="mt-3 text-[12.5px] text-muted">这张卷暂时没有错题记录。</p>
+          <ul v-else class="mt-3 space-y-2.5">
+            <li v-for="item in paperWrong" :key="item.id" class="rounded-xl border border-line-2 p-3">
+              <div class="flex items-center gap-2 text-[12px] text-muted">
+                <span class="tabular">第 {{ item.qNo }} 题 · {{ SECTION_META[Number(item.qType)]?.type || '题目' }}</span>
+                <span class="chip bg-accent/10 text-accent-ink">{{ WRONG_LABEL[item.wrongType] || item.wrongType || '未归因' }}</span>
+              </div>
+              <p class="mt-1.5 text-[13px] leading-6" v-html="renderLatex(item.stem)"></p>
+              <div class="mt-2 flex gap-2">
+                <button type="button" class="btn btn-ghost h-7 px-2.5 text-[12px]" @click="openQuestion">重做</button>
+                <router-link to="/wrong" class="btn btn-quiet h-7 px-2.5 text-[12px]">归因</router-link>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="rounded-2xl bg-ink p-5 text-white">
+          <p class="text-[11.5px] tracking-[0.16em] text-white/45">下一步建议</p>
+          <p class="mt-2 text-[14px] font-medium leading-relaxed">{{ nextStep }}</p>
+          <p class="mt-2 text-[12px] leading-relaxed text-white/60">
+            规则：NEXT_ACTION 由作答结果确定性计算　·　错题 → 错题本 → 第 1/3/7/15 天复习
+          </p>
+          <button type="button" class="btn btn-primary mt-4 h-9 w-full" @click="openQuestion">继续刷题</button>
+        </section>
+      </aside>
+    </div>
+  </div>
+</template>

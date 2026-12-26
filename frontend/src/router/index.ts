@@ -1,0 +1,65 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { getToken } from '../api/http'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/', redirect: '/kp' },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('../views/LoginView.vue'),
+      meta: { public: true, title: '登录', crumb: '数研 / 登录' }
+    },
+    {
+      path: '/kp',
+      name: 'kp',
+      component: () => import('../views/KpTreeView.vue'),
+      meta: { title: '考点图谱', crumb: '数研 / 学习 / 考点图谱' }
+    },
+    {
+      path: '/practice',
+      name: 'practice',
+      component: () => import('../views/PracticeView.vue'),
+      meta: { title: '真题题号墙', crumb: '数研 / 学习 / 真题题号墙' }
+    },
+    {
+      path: '/wrong',
+      name: 'wrong',
+      component: () => import('../views/WrongBookView.vue'),
+      meta: { title: '错题本', crumb: '数研 / 复盘 / 错题本' }
+    },
+    {
+      path: '/report',
+      name: 'report',
+      component: () => import('../views/ReportView.vue'),
+      meta: { title: '学情报告', crumb: '数研 / 复盘 / 学情报告' }
+    },
+    {
+      path: '/admin',
+      name: 'admin',
+      component: () => import('../views/AdminOverviewView.vue'),
+      meta: { title: '后台概览', crumb: '后台 / 概览', shell: 'admin' }
+    },
+    {
+      path: '/admin/questions',
+      name: 'admin-questions',
+      component: () => import('../views/AdminQuestionsView.vue'),
+      meta: { title: '题库管理', crumb: '后台 / 内容 / 题库管理', shell: 'admin' }
+    }
+  ]
+})
+
+router.beforeEach((to) => {
+  const token = getToken()
+  if (!to.meta.public && !token) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  if (to.path === '/login' && token) {
+    return { path: '/kp' }
+  }
+  document.title = to.meta.title ? `${to.meta.title} · 数研 考研数学` : '数研 · 考研数学'
+  return true
+})
+
+export default router

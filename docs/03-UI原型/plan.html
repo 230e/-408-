@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>学习计划 · 数研 考研数学</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-page="plan" data-title="学习计划" data-crumb="数研 / 规划 / 学习计划">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <!-- 计划头 -->
+          <section class="rounded-2xl border border-line bg-white p-5">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p class="text-[11.5px] tracking-[0.16em] text-muted">数学一 · 目标 130 分 · 每日 150 分钟</p>
+                <h2 class="mt-1.5 font-serif text-[23px] font-semibold">备考计划 <span id="plan-ver">v7</span></h2>
+                <p class="mt-1 text-[12.5px] text-muted">由学习计划智能体生成草案，<b class="font-medium text-ink-soft">你确认后</b>才写入数据库；每次写入版本号 +1，保留历史版本可对比。</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-replan" class="btn btn-ghost h-9"><iconify-icon icon="@fixed:lucide:refresh-cw" aria-hidden="true" class="text-[14px]"></iconify-icon>重新生成计划草案</button>
+                <button type="button" id="btn-history" class="btn btn-ghost h-9"><iconify-icon icon="@fixed:lucide:clock" aria-hidden="true" class="text-[14px]"></iconify-icon>版本历史</button>
+              </div>
+            </div>
+
+            <!-- 三阶段 -->
+            <div class="mt-5 grid gap-3 md:grid-cols-3" role="tablist" aria-label="三阶段">
+              <button type="button" role="tab" class="phase rounded-2xl border border-line p-4 text-left transition hover:border-[#c9c2b3] aria-selected:border-ink aria-selected:bg-[#faf8f2]" data-phase="BASE" aria-selected="true">
+                <span class="flex items-center justify-between text-[12px] text-muted"><span class="tracking-[0.14em]">BASE · 打基础</span><span class="chip bg-ink text-white">进行中</span></span>
+                <span class="mt-2 block font-serif text-[17px] font-semibold">2026-12-01 → 2027-01-15</span>
+                <span class="mt-1.5 block text-[12.5px] text-ink-soft">补概念与模板，薄弱考点优先</span>
+                <span class="mbar mt-3 block"><span style="width:58%;background:#16202f"></span></span>
+                <span class="mt-1.5 block text-[11.5px] text-muted">第 4 / 6 周 · 完成 58%</span>
+              </button>
+              <button type="button" role="tab" class="phase rounded-2xl border border-line p-4 text-left transition hover:border-[#c9c2b3] aria-selected:border-ink aria-selected:bg-[#faf8f2]" data-phase="REINFORCE" aria-selected="false">
+                <span class="flex items-center justify-between text-[12px] text-muted"><span class="tracking-[0.14em]">REINFORCE · 强化</span><span class="chip bg-[#f1eee6] text-muted">未开始</span></span>
+                <span class="mt-2 block font-serif text-[17px] font-semibold">2027-01-16 → 2027-05-31</span>
+                <span class="mt-1.5 block text-[12.5px] text-ink-soft">按专题刷真题，变式与模板固化</span>
+                <span class="mbar mt-3 block"><span style="width:0%;background:#16202f"></span></span>
+                <span class="mt-1.5 block text-[11.5px] text-muted">共 20 周 · 尚未开始</span>
+              </button>
+              <button type="button" role="tab" class="phase rounded-2xl border border-line p-4 text-left transition hover:border-[#c9c2b3] aria-selected:border-ink aria-selected:bg-[#faf8f2]" data-phase="SPRINT" aria-selected="false">
+                <span class="flex items-center justify-between text-[12px] text-muted"><span class="tracking-[0.14em]">SPRINT · 冲刺</span><span class="chip bg-[#f1eee6] text-muted">未开始</span></span>
+                <span class="mt-2 block font-serif text-[17px] font-semibold">2027-06-01 → 2027-12-17</span>
+                <span class="mt-1.5 block text-[12.5px] text-ink-soft">整卷限时模考 + 抗遗忘复习</span>
+                <span class="mbar mt-3 block"><span style="width:0%;background:#16202f"></span></span>
+                <span class="mt-1.5 block text-[11.5px] text-muted">共 28 周 · 尚未开始</span>
+              </button>
+            </div>
+            <div id="phase-detail" class="mt-3 rounded-xl bg-[#faf8f2] px-4 py-3 text-[12.5px] leading-relaxed text-ink-soft"></div>
+          </section>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_306px]">
+            <div class="min-w-0 space-y-5">
+              <!-- 本周任务 -->
+              <section class="rounded-2xl border border-line bg-white">
+                <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4">
+                  <div>
+                    <h3 class="text-[15px] font-semibold">本周任务 · 12-21 至 12-27（BASE 第 4 周）</h3>
+                    <p class="mt-0.5 text-[12px] text-muted">周目标：把「极限计算」从 Lv.2 推到 Lv.3，消除 2 个到期复习点</p>
+                  </div>
+                  <span class="chip bg-[#f1eee6] text-ink-soft">本周完成 9 / 16 个任务</span>
+                </div>
+                <ul class="divide-y divide-[#efebe3]" id="week-board">
+                  <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+                    <div class="w-[92px] flex-none text-[12.5px]"><b class="font-medium">周一</b><span class="block text-[11.5px] text-muted">12-21</span></div>
+                    <div class="flex min-w-0 flex-1 flex-wrap gap-2">
+                      <span class="chip bg-[#e7f1ee] text-teal">KP_STUDY 等价无穷小 25′ ✓</span>
+                      <span class="chip bg-[#e7f1ee] text-teal">REVIEW 级数判敛 12′ ✓</span>
+                    </div>
+                  </li>
+                  <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+                    <div class="w-[92px] flex-none text-[12.5px]"><b class="font-medium">周二</b><span class="block text-[11.5px] text-muted">12-22</span></div>
+                    <div class="flex min-w-0 flex-1 flex-wrap gap-2">
+                      <span class="chip bg-[#e7f1ee] text-teal">VARIANT_DRILL 曲线积分 20′ ✓</span>
+                      <span class="chip bg-[#e7f1ee] text-teal">KP_STUDY 偏导数 20′ ✓</span>
+                      <span class="chip bg-[#e7f1ee] text-teal">DAILY 15′ ✓</span>
+                    </div>
+                  </li>
+                  <li class="flex flex-wrap items-center gap-x-4 gap-y-2 bg-[#fdf8f0] px-5 py-3.5">
+                    <div class="w-[92px] flex-none text-[12.5px]"><b class="font-medium text-accent-ink">周三 · 今天</b><span class="block text-[11.5px] text-muted">12-23</span></div>
+                    <div class="flex min-w-0 flex-1 flex-wrap gap-2">
+                      <span class="chip bg-[#e7f1ee] text-teal">DAILY 15′ ✓</span>
+                      <span class="chip bg-[#e7f1ee] text-teal">KP_STUDY 偏导数 20′ ✓</span>
+                      <span class="chip bg-[#fdf3e1] text-[#7a5010]">KP_STUDY 等价无穷小 25′</span>
+                      <span class="chip bg-[#fdf3e1] text-[#7a5010]">VARIANT_DRILL 曲线积分 20′</span>
+                      <span class="chip bg-[#fdf3e1] text-[#7a5010]">REVIEW 级数判敛 12′</span>
+                    </div>
+                    <a href="home.html" class="btn btn-ghost h-8 px-3 text-[12.5px]">去完成</a>
+                  </li>
+                  <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+                    <div class="w-[92px] flex-none text-[12.5px]"><b class="font-medium">周四</b><span class="block text-[11.5px] text-muted">12-24</span></div>
+                    <div class="flex min-w-0 flex-1 flex-wrap gap-2">
+                      <span class="chip bg-[#eef2f8] text-sky">KP_STUDY 曲面积分 30′</span>
+                      <span class="chip bg-[#eef2f8] text-sky">VARIANT_DRILL 2 题 20′</span>
+                    </div>
+                  </li>
+                  <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+                    <div class="w-[92px] flex-none text-[12.5px]"><b class="font-medium">周五</b><span class="block text-[11.5px] text-muted">12-25</span></div>
+                    <div class="flex min-w-0 flex-1 flex-wrap gap-2">
+                      <span class="chip bg-[#eef2f8] text-sky">KP_STUDY 二次型与正定 30′</span>
+                      <span class="chip bg-[#eef2f8] text-sky">REVIEW 到期 2 个考点 15′</span>
+                    </div>
+                  </li>
+                  <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+                    <div class="w-[92px] flex-none text-[12.5px]"><b class="font-medium">周六</b><span class="block text-[11.5px] text-muted">12-26</span></div>
+                    <div class="flex min-w-0 flex-1 flex-wrap gap-2">
+                      <span class="chip bg-accent/10 text-accent-ink">MOCK 2023 数学一 180′</span>
+                      <span class="text-[11.5px] text-muted">服务端计时，断线可恢复</span>
+                    </div>
+                    <a href="mock.html" class="btn btn-ghost h-8 px-3 text-[12.5px]">看模考</a>
+                  </li>
+                  <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+                    <div class="w-[92px] flex-none text-[12.5px]"><b class="font-medium">周日</b><span class="block text-[11.5px] text-muted">12-27</span></div>
+                    <div class="flex min-w-0 flex-1 flex-wrap gap-2">
+                      <span class="chip bg-[#eef2f8] text-sky">WEEKLY_REVIEW 周复盘 30′</span>
+                      <span class="chip bg-[#eef2f8] text-sky">REVIEW 抗遗忘 15′</span>
+                    </div>
+                  </li>
+                </ul>
+              </section>
+
+              <!-- 对话式改计划 -->
+              <section id="adjust" class="rounded-2xl border border-line bg-white p-5">
+                <div class="flex items-start gap-3">
+                  <span class="grid size-8 flex-none place-items-center rounded-lg bg-[#eef2f8] text-sky"><iconify-icon icon="@fixed:lucide:message-square" aria-hidden="true" class="text-[16px]"></iconify-icon></span>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="text-[15px] font-semibold">用一句话改计划</h3>
+                    <p class="mt-1 text-[12.5px] leading-relaxed text-ink-soft">说清你的实际情况，智能体会读当前计划与掌握度快照，生成重排草案。<b class="font-medium text-ink-soft">草案需要你点确认才会生效。</b></p>
+                  </div>
+                </div>
+
+                <div class="mt-3 flex flex-wrap gap-2" id="plan-prompts">
+                  <button type="button" class="rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] text-ink-soft hover:border-[#c9c2b3] hover:text-ink">这周高数进度乱了，怎么调？</button>
+                  <button type="button" class="rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] text-ink-soft hover:border-[#c9c2b3] hover:text-ink">周四有课，把任务压到 25 分钟</button>
+                  <button type="button" class="rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] text-ink-soft hover:border-[#c9c2b3] hover:text-ink">把本周错题排进计划</button>
+                </div>
+
+                <form id="plan-form" class="mt-3 flex items-end gap-2">
+                  <label class="sr-only" for="plan-input">输入调整要求</label>
+                  <input id="plan-input" type="text" class="field flex-1" placeholder="例如：这周高数进度乱了，怎么调？">
+                  <button type="submit" class="btn btn-primary h-10 px-5">生成草案</button>
+                </form>
+
+                <!-- 草案 -->
+                <div id="draft" class="mt-4 hidden rounded-2xl border border-[#d8e0ee] bg-[#f4f8fd] p-4" role="status" aria-live="polite">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="chip bg-[#e4eefb] text-sky">interrupt · 等待确认</span>
+                    <span class="text-[12px] text-muted">草案基于计划 v7 与 12-23 的掌握度快照生成</span>
+                  </div>
+                  <p id="draft-req" class="mt-2.5 text-[13.5px] leading-relaxed"></p>
+                  <ul id="draft-list" class="mt-3 space-y-1.5 text-[12.5px] leading-relaxed text-ink-soft"></ul>
+                  <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <button type="button" id="draft-apply" class="btn btn-primary h-9">确认写入（版本 +1）</button>
+                    <button type="button" id="draft-cancel" class="btn btn-ghost h-9">放弃草案</button>
+                    <span class="text-[11.5px] text-muted">不确认则计划保持 v7</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- 右栏 -->
+            <aside class="min-w-0 space-y-5">
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14px] font-semibold">当前版本</h3>
+                <ul class="mt-3 space-y-2.5 text-[12.5px]" id="version-list">
+                  <li class="flex items-center justify-between"><span><b class="font-medium">v7</b> · 2026-12-23 04:00<span class="block text-[11.5px] text-muted">每日自动重排（完成率 52%）</span></span><span class="chip bg-ink text-white">当前</span></li>
+                  <li class="flex items-center justify-between"><span><b class="font-medium">v6</b> · 2026-12-18 21:12<span class="block text-[11.5px] text-muted">你确认：把概率论提前</span></span><span class="text-muted">历史</span></li>
+                  <li class="flex items-center justify-between"><span><b class="font-medium">v5</b> · 2026-12-09 10:40<span class="block text-[11.5px] text-muted">诊断卷后首次生成</span></span><span class="text-muted">历史</span></li>
+                </ul>
+              </section>
+
+              <section class="rounded-2xl border border-line bg-white p-5">
+                <h3 class="text-[14px] font-semibold">提分 ROI 沙盘（Top 5）</h3>
+                <p class="mt-1 text-[11.5px] text-muted">回答「这 20% 精力该投到哪」</p>
+                <ul class="mt-3 space-y-3 text-[12.5px]">
+                  <li><div class="flex justify-between"><span>级数判敛</span><span class="tabular text-muted">gap 6.3</span></div><div class="mbar mt-1.5"><span style="width:100%;background:#c2402a"></span></div></li>
+                  <li><div class="flex justify-between"><span>曲面积分</span><span class="tabular text-muted">gap 5.8</span></div><div class="mbar mt-1.5"><span style="width:92%;background:#c2402a"></span></div></li>
+                  <li><div class="flex justify-between"><span>曲线积分</span><span class="tabular text-muted">gap 5.1</span></div><div class="mbar mt-1.5"><span style="width:81%;background:#d9563d"></span></div></li>
+                  <li><div class="flex justify-between"><span>二次型与正定</span><span class="tabular text-muted">gap 4.6</span></div><div class="mbar mt-1.5"><span style="width:73%;background:#b4791a"></span></div></li>
+                  <li><div class="flex justify-between"><span>大数定律</span><span class="tabular text-muted">gap 4.0</span></div><div class="mbar mt-1.5"><span style="width:63%;background:#b4791a"></span></div></li>
+                </ul>
+                <p class="mt-3 text-[11.5px] leading-relaxed text-muted">gap = 考频 × (1 − p) × 提分边际难度 × (1 + 0.3 × 前置缺口)</p>
+              </section>
+
+              <section class="rounded-2xl bg-ink p-5 text-white">
+                <p class="text-[11.5] tracking-[0.16em] text-white/45">每日自动重排</p>
+                <p class="mt-2 text-[13px] leading-relaxed">SpringBoot <code class="rounded bg-white/10 px-1 py-0.5 text-[11.5px]">@Scheduled</code> 每日 04:00 触发，Redis 锁防并发；<b>LLM 出草案、Java 落库与调度</b>。</p>
+                <ul class="mt-3 space-y-1.5 text-[12px] text-white/60">
+                  <li>· 读 mastery 与 plan_task 完成率</li>
+                  <li>· 完成率 &lt; 60% 时生成重排草案</li>
+                  <li>· AI 服务不可用时降级为规则模板</li>
+                </ul>
+                <div class="mt-4 rounded-xl bg-white/[0.07] p-3 text-[12px]">
+                  <div class="flex justify-between"><span class="text-white/60">本周任务完成率</span><span class="tabular font-semibold">56%</span></div>
+                  <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15"><span class="block h-full rounded-full bg-[#ef876f]" style="width:56%"></span></div>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const PHASES = {
+        BASE: 'BASE 阶段重点：把「考频高但 p 低」的考点补到 0.5 以上。每周节奏：3 天概念补漏 + 2 天变式 + 1 天阶段小测 + 1 天周复盘。前置缺口（p &lt; 0.5 的祖先考点）会自动插为 KP_STUDY 补漏任务，同一前置 7 天内只补一次。',
+        REINFORCE: 'REINFORCE 阶段重点：按专题刷真题（2009—2026），每个考点配变式 2 题与模板固化；每周 1 次整卷限时模考，模考只做诊断、不写掌握度。',
+        SPRINT: 'SPRINT 阶段重点：每周 2 套整卷模考 + 抗遗忘复习卷，错题本只保留未攻克项；提分 ROI 沙盘每周重算，优先处理「考频高、p 低、边际难度适中」的考点。',
+      };
+      document.getElementById('phase-detail').innerHTML = PHASES.BASE;
+      document.querySelectorAll('.phase').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.phase').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          document.getElementById('phase-detail').innerHTML = PHASES[btn.dataset.phase];
+        });
+      });
+
+      /* 选项比较：版本历史 */
+      document.getElementById('btn-history').addEventListener('click', () => MathPrep.toast('版本对比：v7 与 v6 差异 4 处任务，可在「我的导出任务」看历史快照'));
+
+      /* 草案生成 */
+      const draft = document.getElementById('draft');
+      const draftReq = document.getElementById('draft-req');
+      const draftList = document.getElementById('draft-list');
+      const DRAFTS = [
+        {
+          match: (t) => /高数|进度|乱/.test(t),
+          lines: [
+            '把周四的「曲面积分 · 概念补漏」顺延到周五，周四只保留 2 道错题重做（合计约 25 分钟）；',
+            '把本周 4 道未攻克错题（曲线积分 2 道、二次型 1 道、大数定律 1 道）并入周四与周五；',
+            '删除「矩阵特征值与特征向量」第 3 天复习（掌握度已 0.47 → 0.55，已连续 2 次答对）；',
+            '周目标改为：完成 14 个任务（较原目标 −2），单日不超过 3 个任务。',
+          ],
+        },
+        {
+          match: (t) => /周四|压到|25/.test(t),
+          lines: [
+            '周四任务量从 2 个（50 分钟）压到 2 个（25 分钟）：曲面积分概念补漏改为「只读 2 张公式卡 + 1 道例题」；',
+            '被压缩的 25 分钟顺延到周六模考后的复盘时段；',
+            '其余日期不变，周完成率门槛不变。',
+          ],
+        },
+        {
+          match: () => true,
+          lines: [
+            '把本周 4 道未攻克错题分别排入周四（2 道）与周五（2 道），每题附错因与对应考点；',
+            '两道「计算失误」错题改为二刷模式（遮住答案重做），不计入有效刷题量；',
+            '周目标由 16 个任务调整为 17 个，日均不增加超过 10 分钟。',
+          ],
+        },
+      ];
+
+      function showDraft(text) {
+        const d = DRAFTS.find((item) => item.match(text)) || DRAFTS[DRAFTS.length - 1];
+        draftReq.innerHTML = `你说：「${text}」→ 已读当前计划 v7 与掌握度快照，草案如下：`;
+        draftList.innerHTML = d.lines.map((l, i) => `<li class="flex gap-2"><span class="tabular flex-none text-[11.5px] text-muted">${i + 1}.</span><span>${l}</span></li>`).join('');
+        draft.classList.remove('hidden');
+        draft.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      document.getElementById('plan-prompts').addEventListener('click', (event) => {
+        const btn = event.target.closest('button');
+        if (!btn) return;
+        document.getElementById('plan-input').value = btn.textContent;
+        showDraft(btn.textContent);
+      });
+      document.getElementById('plan-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const text = document.getElementById('plan-input').value.trim();
+        if (!text) {
+          MathPrep.toast('先用一句话说说想怎么调整');
+          return;
+        }
+        showDraft(text);
+      });
+
+      document.getElementById('draft-apply').addEventListener('click', () => {
+        const ver = document.getElementById('plan-ver');
+        const next = Number(ver.textContent.replace('v', '')) + 1;
+        ver.textContent = 'v' + next;
+        const list = document.getElementById('version-list');
+        list.querySelectorAll('.chip').forEach((c) => {
+          c.className = 'text-muted';
+          c.textContent = '历史';
+        });
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between anim-up';
+        li.innerHTML = `<span><b class="font-medium">v${next}</b> · 刚刚<span class="block text-[11.5px] text-muted">你确认：对话式调整计划</span></span><span class="chip bg-ink text-white">当前</span>`;
+        list.prepend(li);
+        draft.classList.add('hidden');
+        MathPrep.toast(`已写入新版本 v${next}，每日调度按新版本执行`);
+      });
+      document.getElementById('draft-cancel').addEventListener('click', () => {
+        draft.classList.add('hidden');
+        MathPrep.toast('已放弃草案，计划保持 v7');
+      });
+
+      document.getElementById('btn-replan').addEventListener('click', () => {
+        document.getElementById('plan-input').value = '这周高数进度乱了，怎么调？';
+        showDraft('这周高数进度乱了，怎么调？');
+      });
+
+      if (location.hash === '#adjust') {
+        setTimeout(() => document.getElementById('adjust').scrollIntoView({ block: 'start' }), 100);
+      }
+    })();
+  </script>
+</body>
+</html>

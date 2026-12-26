@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>题库管理 · 数研管理后台</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+  <link rel="stylesheet" href="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.css">
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/katex.min.js"></script>
+  <script defer src="https://registry.npmmirror.com/katex/0.16.11/files/dist/contrib/auto-render.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #16202f;
+      --color-ink-soft: #3d4a5c;
+      --color-muted: #616976;
+      --color-paper: #f4f1ea;
+      --color-card: #ffffff;
+      --color-line: #e4dfd4;
+      --color-line-2: #efebe3;
+      --color-accent: #c2402a;
+      --color-accent-ink: #8f2c1b;
+      --color-teal: #1e6b62;
+      --color-amber: #b4791a;
+      --color-sky: #2e5a8f;
+      --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+  </style>
+</head>
+<body class="h-full bg-paper text-ink antialiased" data-shell="admin" data-page="admin-questions" data-title="题库管理" data-crumb="后台 / 内容 / 题库管理">
+  <div class="flex h-full min-h-0">
+    <aside id="shell-sidebar"></aside>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header id="shell-topbar"></header>
+      <main id="main" tabindex="0" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[1240px] px-7 py-6">
+
+          <!-- 筛选与工具栏 -->
+          <section class="rounded-2xl border border-line bg-white p-5">
+            <div class="flex flex-wrap items-end gap-3">
+              <div class="min-w-[220px] flex-1">
+                <label for="q-kw" class="mb-1.5 block text-[12px] font-medium text-ink-soft">搜索 source_code 或题干</label>
+                <input id="q-kw" type="search" class="field" placeholder="如 2024-num1-Q17 或 格林">
+              </div>
+              <div>
+                <label for="q-exam" class="mb-1.5 block text-[12px] font-medium text-ink-soft">科类</label>
+                <select id="q-exam" class="field w-[120px]">
+                  <option value="">全部</option>
+                  <option value="NUM1">数学一</option>
+                  <option value="NUM2">数学二</option>
+                  <option value="NUM3">数学三</option>
+                </select>
+              </div>
+              <div>
+                <label for="q-year" class="mb-1.5 block text-[12px] font-medium text-ink-soft">年份</label>
+                <select id="q-year" class="field w-[110px]">
+                  <option value="">全部</option>
+                  <option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option><option>2018</option>
+                </select>
+              </div>
+              <div>
+                <label for="q-type" class="mb-1.5 block text-[12px] font-medium text-ink-soft">题型</label>
+                <select id="q-type" class="field w-[110px]">
+                  <option value="">全部</option>
+                  <option value="选择">选择</option><option value="填空">填空</option><option value="解答">解答 / 证明</option>
+                </select>
+              </div>
+              <div>
+                <label for="q-state" class="mb-1.5 block text-[12px] font-medium text-ink-soft">数据状态</label>
+                <select id="q-state" class="field w-[168px]">
+                  <option value="">全部</option>
+                  <option value="est">score 为空（估算）</option>
+                  <option value="corrected">已更正（version ≥ 2）</option>
+                  <option value="ticket">有纠错工单</option>
+                </select>
+              </div>
+              <button type="button" id="q-reset" class="btn btn-ghost h-10">重置</button>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-line-2 pt-4">
+              <span id="sel-info" class="text-[12.5px] text-muted">已选 0 项</span>
+              <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px] bulk" data-bulk="kp">批量挂考点</button>
+              <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px] bulk" data-bulk="offline">批量下线</button>
+              <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px] bulk" data-bulk="export">导出选中</button>
+              <div class="ml-auto flex flex-wrap gap-2">
+                <button type="button" id="btn-new-q" class="btn btn-ghost h-9"><iconify-icon icon="@fixed:lucide:plus" aria-hidden="true" class="text-[14px]"></iconify-icon>新建题目</button>
+                <a href="#import" class="btn btn-primary h-9"><iconify-icon icon="@fixed:lucide:upload" aria-hidden="true" class="text-[14px]"></iconify-icon>导入题库</a>
+              </div>
+            </div>
+          </section>
+
+          <!-- 题目表 -->
+          <section class="mt-5 rounded-2xl border border-line bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+              <p id="q-count" class="text-[12.5px] text-muted">共 1,180 题 · 本页显示 8 条示例</p>
+              <p class="text-[12px] text-muted">点击行展开题干 / 答案 / 分步解析 / 审计信息</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="tbl" id="q-table">
+                <thead>
+                  <tr>
+                    <th class="w-8"><input type="checkbox" id="check-all" class="size-4 accent-[#c2402a]" aria-label="全选本页"></th>
+                    <th>source_code</th>
+                    <th>题干（摘要）</th>
+                    <th>题型 / 分值</th>
+                    <th>主考点</th>
+                    <th>版本</th>
+                    <th>状态</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="q-body"></tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3.5 text-[12.5px]">
+              <span class="text-muted">第 1 / 59 页 · 每页 20 条</span>
+              <div class="flex gap-2">
+                <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px] pager" disabled>上一页</button>
+                <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px] pager">下一页</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 导入 -->
+          <section id="import" class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+            <div class="rounded-2xl border border-line bg-white p-5">
+              <h3 class="text-[15px] font-semibold">导入题库</h3>
+              <p class="mt-1 text-[12.5px] leading-relaxed text-ink-soft">CSV / JSONL 一行一题，必填 <code class="rounded bg-[#f1eee6] px-1.5 py-0.5">source_code / exam_type / year / q_no / q_type / stem / answer</code>；<code class="rounded bg-[#f1eee6] px-1.5 py-0.5">analysis</code> 必须为本站原创。</p>
+              <form id="import-form" class="mt-4 space-y-3">
+                <div>
+                  <label for="imp-file" class="mb-1.5 block text-[12px] font-medium text-ink-soft">选择文件</label>
+                  <input id="imp-file" type="file" accept=".csv,.jsonl" class="field h-auto py-2 text-[12.5px] file:mr-3 file:rounded-md file:border-0 file:bg-[#f1eee6] file:px-3 file:py-1.5 file:text-[12px] file:text-ink-soft">
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="imp-batch" class="field w-[160px]" placeholder="年份批次，如 2025" aria-label="年份批次">
+                  <button type="submit" class="btn btn-primary h-10 px-4">校验并导入</button>
+                </div>
+                <p id="imp-result" class="hidden rounded-lg bg-[#faf8f2] px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-soft"></p>
+              </form>
+              <p class="mt-3 text-[11.5px] leading-relaxed text-muted">导入会新建 import_batch 并记录操作者（审计）；成功后把增量索引标记置脏，由离线跑批重建 Qdrant 点（doc_id = q:{source_code}#c{version}）。</p>
+            </div>
+
+            <div class="rounded-2xl border border-line bg-white">
+              <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div>
+                  <h3 class="text-[15px] font-semibold">批次 #B-20261223-02 失败行</h3>
+                  <p class="mt-0.5 text-[12px] text-muted">2024_num1_fix.csv · 操作者：内容管理员 · 24 行</p>
+                </div>
+                <button type="button" id="btn-rerun" class="btn btn-ghost h-8 px-3 text-[12.5px]">修复后重跑批次</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="tbl">
+                  <thead><tr><th>行号</th><th>source_code</th><th>错误</th><th>处理</th></tr></thead>
+                  <tbody>
+                    <tr><td class="tabular">07</td><td>2024-num1-Q17</td><td class="text-accent-ink">source_code 已存在（唯一键冲突）</td><td class="text-ink-soft">改走纠错接口更正</td></tr>
+                    <tr><td class="tabular">19</td><td>2024-num1-Q20</td><td class="text-accent-ink">answer 为空（判分唯一真源不得为空）</td><td class="text-ink-soft">补录后重跑</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="border-t border-line-2 px-5 py-3 text-[11.5px] leading-relaxed text-muted">失败行不会入库；成功行已写入，索引保持「脏标记」，重跑只补差量。</p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (() => {
+      const QUESTIONS = [
+        {
+          code: '2024-num1-Q17', exam: 'NUM1', year: '2024', type: '解答', score: '12', kp: '曲线积分 · 格林公式',
+          stem: '\\(L\\) 为 \\(y=x^{2}\\) 从 \\(O(0,0)\\) 到 \\(A(1,1)\\) 的弧，求 \\(\\int_L e^{y}dx+(xe^{y}+2x)dy\\)',
+          full: '设 \\(L\\) 为抛物线 \\(y=x^{2}\\) 上从点 \\(O(0,0)\\) 到点 \\(A(1,1)\\) 的一段弧，计算曲线积分 \\(I=\\int_{L} e^{y}\\,\\mathrm{d}x+\\left(x e^{y}+2x\\right)\\mathrm{d}y\\)。',
+          answer: '\\(I=e+\\dfrac{4}{3}\\)', version: 2, state: ['corrected', 'ticket'], batch: '#B-20261223-02',
+          note: '第 3 步符号更正：\\(\\int_{AO}=-(e+1)\\)；依据 2024 真题原卷', correctedAt: '2026-12-23 09:12', steps: '4 步，key_expression 已预标',
+        },
+        {
+          code: '2021-num1-Q17', exam: 'NUM1', year: '2021', type: '解答', score: '10', kp: '曲线积分 · 格林公式',
+          stem: '补线后用格林公式计算曲线积分（卷面分值待更正为 12 分）',
+          full: '设曲线 \\(L\\) 为上半圆周 \\(x^{2}+y^{2}=2x\\ (y\\ge 0)\\)，方向为逆时针，计算 \\(\\int_L (x+y^{2})\\,\\mathrm{d}y\\)。',
+          answer: '\\(\\pi+\\dfrac{8}{3}\\)', version: 1, state: ['ticket'], batch: '#B-20261218-02',
+          note: '工单：卷面分值录成 10 分，原卷为 12 分', correctedAt: '—', steps: '3 步，key_expression 已预标',
+        },
+        {
+          code: '2020-num1-Q11', exam: 'NUM1', year: '2020', type: '填空', score: '5', kp: '级数判敛',
+          stem: '级数 \\(\\sum_{n=1}^{\\infty}\\frac{(-1)^{n}}{\\sqrt{n}}\\) 的敛散性为 ______',
+          full: '级数 \\(\\displaystyle\\sum_{n=1}^{\\infty}\\frac{(-1)^{n}}{\\sqrt{n}}\\) 的敛散性为 ______。',
+          answer: '条件收敛', version: 1, state: ['ticket'], batch: '#B-20261218-01',
+          note: '工单：解析漏写「先判绝对值级数」这一步', correctedAt: '—', steps: '—',
+        },
+        {
+          code: '2024-num1-Q1', exam: 'NUM1', year: '2024', type: '选择', score: '5', kp: '等价无穷小',
+          stem: '当 \\(x\\to 0\\) 时，\\(\\alpha(x)=x-\\sin x\\) 与 \\(\\beta(x)=x^{3}\\) 的关系是（　　）',
+          full: '当 \\(x\\to 0\\) 时，\\(\\alpha(x)=x-\\sin x\\) 与 \\(\\beta(x)=x^{3}\\) 是（　　）', answer: '同阶但不等价无穷小',
+          version: 1, state: [], batch: '#B-20261222-02', note: '—', correctedAt: '—', steps: '—',
+        },
+        {
+          code: '2023-num1-Q3', exam: 'NUM1', year: '2023', type: '选择', score: '5', kp: '变上限积分的极限',
+          stem: '\\(\\lim_{x\\to 0}\\frac{\\int_0^x f(t)dt}{x^{2}}\\)，其中 \\(f(0)=0, f\'(0)=1\\)',
+          full: '设 \\(f(x)\\) 连续，且 \\(f(0)=0,\\ f\'(0)=1\\)，则 \\(\\lim_{x\\to 0}\\frac{\\int_0^x f(t)\\mathrm{d}t}{x^{2}}=\\)（　　）',
+          answer: '\\(\\dfrac12\\)', version: 1, state: [], batch: '#B-20261222-01', note: '—', correctedAt: '—', steps: '—',
+        },
+        {
+          code: '2023-num1-Q20', exam: 'NUM1', year: '2023', type: '解答', score: '12', kp: '曲面积分 · 高斯公式',
+          stem: '补坐标面后用高斯公式计算第二类曲面积分',
+          full: '计算曲面积分 \\(\\oiint_{\\Sigma} x\\,\\mathrm{d}y\\mathrm{d}z+y\\,\\mathrm{d}z\\mathrm{d}x+z\\,\\mathrm{d}x\\mathrm{d}y\\)，其中 \\(\\Sigma\\) 为球面 \\(x^{2}+y^{2}+z^{2}=1\\) 的外侧。',
+          answer: '\\(4\\pi\\)', version: 1, state: [], batch: '#B-20261222-01', note: '—', correctedAt: '—', steps: '3 步，key_expression 已预标',
+        },
+        {
+          code: '2022-num1-Q22', exam: 'NUM1', year: '2022', type: '解答', score: '12', kp: '参数估计与假设检验',
+          stem: '求参数的矩估计量与最大似然估计量，并判断无偏性',
+          full: '设总体 \\(X\\) 的概率密度为 \\(f(x;\\theta)=\\frac{1}{\\theta}x^{\\frac{1}{\\theta}-1}\\,(0<x<1)\\)，求 \\(\\theta\\) 的矩估计量与最大似然估计量。',
+          answer: '\\(\\hat\\theta_{\\text{矩}}=\\dfrac{\\bar X}{1-\\bar X}\\)', version: 1, state: ['est'], batch: '#B-20261215-01', note: 'score 为空，热力图 / 模考按题型估算为 12 分', correctedAt: '—', steps: '2 步，key_expression 已预标',
+        },
+        {
+          code: '2018-num3-Q9', exam: 'NUM3', year: '2018', type: '填空', score: null, kp: '曲线积分 · 格林公式',
+          stem: '曲线积分 \\(\\int_L (x^{2}-2xy)dx+(y^{2}-2xy)dy\\) 沿指定曲线的值',
+          full: '计算 \\(\\int_L (x^{2}-2xy)\\,\\mathrm{d}x+(y^{2}-2xy)\\,\\mathrm{d}y\\)，其中 \\(L\\) 为 \\(x^{2}+y^{2}=1\\) 的正向圆周。',
+          answer: '0', version: 1, state: ['est'], batch: '#B-20261210-02', note: 'score 为空，按题型估算为 5 分（scoreEstimated=true）', correctedAt: '—', steps: '—',
+        },
+      ];
+
+      const state = { kw: '', exam: '', year: '', type: '', qstate: '', selected: new Set(), open: null };
+      const body = document.getElementById('q-body');
+
+      function filtered() {
+        return QUESTIONS.filter((q) => {
+          if (state.exam && q.exam !== state.exam) return false;
+          if (state.year && q.year !== state.year) return false;
+          if (state.type && q.type !== state.type) return false;
+          if (state.qstate && !q.state.includes(state.qstate)) return false;
+          if (state.kw && !(q.code + q.stem + q.kp).toLowerCase().includes(state.kw.toLowerCase())) return false;
+          return true;
+        });
+      }
+
+      function render() {
+        const rows = filtered();
+        document.getElementById('q-count').textContent = `共 1,180 题 · 筛选命中 ${rows.length} 条示例`;
+        document.getElementById('sel-info').textContent = `已选 ${state.selected.size} 项`;
+        if (!rows.length) {
+          body.innerHTML = '<tr><td colspan="8" class="py-12 text-center text-[13px] text-muted">没有符合条件的题目，调整筛选或重置条件。</td></tr>';
+          return;
+        }
+        body.innerHTML = rows
+          .map((q) => {
+            const est = q.score === null;
+            const chips = [];
+            if (q.version >= 2) chips.push('<span class="chip bg-[#eef2f8] text-sky">v' + q.version + ' 已更正</span>');
+            if (q.state.includes('ticket')) chips.push('<span class="chip bg-accent/10 text-accent-ink">纠错工单</span>');
+            if (est) chips.push('<span class="chip bg-[#fdf3e1] text-[#7a5010]">估算</span>');
+            const open = state.open === q.code;
+            const detail = open
+              ? `<tr class="bg-[#fbfaf6]"><td></td><td colspan="7" style="padding-top:16px;padding-bottom:16px">
+                  <div class="grid gap-4 lg:grid-cols-2">
+                    <div>
+                      <p class="text-[12px] font-medium text-ink-soft">完整题干（LaTeX）</p>
+                      <div class="math-block mt-1.5 rounded-xl bg-white px-4 py-3 text-[14px] leading-8">${q.full}</div>
+                      <p class="mt-3 text-[12px] font-medium text-ink-soft">答案（判分唯一真源，LLM 不得改写）</p>
+                      <div class="math-block mt-1.5 rounded-xl bg-white px-4 py-3 text-[14px] leading-8">${q.answer}</div>
+                    </div>
+                    <div>
+                      <p class="text-[12px] font-medium text-ink-soft">分步解析</p>
+                      <p class="mt-1.5 text-[12.5px] text-ink-soft">${q.steps}</p>
+                      <dl class="mt-3 grid grid-cols-[92px_minmax(0,1fr)] gap-y-1.5 text-[12.5px]">
+                        <dt class="text-muted">导入批次</dt><dd class="tabular">${q.batch}</dd>
+                        <dt class="text-muted">answer_version</dt><dd class="tabular">v${q.version}</dd>
+                        <dt class="text-muted">最近更正</dt><dd class="tabular">${q.correctedAt}</dd>
+                        <dt class="text-muted">更正说明</dt><dd>${q.note}</dd>
+                      </dl>
+                      <div class="mt-3 flex flex-wrap gap-2">
+                        <a href="admin-corrections.html" class="btn btn-ghost h-8 px-3 text-[12.5px]">去更正</a>
+                        <a href="question.html?id=q1" class="btn btn-ghost h-8 px-3 text-[12.5px]">前台看这道题</a>
+                        <button type="button" class="btn btn-quiet h-8 px-2.5 text-[12.5px] row-offline">下线该题</button>
+                      </div>
+                    </div>
+                  </div>
+                </td></tr>`
+              : '';
+            return `<tr data-code="${q.code}">
+              <td><input type="checkbox" class="row-check size-4 accent-[#c2402a]" aria-label="选择 ${q.code}" ${state.selected.has(q.code) ? 'checked' : ''}></td>
+              <td class="tabular whitespace-nowrap font-medium"><button type="button" class="row-toggle hover:text-sky" aria-expanded="${open}">${q.code}</button></td>
+              <td class="min-w-[260px] max-w-[360px]"><div class="truncate">${q.stem}</div></td>
+              <td class="whitespace-nowrap">${q.type} · ${est ? '<span class="text-[#7a5010]">—</span>' : q.score + ' 分'}</td>
+              <td class="whitespace-nowrap text-ink-soft">${q.kp}</td>
+              <td class="tabular">v${q.version}</td>
+              <td class="whitespace-nowrap">${chips.join(' ') || '<span class="text-muted">正常</span>'}</td>
+              <td class="whitespace-nowrap text-right"><button type="button" class="row-toggle text-[12.5px] text-sky hover:underline" aria-expanded="${open}">${open ? '收起' : '展开'}</button></td>
+            </tr>${detail}`;
+          })
+          .join('');
+        MathPrep.renderMath(body);
+      }
+
+      body.addEventListener('click', (event) => {
+        const toggle = event.target.closest('.row-toggle');
+        if (toggle) {
+          const code = toggle.closest('tr').dataset.code;
+          state.open = state.open === code ? null : code;
+          render();
+          return;
+        }
+        if (event.target.closest('.row-offline')) {
+          MathPrep.toast('已下线：前台题号墙不再出现该题（需二次确认，已记审计）');
+        }
+      });
+
+      body.addEventListener('change', (event) => {
+        const box = event.target.closest('.row-check');
+        if (!box) return;
+        const code = box.closest('tr').dataset.code;
+        if (box.checked) state.selected.add(code);
+        else state.selected.delete(code);
+        document.getElementById('sel-info').textContent = `已选 ${state.selected.size} 项`;
+      });
+
+      document.getElementById('check-all').addEventListener('change', (event) => {
+        filtered().forEach((q) => {
+          if (event.target.checked) state.selected.add(q.code);
+          else state.selected.delete(q.code);
+        });
+        render();
+      });
+
+      document.querySelectorAll('.bulk').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          if (!state.selected.size) {
+            MathPrep.toast('请先勾选题目');
+            return;
+          }
+          const map = { kp: '批量挂考点：将打开考点选择器（已选 ' + state.selected.size + ' 题）', offline: '已下线选中题目，记审计', export: '已导出选中题目为 JSONL' };
+          MathPrep.toast(map[btn.dataset.bulk]);
+        })
+      );
+
+      const bind = (id, key) =>
+        document.getElementById(id).addEventListener('input', (event) => {
+          state[key] = event.target.value.trim();
+          render();
+        });
+      bind('q-kw', 'kw');
+      ['q-exam', 'q-year', 'q-type', 'q-state'].forEach((id) =>
+        document.getElementById(id).addEventListener('change', (event) => {
+          state[id.slice(2) === 'exam' ? 'exam' : id.slice(2) === 'year' ? 'year' : id.slice(2) === 'type' ? 'type' : 'qstate'] = event.target.value;
+          render();
+        })
+      );
+      document.getElementById('q-reset').addEventListener('click', () => {
+        Object.assign(state, { kw: '', exam: '', year: '', type: '', qstate: '' });
+        ['q-kw', 'q-exam', 'q-year', 'q-type', 'q-state'].forEach((id) => (document.getElementById(id).value = ''));
+        render();
+      });
+
+      document.getElementById('btn-new-q').addEventListener('click', () => MathPrep.toast('新建题目：题干 LaTeX + 唯一答案 + 分步解析（key_expression 预标）'));
+      document.querySelectorAll('.pager:not([disabled])').forEach((b) => b.addEventListener('click', () => MathPrep.toast('原型演示：只展示本页 8 条示例数据')));
+
+      document.getElementById('import-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const file = document.getElementById('imp-file').files[0];
+        const out = document.getElementById('imp-result');
+        out.classList.remove('hidden');
+        out.innerHTML = file
+          ? `已提交 <b class="font-medium">${file.name}</b>：校验通过 0 行，已创建批次 <code class="rounded bg-white px-1 py-0.5">#B-20261223-03</code>（原型演示不真正解析文件）。`
+          : '请先选择 CSV / JSONL 文件；未选文件时不会创建批次。';
+      });
+      document.getElementById('btn-rerun').addEventListener('click', () => MathPrep.toast('已重跑批次 #B-20261223-02：仅处理差量行，并刷新增量索引标记'));
+
+      if (location.hash === '#import') {
+        setTimeout(() => document.getElementById('import').scrollIntoView({ block: 'start' }), 80);
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
