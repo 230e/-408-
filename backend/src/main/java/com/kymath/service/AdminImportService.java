@@ -2,6 +2,8 @@ package com.kymath.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.kymath.common.BizException;
 import com.kymath.common.ErrorCode;
 import com.kymath.common.JsonUtils;
@@ -41,10 +43,38 @@ public class AdminImportService {
 
     private static final Map<String, String> PAPER_TO_EXAM = Map.of(
             "数学一", "NUM1", "数学二", "NUM2", "数学三", "NUM3");
-    private static final Map<String, Integer> TYPE_TO_QTYPE = Map.of(
-            "选择", 1, "填空", 2, "解答", 3, "证明", 3);
+    private static final Map<String, Integer> TYPE_TO_QTYPE = Map.ofEntries(
+            Map.entry("选择", 1), Map.entry("选择题", 1),
+            Map.entry("填空", 2), Map.entry("填空题", 2),
+            Map.entry("解答", 3), Map.entry("解答题", 3),
+            Map.entry("计算", 3), Map.entry("计算题", 3),
+            Map.entry("证明", 3), Map.entry("证明题", 3));
     private static final List<String> UNSUPPORTED_LATEX = List.of(
             "\\includegraphics", "\\documentclass", "\\usepackage", "\\begin{document}");
+    /** 题源未提供 kpPaths 时，按题干/解析关键词自动挂载三级考点（从具体到宽泛匹配）。 */
+    private static final String[][] KP_RULES = {
+            {"math/linear_algebra/determinant", "行列式"},
+            {"math/linear_algebra/eigen", "特征值|特征向量|相似对角化|相似矩阵|可对角化"},
+            {"math/linear_algebra/quadratic_form", "二次型|正定"},
+            {"math/linear_algebra/linear_system", "线性方程组|基础解系|通解|非齐次线性方程"},
+            {"math/linear_algebra/vector_group", "向量组|线性相关|线性无关|极大无关组|秩"},
+            {"math/linear_algebra/matrix", "矩阵|逆矩阵|伴随矩阵|初等变换"},
+            {"math/probability/multi_random_variable", "二维随机变量|联合分布|边缘分布"},
+            {"math/probability/numeric_characteristic", "期望|方差|协方差|相关系数"},
+            {"math/probability/random_variable", "随机变量|分布函数|概率密度|分布律"},
+            {"math/probability/statistics", "样本|统计量|矩估计|最大似然|置信区间|假设检验"},
+            {"math/probability/lln_clt", "大数定律|中心极限定理"},
+            {"math/probability/event", "概率|条件概率|相互独立|贝叶斯|全概率"},
+            {"math/calculus/ode", "微分方程|通解|特解|特征方程"},
+            {"math/calculus/series", "级数|收敛半径|收敛域|幂级数|傅里叶"},
+            {"math/calculus/line_surface_integral", "曲线积分|曲面积分|格林公式|高斯公式|斯托克斯"},
+            {"math/calculus/vector_geometry", "空间解析几何|向量代数|平面方程|直线方程|曲面"},
+            {"math/calculus/multivariable", "偏导|全微分|二重积分|三重积分|重积分|多元函数|偏导数"},
+            {"math/calculus/limit", "极限|无穷小|连续|间断|\\lim|等价无穷"},
+            {"math/calculus/integral", "积分|原函数|不定积分|定积分|\\int"},
+            {"math/calculus/differential", "导数|微分|极值|拐点|中值定理|洛必达|切线|单调|渐近线"}
+    };
+    private static final String DEFAULT_ANALYSIS_SOURCE = "题源文件导入";
 
     private final QuestionMapper questionMapper;
     private final QuestionKpMapper questionKpMapper;
@@ -99,6 +129,9 @@ public class AdminImportService {
             int index = node.path("index").asInt();
             String type = text(node, "type");
             Integer qType = TYPE_TO_QTYPE.get(type);
+            if (qType == null && type.endsWith("题")) {
+                qType = TYPE_TO_QTYPE.get(type.substring(0, type.length() - 1));
+            }
             List<String> missing = new ArrayList<>();
 
             if (index <= 0 || !indexes.add(index)) {
@@ -115,16 +148,18 @@ public class AdminImportService {
                 missing.add("analysis");
             }
             if (text(node, "analysisSource").isBlank()) {
-                missing.add("analysis.source（版权确认）");
+                addSoft(softGlobal, "analysisSource（未提供，已记为「" + DEFAULT_ANALYSIS_SOURCE + "」）");
             }
             List<String> kpPaths = stringList(node.get("kpPaths"));
             if (kpPaths.isEmpty()) {
-                missing.add("kpPaths");
+                kpPaths = inferKpPaths(node, examType);
+                addSoft(softGlobal, "kpPaths（未提供，已按题干关键词自动匹配考点）");
             }
             JsonNode steps = node.get("analysisSteps");
             if (qType != null && qType == 3) {
                 if (steps == null || !steps.isArray() || steps.isEmpty()) {
-                    missing.add("analysis.steps[]");
+                    steps = buildFallbackSteps(node);
+                    addSoft(softGlobal, "analysisSteps（未提供，已自动折叠为 1 步完整解答）");
                 } else {
                     for (JsonNode step : steps) {
                         if (text(step, "keyExpression").isBlank()) {
@@ -134,13 +169,11 @@ public class AdminImportService {
                     }
                 }
             }
-            if (node.hasNonNull("score")) {
-                // 软阻塞：允许缺省
-            } else {
-                softGlobal.add("score");
+            if (!node.hasNonNull("score")) {
+                addSoft(softGlobal, "score（未提供，已置空）");
             }
             if (node.hasNonNull("difficulty") && node.get("difficulty").asDouble() == 0) {
-                softGlobal.add("difficulty（源值 0 已置空）");
+                addSoft(softGlobal, "difficulty（源值 0 已置空）");
             }
 
             String code = sourceCode(examType, year, index);
@@ -299,14 +332,86 @@ public class AdminImportService {
 
     private String buildAnalysis(JsonNode node, int qType, JsonNode steps) {
         Map<String, Object> analysis = new LinkedHashMap<>();
-        analysis.put("source", text(node, "analysisSource"));
+        String source = text(node, "analysisSource");
+        analysis.put("source", source.isBlank() ? DEFAULT_ANALYSIS_SOURCE : source);
         analysis.put("rawLatex", normalizeNewline(text(node, "analysis")));
         analysis.put("steps", parseSteps(steps));
-        analysis.put("pitfalls", splitLines(text(node, "pitfalls")));
-        analysis.put("keyExpressionCandidates", splitLines(text(node, "key_point")));
-        analysis.put("wrongOptions", splitLines(text(node, "wrong_options")));
+        analysis.put("pitfalls", stringLines(node.get("pitfalls")));
+        analysis.put("keyExpressionCandidates", stringLines(node.get("key_point")));
+        analysis.put("wrongOptions", stringLines(node.get("wrong_options")));
         analysis.put("template", null);
         return JsonUtils.toJson(analysis);
+    }
+
+    /**
+     * 题源未提供 kpPaths 时按关键词推断考点；推断结果不适用于当前科类则回退到根节点 math。
+     */
+    private List<String> inferKpPaths(JsonNode node, String examType) {
+        String haystack = text(node, "stem") + "\n" + text(node, "analysis") + "\n" + text(node, "key_point");
+        int mask = PlanService.examMask(examType);
+        for (String[] rule : KP_RULES) {
+            boolean hit = false;
+            for (String keyword : rule[1].split("\\|")) {
+                if (!keyword.isBlank() && haystack.contains(keyword)) {
+                    hit = true;
+                    break;
+                }
+            }
+            if (!hit) {
+                continue;
+            }
+            KnowledgePoint kp = kpMapper.selectOne(Wrappers.<KnowledgePoint>lambdaQuery()
+                    .eq(KnowledgePoint::getPath, rule[0]));
+            if (kp != null && (kp.getApplicableExams() & mask) != 0) {
+                return List.of(rule[0]);
+            }
+        }
+        return List.of("math");
+    }
+
+    /**
+     * 解答题未提供 analysisSteps 时折叠为 1 步完整解答，关键结论取标准答案（去 $），保证可在线提交。
+     */
+    private JsonNode buildFallbackSteps(JsonNode node) {
+        ObjectNode step = JsonNodeFactory.instance.objectNode();
+        step.put("seq", 1);
+        step.put("action", "完整解答");
+        step.put("rationale", "");
+        step.put("latex", normalizeNewline(text(node, "analysis")));
+        step.put("keyExpression", stripDollar(text(node, "answer")));
+        return JsonNodeFactory.instance.arrayNode().add(step);
+    }
+
+    private List<String> stringLines(JsonNode value) {
+        List<String> list = new ArrayList<>();
+        if (value == null || value.isNull()) {
+            return list;
+        }
+        if (value.isArray()) {
+            value.forEach(item -> {
+                String line = item.asText("").trim();
+                if (!line.isBlank()) {
+                    list.add(line);
+                }
+            });
+            return list;
+        }
+        if (value.isObject()) {
+            value.fields().forEachRemaining(entry -> {
+                String line = entry.getValue().asText("").trim();
+                if (!line.isBlank()) {
+                    list.add(entry.getKey() + ". " + line);
+                }
+            });
+            return list;
+        }
+        return splitLines(value.asText(""));
+    }
+
+    private void addSoft(List<String> softGlobal, String warning) {
+        if (!softGlobal.contains(warning)) {
+            softGlobal.add(warning);
+        }
     }
 
     private List<Map<String, Object>> parseSteps(JsonNode steps) {

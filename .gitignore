@@ -11,3 +11,7 @@ node_modules/
 dist/
 .vite/
 *.pid
+# 用户上传的题源数据，不纳入代码仓库
+fish.888.moe-main/
+fish.888.moe-main.zip
+.uploads/
