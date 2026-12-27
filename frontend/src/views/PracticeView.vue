@@ -11,11 +11,12 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const EXAM_LABEL: Record<string, string> = { NUM1: '数学一', NUM2: '数学二', NUM3: '数学三' }
-const SECTION_META: Record<number, { name: string; type: string }> = {
-  1: { name: '一、选择题', type: '选择' },
-  2: { name: '二、填空题', type: '填空' },
-  3: { name: '三、解答题', type: '解答' }
-}
+const SECTION_TYPE: Record<number, string> = { 1: '选择', 2: '填空', 3: '解答' }
+const SECTION_NAME: Record<number, string> = { 1: '选择题', 2: '填空题', 3: '解答题' }
+const SECTION_CN = ['一', '二', '三']
+// 2007 年（含）起卷面顺序为 选择题 → 填空题 → 解答题；2007 年之前为 填空题 → 选择题 → 解答题
+const SECTION_ORDER_DEFAULT = [1, 2, 3]
+const SECTION_ORDER_BEFORE_2007 = [2, 1, 3]
 const WRONG_LABEL: Record<string, string> = {
   CONCEPT: 'CONCEPT 概念没懂',
   COMPUTE: 'COMPUTE 计算失误',
@@ -44,15 +45,17 @@ const sections = computed(() => {
     }
     buckets.get(key)!.push(cell)
   }
-  return [...buckets.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([qType, list]) => {
-      const meta = SECTION_META[qType] || { name: '题目', type: '题目' }
+  const year = Number(grid.value?.year ?? 0)
+  const order = year > 0 && year < 2007 ? SECTION_ORDER_BEFORE_2007 : SECTION_ORDER_DEFAULT
+  return order
+    .filter((qType) => buckets.has(qType))
+    .map((qType, idx) => {
+      const list = buckets.get(qType)!
       const qNos = list.map((cell) => Number(cell.qNo))
       return {
         qType,
-        name: meta.name,
-        type: meta.type,
+        name: `${SECTION_CN[idx] || ''}、${SECTION_NAME[qType] || '题目'}`,
+        type: SECTION_TYPE[qType] || '题目',
         cells: list,
         from: Math.min(...qNos),
         to: Math.max(...qNos)
