@@ -235,6 +235,7 @@ onMounted(load)
           <div v-else class="px-5 py-4">
             <div class="rounded-2xl border border-dashed border-[#d6cfbf] bg-white/60 px-4 py-3 text-[12.5px] leading-relaxed text-muted">
               本周暂无计划任务：完成新手诊断后系统会按考纲生成 7 天计划（每天 2 个考点任务，逐条附推荐理由）。
+              <router-link to="/diagnostic" class="text-sky hover:underline">去完成新手诊断</router-link>
             </div>
           </div>
         </section>

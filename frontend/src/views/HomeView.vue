@@ -195,14 +195,11 @@ function goContinue() {
   router.push(`/question/${nextCell.value.questionId}`)
 }
 
-function countLeaves(tree: any[]) {
+function countLeaves(tree: any[]): number {
   let count = 0
-  for (const root of tree || []) {
-    for (const module of root.children || []) {
-      for (const chapter of module.children || []) {
-        count += chapter.children && chapter.children.length ? chapter.children.length : 1
-      }
-    }
+  for (const node of tree || []) {
+    if (Number(node.level) === 3) count += 1
+    if (node.children?.length) count += countLeaves(node.children)
   }
   return count
 }
@@ -343,6 +340,7 @@ onMounted(load)
 
         <div v-else class="mt-3 rounded-2xl border border-dashed border-[#d6cfbf] bg-white/60 px-4 py-4 text-[12.5px] leading-relaxed text-muted">
           今日暂无计划任务：完成新手诊断或到管理后台导入题源后，系统会按考纲生成 7 天计划。
+          <router-link to="/diagnostic" class="text-sky hover:underline">去完成新手诊断</router-link>
         </div>
 
         <div class="mt-3 rounded-2xl border border-dashed border-[#d6cfbf] bg-white/60 px-4 py-3 text-[12.5px] leading-relaxed text-muted">

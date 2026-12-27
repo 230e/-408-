@@ -54,6 +54,12 @@ const router = createRouter({
       meta: { title: '学习计划', crumb: '数研 / 规划 / 学习计划' }
     },
     {
+      path: '/diagnostic',
+      name: 'diagnostic',
+      component: () => import('../views/DiagnosticView.vue'),
+      meta: { title: '新手诊断', crumb: '数研 / 新手诊断', shell: 'bare' }
+    },
+    {
       path: '/admin',
       name: 'admin',
       component: () => import('../views/AdminOverviewView.vue'),
