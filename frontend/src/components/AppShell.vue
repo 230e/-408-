@@ -42,7 +42,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   },
   {
     label: '工具',
-    items: [{ name: '题单与收藏', icon: 'bookmark' }]
+    items: [{ name: '题单与收藏', icon: 'bookmark', to: '/collections' }]
   },
   {
     label: '管理',

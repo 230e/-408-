@@ -103,6 +103,27 @@ export const masteryApi = {
   weekly: () => request<any>('/api/report/weekly')
 }
 
+export const listApi = {
+  lists: () => request<any[]>('/api/lists'),
+  create: (body: { name: string; description?: string }) => request<any>('/api/lists', { method: 'POST', body }),
+  update: (id: number, body: { name: string; description?: string }) =>
+    request<any>(`/api/lists/${id}`, { method: 'PUT', body }),
+  remove: (id: number) => request<void>(`/api/lists/${id}`, { method: 'DELETE' }),
+  items: (id: number, page = 1, size = 50) => request<any>(`/api/lists/${id}/items?page=${page}&size=${size}`),
+  addItems: (id: number, questionIds: number[]) =>
+    request<any>(`/api/lists/${id}/items`, { method: 'POST', body: { questionIds } }),
+  removeItem: (id: number, questionId: number) =>
+    request<void>(`/api/lists/${id}/items/${questionId}`, { method: 'DELETE' })
+}
+
+export const flagApi = {
+  list: (flagType: string) => request<any[]>(`/api/flags?flagType=${flagType}`),
+  set: (questionId: number, body: { flagType: string; note?: string }) =>
+    request<any>(`/api/flags/${questionId}`, { method: 'PUT', body }),
+  remove: (questionId: number, flagType: string) =>
+    request<void>(`/api/flags/${questionId}?flagType=${flagType}`, { method: 'DELETE' })
+}
+
 export const mockApi = {
   start: (paperId: number) => request<any>('/api/mock/exams', { method: 'POST', body: { paperId } }),
   history: (page = 1, size = 20) => request<any>(`/api/mock/exams?page=${page}&size=${size}`),

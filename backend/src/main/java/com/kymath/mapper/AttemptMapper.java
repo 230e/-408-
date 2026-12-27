@@ -45,6 +45,18 @@ public interface AttemptMapper extends BaseMapper<Attempt> {
             """)
     List<LocalDate> selectActiveDates(@Param("userId") Long userId);
 
+    @Select("SELECT DISTINCT question_id FROM attempt WHERE user_id = #{userId}")
+    List<Long> selectAttemptedQuestionIds(@Param("userId") Long userId);
+
+    @Select("""
+            SELECT id, user_id, question_id, correct, cost_ms, wrong_type, self_rating, answer_snapshot,
+                   step_results, step_pass_rate, stuck_step_no, next_action, created_at
+            FROM attempt WHERE user_id = #{userId} AND question_id = #{questionId}
+            ORDER BY created_at DESC, id DESC LIMIT 1
+            """)
+    com.kymath.domain.entity.Attempt selectLastAttempt(@Param("userId") Long userId,
+                                                       @Param("questionId") Long questionId);
+
     @Select("""
             SELECT COUNT(*) FROM attempt WHERE user_id = #{userId} AND question_id = #{questionId}
             """)

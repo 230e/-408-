@@ -169,7 +169,7 @@ function resetState() {
   submittedAnswer.value = ''
   picked.value = ''
   fillAnswer.value = ''
-  hideSteps.value = false
+  hideSteps.value = route.query.hide === '1'
   bookmarked.value = false
   Object.keys(rates).forEach((key) => delete rates[Number(key)])
   Object.keys(keyExprs).forEach((key) => delete keyExprs[Number(key)])
