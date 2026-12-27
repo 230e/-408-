@@ -426,12 +426,12 @@ onMounted(load)
         <section class="rounded-2xl border border-line bg-white p-5">
           <div class="flex items-center justify-between">
             <h3 class="text-[14px] font-semibold">公式速查 · 今日卡片</h3>
-            <button type="button" class="text-[12.5px] text-sky hover:underline" @click="wip('公式速查')">全部 86 张</button>
+            <router-link to="/formulas" class="text-[12.5px] text-sky hover:underline">全部公式卡</router-link>
           </div>
           <p class="mt-3 text-[13px] font-medium">带佩亚诺余项的泰勒展开</p>
           <div class="math-block mt-2 rounded-xl bg-[#faf8f2] px-4 py-3 text-[14px] leading-8" v-html="formulaHtml"></div>
           <p class="mt-2 text-[12px] leading-relaxed text-ink-soft" v-html="formulaNote"></p>
-          <button type="button" class="btn btn-ghost mt-3 h-8 w-full text-[12.5px]" @click="wip('公式速查')">查看卡片的 5 道关联真题</button>
+          <router-link to="/formulas" class="btn btn-ghost mt-3 h-8 w-full text-[12.5px]">查看卡片的关联真题</router-link>
         </section>
       </aside>
     </div>

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { attemptApi, kpApi, masteryApi, questionApi } from '../api'
 import { renderLatex } from '../utils/latex'
+import { FORMULA_CARDS } from '../data/formulaCards'
 import { toast, wip } from '../utils/toast'
 
 const route = useRoute()
@@ -54,6 +55,12 @@ let timerId: number | undefined
 let loadSeq = 0
 
 const qType = computed(() => Number(q.value?.qType || 3))
+const matchedFormulas = computed(() => {
+  const text = `${q.value?.stem || ''} ${typeof q.value?.analysis === 'string' ? q.value.analysis : JSON.stringify(q.value?.analysis || {})}`
+  return FORMULA_CARDS.filter((card) =>
+    card.keywords.split(' ').some((kw) => kw.length > 1 && text.includes(kw))
+  ).slice(0, 3)
+})
 const entryPoint = computed(() => (route.query.entry === 'PLAN' ? 'PLAN' : 'PRACTICE'))
 const isSubjective = computed(() => qType.value === 3)
 const steps = computed<any[]>(() => q.value?.steps || [])
@@ -708,9 +715,16 @@ onBeforeUnmount(() => {
         <section class="rounded-2xl border border-line bg-white p-5">
           <div class="flex items-center justify-between">
             <h3 class="text-[14px] font-semibold">公式速查（做题侧栏）</h3>
-            <button type="button" class="text-[12px] text-sky hover:underline" @click="wip('公式速查')">全部</button>
+            <router-link to="/formulas" class="text-[12px] text-sky hover:underline">全部</router-link>
           </div>
-          <p class="mt-3 text-[12.5px] leading-relaxed text-muted">公式速查模块建设中，将按当前考点推荐公式卡。</p>
+          <ul v-if="matchedFormulas.length" class="mt-3 space-y-2">
+            <li v-for="card in matchedFormulas" :key="card.id">
+              <router-link :to="`/formulas#${card.id}`" class="block rounded-lg border border-line-2 px-3 py-2 text-[12.5px] text-ink hover:border-[#c9c2b3]">
+                <span class="font-medium" v-html="renderLatex(card.title)"></span>
+              </router-link>
+            </li>
+          </ul>
+          <p v-else class="mt-3 text-[12.5px] leading-relaxed text-muted">本题未匹配到公式卡：到公式速查查看 12 张原创卡片。</p>
         </section>
 
         <section class="rounded-2xl border border-line bg-white p-5">

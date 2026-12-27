@@ -20,7 +20,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
       { name: '工作台', icon: 'layout-dashboard', to: '/home' },
       { name: '真题题号墙', icon: 'layout-grid', to: '/practice' },
       { name: '考点图谱', icon: 'layers', to: '/kp' },
-      { name: '公式速查', icon: 'sigma' },
+      { name: '公式速查', icon: 'sigma', to: '/formulas' },
       { name: 'AI 专属解答', icon: 'sparkles', tag: 'AI' }
     ]
   },
