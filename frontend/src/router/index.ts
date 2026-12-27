@@ -54,6 +54,12 @@ const router = createRouter({
       meta: { title: '学习计划', crumb: '数研 / 规划 / 学习计划' }
     },
     {
+      path: '/mock',
+      name: 'mock',
+      component: () => import('../views/MockView.vue'),
+      meta: { title: '整卷模考', crumb: '数研 / 规划 / 整卷模考' }
+    },
+    {
       path: '/diagnostic',
       name: 'diagnostic',
       component: () => import('../views/DiagnosticView.vue'),

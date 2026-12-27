@@ -103,6 +103,15 @@ export const masteryApi = {
   weekly: () => request<any>('/api/report/weekly')
 }
 
+export const mockApi = {
+  start: (paperId: number) => request<any>('/api/mock/exams', { method: 'POST', body: { paperId } }),
+  history: (page = 1, size = 20) => request<any>(`/api/mock/exams?page=${page}&size=${size}`),
+  resume: (mockId: number) => request<any>(`/api/mock/exams/${mockId}`),
+  saveAnswer: (mockId: number, body: any) =>
+    request<any>(`/api/mock/exams/${mockId}/answers`, { method: 'PUT', body }),
+  submit: (mockId: number) => request<any>(`/api/mock/exams/${mockId}/submit`, { method: 'POST' })
+}
+
 export const planApi = {
   today: () => request<any>('/api/plan/today'),
   week: () => request<any>('/api/plan/week'),

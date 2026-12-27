@@ -15,10 +15,12 @@ import com.kymath.domain.entity.Question;
 import com.kymath.domain.entity.QuestionMedia;
 import com.kymath.domain.entity.WrongBook;
 import com.kymath.mapper.AttemptMapper;
+import com.kymath.mapper.MockExamItemMapper;
 import com.kymath.mapper.PaperMapper;
 import com.kymath.mapper.QuestionMapper;
 import com.kymath.mapper.QuestionMediaMapper;
 import com.kymath.mapper.WrongBookMapper;
+import com.kymath.security.SecurityUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -41,15 +43,17 @@ public class QuestionService {
     private final QuestionMediaMapper mediaMapper;
     private final AttemptMapper attemptMapper;
     private final WrongBookMapper wrongBookMapper;
+    private final MockExamItemMapper mockItemMapper;
 
     public QuestionService(QuestionMapper questionMapper, PaperMapper paperMapper,
                            QuestionMediaMapper mediaMapper, AttemptMapper attemptMapper,
-                           WrongBookMapper wrongBookMapper) {
+                           WrongBookMapper wrongBookMapper, MockExamItemMapper mockItemMapper) {
         this.questionMapper = questionMapper;
         this.paperMapper = paperMapper;
         this.mediaMapper = mediaMapper;
         this.attemptMapper = attemptMapper;
         this.wrongBookMapper = wrongBookMapper;
+        this.mockItemMapper = mockItemMapper;
     }
 
     public PageResult<Map<String, Object>> list(int page, int size, Long kpId, String examType, Integer year,
@@ -81,6 +85,17 @@ public class QuestionService {
         Question question = questionMapper.selectById(id);
         if (question == null) {
             throw new BizException(ErrorCode.QUESTION_NOT_FOUND);
+        }
+        // 模考进行中（RUNNING）该题属于当前用户的模考场次：强制屏蔽答案与解析
+        if (!hideAnswer) {
+            try {
+                Long userId = SecurityUtils.currentUserId();
+                if (userId != null && mockItemMapper.countRunningByQuestion(userId, id) > 0) {
+                    hideAnswer = true;
+                }
+            } catch (Exception ignored) {
+                // 未认证场景不做模考屏蔽
+            }
         }
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", question.getId());
