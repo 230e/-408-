@@ -4,12 +4,18 @@ import { getToken } from '../api/http'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/kp' },
+    { path: '/', redirect: '/home' },
     {
       path: '/login',
       name: 'login',
       component: () => import('../views/LoginView.vue'),
       meta: { public: true, title: '登录', crumb: '数研 / 登录' }
+    },
+    {
+      path: '/home',
+      name: 'home',
+      component: () => import('../views/HomeView.vue'),
+      meta: { title: '工作台', crumb: '数研 / 学习 / 工作台' }
     },
     {
       path: '/kp',
@@ -62,7 +68,7 @@ router.beforeEach((to) => {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
   if (to.path === '/login' && token) {
-    return { path: '/kp' }
+    return { path: '/home' }
   }
   document.title = to.meta.title ? `${to.meta.title} · 数研 考研数学` : '数研 · 考研数学'
   return true

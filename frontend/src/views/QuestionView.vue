@@ -54,6 +54,7 @@ let timerId: number | undefined
 let loadSeq = 0
 
 const qType = computed(() => Number(q.value?.qType || 3))
+const entryPoint = computed(() => (route.query.entry === 'PLAN' ? 'PLAN' : 'PRACTICE'))
 const isSubjective = computed(() => qType.value === 3)
 const steps = computed<any[]>(() => q.value?.steps || [])
 const examLabel = computed(() => EXAM_LABEL[q.value?.examType] || '数学一')
@@ -258,7 +259,7 @@ async function submitObjective() {
       questionId: Number(q.value.id),
       answer,
       costMs: elapsedMs(),
-      entryPoint: 'PRACTICE'
+      entryPoint: entryPoint.value
     })
     submittedAnswer.value = answer
     objectiveResult.value = data
@@ -305,7 +306,7 @@ async function submitSubjective() {
       selfRating,
       stepResults,
       stuckStepNo,
-      entryPoint: 'PRACTICE'
+      entryPoint: entryPoint.value
     })
     subjectiveResult.value = data
     submitted.value = true

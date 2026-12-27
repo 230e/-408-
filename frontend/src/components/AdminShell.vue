@@ -152,7 +152,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
             <span class="block truncate text-[13px] font-medium text-white">内容管理员</span>
             <span class="block truncate text-[11px] text-white/50">ADMIN · 题库与内容</span>
           </span>
-          <router-link to="/kp" class="grid size-7 place-items-center rounded-md text-white/45 hover:bg-white/10 hover:text-white" aria-label="返回前台" title="返回前台">
+          <router-link to="/home" class="grid size-7 place-items-center rounded-md text-white/45 hover:bg-white/10 hover:text-white" aria-label="返回前台" title="返回前台">
             <Icon icon="lucide:house" class="text-[15px]" aria-hidden="true" />
           </router-link>
           <button type="button" class="grid size-7 place-items-center rounded-md text-white/45 hover:bg-white/10 hover:text-white" aria-label="退出登录" title="退出登录" @click="logout">

@@ -17,7 +17,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: '学习',
     items: [
-      { name: '工作台', icon: 'layout-dashboard' },
+      { name: '工作台', icon: 'layout-dashboard', to: '/home' },
       { name: '真题题号墙', icon: 'layout-grid', to: '/practice' },
       { name: '考点图谱', icon: 'layers', to: '/kp' },
       { name: '公式速查', icon: 'sigma' },
@@ -145,7 +145,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
 <template>
   <div class="flex h-full min-h-0">
     <aside class="app-sidebar">
-      <router-link class="app-brand" to="/kp" aria-label="数研 · 返回考点图谱">
+      <router-link class="app-brand" to="/home" aria-label="数研 · 返回工作台">
         <span class="app-brand-mark" aria-hidden="true">数</span>
         <span class="leading-tight">
           <span class="block text-[15px] font-semibold tracking-wide">数研 · 考研数学</span>

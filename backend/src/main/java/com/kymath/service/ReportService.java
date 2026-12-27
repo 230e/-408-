@@ -44,6 +44,7 @@ public class ReportService {
                 .divide(BigDecimal.valueOf(total), 3, java.math.RoundingMode.HALF_UP));
         result.put("questionCount", toLong(summary.get("questionCount")));
         result.put("activeDays", toLong(summary.get("activeDays")));
+        result.put("streakDays", calcStreak(attemptMapper.selectActiveDates(userId)));
         result.put("wrongTypeDist", attemptMapper.selectWeekWrongTypeDist(userId, from, to));
         result.put("weakTop5", masteryMapper.selectWeakTop(userId, mask, 5));
         result.put("masteryAvg", masteryMapper.selectAvgP(userId, mask));
@@ -54,5 +55,29 @@ public class ReportService {
 
     private long toLong(Object value) {
         return value instanceof Number number ? number.longValue() : 0L;
+    }
+
+    /**
+     * 连续打卡：从最近活跃日（今天或昨天）往前逐日连续计数。
+     */
+    private int calcStreak(List<java.time.LocalDate> dates) {
+        if (dates == null || dates.isEmpty()) {
+            return 0;
+        }
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.time.LocalDate latest = dates.get(0);
+        if (!latest.equals(today) && !latest.equals(today.minusDays(1))) {
+            return 0;
+        }
+        int streak = 0;
+        java.time.LocalDate expect = latest;
+        for (java.time.LocalDate date : dates) {
+            if (!date.equals(expect)) {
+                break;
+            }
+            streak++;
+            expect = expect.minusDays(1);
+        }
+        return streak;
     }
 }

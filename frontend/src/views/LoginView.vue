@@ -20,7 +20,7 @@ const errorText = ref('')
 const errorTone = ref<'error' | 'info'>('error')
 const loading = ref(false)
 
-const redirect = computed(() => String(route.query.redirect || '/kp'))
+const redirect = computed(() => String(route.query.redirect || '/home'))
 const formulaHtml = computed(() =>
   renderLatex('$$\\lim_{x\\to 0}\\frac{\\tan x - \\sin x}{x^3} = \\frac{1}{2}$$')
 )

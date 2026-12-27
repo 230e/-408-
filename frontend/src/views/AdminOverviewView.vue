@@ -68,7 +68,7 @@ onMounted(load)
       <p class="min-w-0 flex-1 text-[12.5px] leading-relaxed text-ink-soft">
         后台只做三件事：<b class="font-medium text-ink">题库与内容纠错</b>、<b class="font-medium text-ink">考点与考频口径</b>、<b class="font-medium text-ink">运营与审计</b>。所有写操作记审计日志；/api/internal/** 仅容器网络可达。
       </p>
-      <router-link to="/kp" class="btn btn-ghost h-8 px-3 text-[12.5px]">返回前台</router-link>
+      <router-link to="/home" class="btn btn-ghost h-8 px-3 text-[12.5px]">返回前台</router-link>
     </section>
 
     <!-- KPI -->

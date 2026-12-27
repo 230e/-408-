@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,13 @@ public interface AttemptMapper extends BaseMapper<Attempt> {
     List<Map<String, Object>> selectWeekWrongTypeDist(@Param("userId") Long userId,
                                                       @Param("from") LocalDateTime from,
                                                       @Param("to") LocalDateTime to);
+
+    @Select("""
+            SELECT DISTINCT DATE(created_at) FROM attempt
+            WHERE user_id = #{userId}
+            ORDER BY DATE(created_at) DESC
+            """)
+    List<LocalDate> selectActiveDates(@Param("userId") Long userId);
 
     @Select("""
             SELECT COUNT(*) FROM attempt WHERE user_id = #{userId} AND question_id = #{questionId}
