@@ -124,6 +124,15 @@ export const flagApi = {
     request<void>(`/api/flags/${questionId}?flagType=${flagType}`, { method: 'DELETE' })
 }
 
+export const noteApi = {
+  list: (source?: string) => request<any[]>(`/api/notes${source ? `?source=${source}` : ''}`),
+  exports: () => request<any[]>('/api/notes/exports'),
+  create: (body: { title: string; kpId?: number | null; personal?: string }) =>
+    request<any>('/api/notes', { method: 'POST', body }),
+  update: (id: number, body: { title?: string; kpId?: number | null; personal?: string }) =>
+    request<any>(`/api/notes/${id}`, { method: 'PUT', body })
+}
+
 export const statsApi = {
   heatmap: (params: { examType?: ExamType; yearFrom?: number; yearTo?: number; kpLevel?: number }) => {
     const search = new URLSearchParams()

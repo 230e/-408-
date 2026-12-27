@@ -54,6 +54,12 @@ const router = createRouter({
       meta: { title: '学习计划', crumb: '数研 / 规划 / 学习计划' }
     },
     {
+      path: '/notes',
+      name: 'notes',
+      component: () => import('../views/NotesView.vue'),
+      meta: { title: '我的笔记', crumb: '数研 / 复盘 / 我的笔记' }
+    },
+    {
       path: '/heatmap',
       name: 'heatmap',
       component: () => import('../views/HeatmapView.vue'),

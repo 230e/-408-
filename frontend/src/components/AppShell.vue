@@ -29,7 +29,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { name: '错题本', icon: 'notebook-pen', to: '/wrong' },
       { name: '学情报告', icon: 'chart-line', to: '/report' },
-      { name: '我的笔记', icon: 'file-text' }
+      { name: '我的笔记', icon: 'file-text', to: '/notes' }
     ]
   },
   {
