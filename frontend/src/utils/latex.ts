@@ -19,7 +19,8 @@ export function renderLatex(input?: string | null): string {
   const source = String(input)
   let html = ''
   let index = 0
-  const pattern = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g
+  // 单行与跨行 $...$ 都要匹配：题源里矩阵、多行推导的公式经常带换行
+  const pattern = /\$\$([\s\S]+?)\$\$|\$([^$]+?)\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g
   let match: RegExpExecArray | null
 
   while ((match = pattern.exec(source)) !== null) {
