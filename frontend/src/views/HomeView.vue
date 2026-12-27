@@ -252,7 +252,7 @@ onMounted(load)
           <p class="mt-2 max-w-[560px] text-[13.5px] leading-relaxed text-white/65">{{ heroSub }}</p>
           <div class="mt-5 flex flex-wrap gap-3">
             <router-link :to="continueTarget.to" class="btn btn-primary h-10 px-5">{{ continueTarget.label }}</router-link>
-            <button type="button" class="btn h-10 border-white/20 bg-white/10 px-5 text-white hover:bg-white/15" @click="wip('学习计划')">查看今日计划</button>
+            <router-link to="/plan" class="btn h-10 border-white/20 bg-white/10 px-5 text-white hover:bg-white/15">查看今日计划</router-link>
           </div>
         </div>
         <div class="w-full max-w-[300px] rounded-xl border border-white/12 bg-white/[0.06] p-4">
@@ -347,7 +347,7 @@ onMounted(load)
 
         <div class="mt-3 rounded-2xl border border-dashed border-[#d6cfbf] bg-white/60 px-4 py-3 text-[12.5px] leading-relaxed text-muted">
           近 3 日完成率偏低时，智能体会给出<b class="font-medium text-ink-soft">重排草案</b>（不自动改计划）：
-          <button type="button" class="text-sky hover:underline" @click="wip('学习计划')">查看草案并确认</button>。
+          <router-link to="/plan#adjust" class="text-sky hover:underline">查看草案并确认</router-link>。
         </div>
       </section>
 

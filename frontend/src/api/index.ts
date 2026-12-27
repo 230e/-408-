@@ -105,6 +105,7 @@ export const masteryApi = {
 
 export const planApi = {
   today: () => request<any>('/api/plan/today'),
+  week: () => request<any>('/api/plan/week'),
   updateToday: (updates: { taskId: number; status: 'DONE' | 'PENDING' }[]) =>
     request<any>('/api/plan/today', { method: 'PUT', body: updates })
 }

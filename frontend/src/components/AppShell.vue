@@ -35,7 +35,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: '规划',
     items: [
-      { name: '学习计划', icon: 'calendar-days', tag: 'AI' },
+      { name: '学习计划', icon: 'calendar-days', tag: 'AI', to: '/plan' },
       { name: '整卷模考', icon: 'timer' },
       { name: '年份考点热力图', icon: 'grid-3x3' }
     ]

@@ -6,10 +6,12 @@ import com.kymath.domain.entity.KnowledgePoint;
 import com.kymath.domain.entity.PlanTask;
 import com.kymath.domain.entity.Question;
 import com.kymath.domain.entity.StudyPlan;
+import com.kymath.domain.entity.UserProfile;
 import com.kymath.mapper.KnowledgePointMapper;
 import com.kymath.mapper.PlanTaskMapper;
 import com.kymath.mapper.QuestionMapper;
 import com.kymath.mapper.StudyPlanMapper;
+import com.kymath.mapper.UserProfileMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,13 +35,16 @@ public class PlanService {
     private final PlanTaskMapper taskMapper;
     private final KnowledgePointMapper kpMapper;
     private final QuestionMapper questionMapper;
+    private final UserProfileMapper profileMapper;
 
     public PlanService(StudyPlanMapper planMapper, PlanTaskMapper taskMapper,
-                       KnowledgePointMapper kpMapper, QuestionMapper questionMapper) {
+                       KnowledgePointMapper kpMapper, QuestionMapper questionMapper,
+                       UserProfileMapper profileMapper) {
         this.planMapper = planMapper;
         this.taskMapper = taskMapper;
         this.kpMapper = kpMapper;
         this.questionMapper = questionMapper;
+        this.profileMapper = profileMapper;
     }
 
     public static int examMask(String examType) {
@@ -120,6 +125,80 @@ public class PlanService {
         result.put("total", tasks.size());
         result.put("done", done);
         result.put("tasks", list);
+        return result;
+    }
+
+    /**
+     * 学习计划页：当前最新计划版本 + 本周（周一至周日）任务看板 + 档案摘要。
+     */
+    public Map<String, Object> week(Long userId) {
+        LocalDate today = LocalDate.now();
+        LocalDate monday = today.with(java.time.DayOfWeek.MONDAY);
+        LocalDate sunday = monday.plusDays(6);
+
+        UserProfile profile = profileMapper.selectById(userId);
+        StudyPlan plan = planMapper.selectOne(Wrappers.<StudyPlan>lambdaQuery()
+                .eq(StudyPlan::getUserId, userId)
+                .orderByDesc(StudyPlan::getVersion)
+                .last("LIMIT 1"));
+        List<PlanTask> tasks = taskMapper.selectList(Wrappers.<PlanTask>lambdaQuery()
+                .eq(PlanTask::getUserId, userId)
+                .between(PlanTask::getTaskDate, monday, sunday)
+                .orderByAsc(PlanTask::getTaskDate)
+                .orderByAsc(PlanTask::getId));
+
+        Map<Long, String> kpNames = new LinkedHashMap<>();
+        for (PlanTask task : tasks) {
+            if (task.getKpId() != null && !kpNames.containsKey(task.getKpId())) {
+                KnowledgePoint kp = kpMapper.selectById(task.getKpId());
+                kpNames.put(task.getKpId(), kp == null ? null : kp.getName());
+            }
+        }
+        Map<LocalDate, List<Map<String, Object>>> byDate = new LinkedHashMap<>();
+        for (PlanTask task : tasks) {
+            byDate.computeIfAbsent(task.getTaskDate(), key -> new ArrayList<>())
+                    .add(taskMap(task, kpNames.get(task.getKpId())));
+        }
+
+        String[] weekNames = {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
+        List<Map<String, Object>> days = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            LocalDate date = monday.plusDays(i);
+            Map<String, Object> day = new LinkedHashMap<>();
+            day.put("date", date);
+            day.put("weekday", weekNames[i]);
+            day.put("isToday", date.equals(today));
+            day.put("tasks", byDate.getOrDefault(date, List.of()));
+            days.add(day);
+        }
+        long done = tasks.stream().filter(t -> "DONE".equals(t.getStatus())).count();
+
+        Map<String, Object> week = new LinkedHashMap<>();
+        week.put("from", monday);
+        week.put("to", sunday);
+        week.put("done", done);
+        week.put("total", tasks.size());
+        week.put("days", days);
+
+        Map<String, Object> planMap = null;
+        if (plan != null) {
+            planMap = new LinkedHashMap<>();
+            planMap.put("planId", plan.getId());
+            planMap.put("version", plan.getVersion());
+            planMap.put("startDate", plan.getStartDate());
+            planMap.put("endDate", plan.getEndDate());
+            planMap.put("createdAt", plan.getCreatedAt());
+        }
+        Map<String, Object> profileMap = new LinkedHashMap<>();
+        profileMap.put("examType", profile == null ? "NUM1" : profile.getExamType());
+        profileMap.put("targetScore", profile == null ? null : profile.getTargetScore());
+        profileMap.put("dailyMinutes", profile == null ? null : profile.getDailyMinutes());
+        profileMap.put("currentStage", profile == null || profile.getCurrentStage() == null ? "BASE" : profile.getCurrentStage());
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("plan", planMap);
+        result.put("week", week);
+        result.put("profile", profileMap);
         return result;
     }
 

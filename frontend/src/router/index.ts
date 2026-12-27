@@ -48,6 +48,12 @@ const router = createRouter({
       meta: { title: '学情报告', crumb: '数研 / 复盘 / 学情报告' }
     },
     {
+      path: '/plan',
+      name: 'plan',
+      component: () => import('../views/PlanView.vue'),
+      meta: { title: '学习计划', crumb: '数研 / 规划 / 学习计划' }
+    },
+    {
       path: '/admin',
       name: 'admin',
       component: () => import('../views/AdminOverviewView.vue'),

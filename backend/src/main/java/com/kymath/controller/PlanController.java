@@ -31,4 +31,9 @@ public class PlanController {
     public Result<Map<String, Object>> updateToday(@RequestBody List<Map<String, Object>> updates) {
         return Result.ok(planService.updateToday(SecurityUtils.currentUserId(), updates));
     }
+
+    @GetMapping("/week")
+    public Result<Map<String, Object>> week() {
+        return Result.ok(planService.week(SecurityUtils.currentUserId()));
+    }
 }
