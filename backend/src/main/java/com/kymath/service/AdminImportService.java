@@ -16,6 +16,7 @@ import com.kymath.mapper.KnowledgePointMapper;
 import com.kymath.mapper.PaperMapper;
 import com.kymath.mapper.QuestionKpMapper;
 import com.kymath.mapper.QuestionMapper;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -82,16 +83,19 @@ public class AdminImportService {
     private final PaperMapper paperMapper;
     private final ImportBatchMapper batchMapper;
     private final TransactionTemplate transactionTemplate;
+    private final StringRedisTemplate redis;
 
     public AdminImportService(QuestionMapper questionMapper, QuestionKpMapper questionKpMapper,
                               KnowledgePointMapper kpMapper, PaperMapper paperMapper,
-                              ImportBatchMapper batchMapper, TransactionTemplate transactionTemplate) {
+                              ImportBatchMapper batchMapper, TransactionTemplate transactionTemplate,
+                              StringRedisTemplate redis) {
         this.questionMapper = questionMapper;
         this.questionKpMapper = questionKpMapper;
         this.kpMapper = kpMapper;
         this.paperMapper = paperMapper;
         this.batchMapper = batchMapper;
         this.transactionTemplate = transactionTemplate;
+        this.redis = redis;
     }
 
     /**
@@ -260,6 +264,11 @@ public class AdminImportService {
         batch.setErrorLog(softGlobal.isEmpty() ? null
                 : JsonUtils.toJson(Map.of("soft", softGlobal, "eraWarning", eraWarning(year))));
         batchMapper.updateById(batch);
+        // 导入新题后热力图缓存失效，避免 24h 内仍展示旧聚合
+        Set<String> heatmapKeys = redis.keys("cache:heatmap:*");
+        if (heatmapKeys != null && !heatmapKeys.isEmpty()) {
+            redis.delete(heatmapKeys);
+        }
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("batchId", batch.getId());

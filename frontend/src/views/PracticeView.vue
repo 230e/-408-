@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { questionApi, wrongBookApi } from '../api'
 import { useAuthStore } from '../stores/auth'
 import { renderLatex } from '../utils/latex'
 import { toast, wip } from '../utils/toast'
 
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
@@ -113,14 +114,15 @@ async function switchExam(type: 'NUM1' | 'NUM2' | 'NUM3') {
   await loadPapers()
 }
 
-async function loadPapers() {
+async function loadPapers(preferYear?: number) {
   loading.value = true
   errorMsg.value = ''
   grid.value = null
   try {
     papers.value = (await questionApi.papers(exam.value)) || []
     if (papers.value.length) {
-      await loadGrid(papers.value[0].id)
+      const picked = preferYear ? papers.value.find((item) => Number(item.year) === preferYear) : null
+      await loadGrid((picked || papers.value[0]).id)
     }
   } catch (error: any) {
     papers.value = []
@@ -164,7 +166,15 @@ function openQuestion(cell?: any) {
   router.push(`/question/${next.questionId}`)
 }
 
-onMounted(loadPapers)
+onMounted(() => {
+  // 热力图「去做这一年这套卷」跳转：?examType=NUM2&year=2000
+  const qExam = String(route.query.examType || '')
+  if (qExam && qExam !== exam.value && ['NUM1', 'NUM2', 'NUM3'].includes(qExam)) {
+    auth.setExamType(qExam as 'NUM1' | 'NUM2' | 'NUM3')
+  }
+  const qYear = Number(route.query.year)
+  loadPapers(Number.isFinite(qYear) && qYear > 0 ? qYear : undefined)
+})
 </script>
 
 <template>

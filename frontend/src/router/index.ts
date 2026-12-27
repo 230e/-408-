@@ -54,6 +54,12 @@ const router = createRouter({
       meta: { title: '学习计划', crumb: '数研 / 规划 / 学习计划' }
     },
     {
+      path: '/heatmap',
+      name: 'heatmap',
+      component: () => import('../views/HeatmapView.vue'),
+      meta: { title: '年份考点热力图', crumb: '数研 / 规划 / 年份考点热力图' }
+    },
+    {
       path: '/collections',
       name: 'collections',
       component: () => import('../views/CollectionsView.vue'),

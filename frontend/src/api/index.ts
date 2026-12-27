@@ -124,6 +124,18 @@ export const flagApi = {
     request<void>(`/api/flags/${questionId}?flagType=${flagType}`, { method: 'DELETE' })
 }
 
+export const statsApi = {
+  heatmap: (params: { examType?: ExamType; yearFrom?: number; yearTo?: number; kpLevel?: number }) => {
+    const search = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        search.append(key, String(value))
+      }
+    })
+    return request<any>(`/api/stats/heatmap?${search.toString()}`)
+  }
+}
+
 export const mockApi = {
   start: (paperId: number) => request<any>('/api/mock/exams', { method: 'POST', body: { paperId } }),
   history: (page = 1, size = 20) => request<any>(`/api/mock/exams?page=${page}&size=${size}`),
