@@ -48,7 +48,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     label: '管理',
     items: [
       { name: '管理后台', icon: 'settings', tag: 'ADMIN', to: '/admin' },
-      { name: '评估仪表盘', icon: 'chart-column' }
+      { name: '评估仪表盘', icon: 'chart-column', to: '/admin/eval' }
     ]
   }
 ]

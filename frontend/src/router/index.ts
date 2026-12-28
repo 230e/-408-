@@ -106,6 +106,18 @@ const router = createRouter({
       name: 'admin-questions',
       component: () => import('../views/AdminQuestionsView.vue'),
       meta: { title: '题库管理', crumb: '后台 / 内容 / 题库管理', shell: 'admin' }
+    },
+    {
+      path: '/admin/kp',
+      name: 'admin-kp',
+      component: () => import('../views/AdminKpView.vue'),
+      meta: { title: '考点与考频', crumb: '后台 / 内容 / 考点与考频', shell: 'admin' }
+    },
+    {
+      path: '/admin/eval',
+      name: 'admin-eval',
+      component: () => import('../views/AdminEvalView.vue'),
+      meta: { title: '评估仪表盘', crumb: '后台 / 运营 / 评估仪表盘 · ADMIN', shell: 'admin' }
     }
   ]
 })
