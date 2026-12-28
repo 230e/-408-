@@ -78,6 +78,12 @@ const router = createRouter({
       meta: { title: '公式定理速查', crumb: '数研 / 学习 / 公式定理速查' }
     },
     {
+      path: '/tutor',
+      name: 'tutor',
+      component: () => import('../views/TutorView.vue'),
+      meta: { title: 'AI 专属解答', crumb: '数研 / 学习 / AI 专属解答' }
+    },
+    {
       path: '/mock',
       name: 'mock',
       component: () => import('../views/MockView.vue'),
