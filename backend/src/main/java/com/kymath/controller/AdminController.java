@@ -5,6 +5,7 @@ import com.kymath.common.Result;
 import com.kymath.domain.entity.SysUser;
 import com.kymath.mapper.SysUserMapper;
 import com.kymath.security.SecurityUtils;
+import com.kymath.service.AdminConsoleService;
 import com.kymath.service.AdminImportService;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,13 +29,31 @@ import java.util.Map;
 public class AdminController {
 
     private final AdminImportService importService;
+    private final AdminConsoleService consoleService;
     private final SysUserMapper userMapper;
     private final StringRedisTemplate redis;
 
-    public AdminController(AdminImportService importService, SysUserMapper userMapper, StringRedisTemplate redis) {
+    public AdminController(AdminImportService importService, AdminConsoleService consoleService,
+                           SysUserMapper userMapper, StringRedisTemplate redis) {
         this.importService = importService;
+        this.consoleService = consoleService;
         this.userMapper = userMapper;
         this.redis = redis;
+    }
+
+    @GetMapping("/users")
+    public Result<Map<String, Object>> users(@RequestParam(required = false) String kw,
+                                             @RequestParam(required = false) String role,
+                                             @RequestParam(required = false) Integer status,
+                                             @RequestParam(required = false) String examType,
+                                             @RequestParam(defaultValue = "1") int page,
+                                             @RequestParam(defaultValue = "20") int size) {
+        return Result.ok(consoleService.users(kw, role, status, examType, page, size));
+    }
+
+    @GetMapping("/exports")
+    public Result<Map<String, Object>> exports() {
+        return Result.ok(consoleService.exports());
     }
 
     @PostMapping("/questions/import")

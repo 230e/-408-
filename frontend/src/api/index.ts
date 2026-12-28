@@ -170,6 +170,17 @@ export const adminApi = {
     }),
   batches: (page = 1, size = 20) => request<any>(`/api/admin/import/batches?page=${page}&size=${size}`),
   health: () => request<any>('/api/admin/health'),
+  users: (params: { kw?: string; role?: string; status?: string; examType?: string; page?: number; size?: number }) => {
+    const search = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        search.set(key, String(value))
+      }
+    })
+    const qs = search.toString()
+    return request<any>(`/api/admin/users${qs ? `?${qs}` : ''}`)
+  },
+  exports: () => request<any>('/api/admin/exports'),
   updateSteps: (id: number, body: any) =>
     request<any>(`/api/admin/questions/${id}/steps`, { method: 'PUT', body })
 }

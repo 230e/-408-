@@ -20,16 +20,16 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     label: '内容',
     items: [
       { name: '题库管理', icon: 'square-pen', to: '/admin/questions' },
-      { name: '内容纠错闭环', icon: 'circle-check' },
+      { name: '内容纠错闭环', icon: 'circle-check', to: '/admin/corrections' },
       { name: '考点与考频', icon: 'layers', to: '/admin/kp' }
     ]
   },
   {
     label: '运营',
     items: [
-      { name: '用户管理', icon: 'users' },
+      { name: '用户管理', icon: 'users', to: '/admin/users' },
       { name: '评估仪表盘', icon: 'chart-column', to: '/admin/eval' },
-      { name: '系统运营与审计', icon: 'file-text' }
+      { name: '系统运营与审计', icon: 'file-text', to: '/admin/ops' }
     ]
   }
 ]

@@ -108,6 +108,24 @@ const router = createRouter({
       meta: { title: '题库管理', crumb: '后台 / 内容 / 题库管理', shell: 'admin' }
     },
     {
+      path: '/admin/corrections',
+      name: 'admin-corrections',
+      component: () => import('../views/AdminCorrectionsView.vue'),
+      meta: { title: '内容纠错闭环', crumb: '后台 / 内容 / 内容纠错闭环', shell: 'admin' }
+    },
+    {
+      path: '/admin/users',
+      name: 'admin-users',
+      component: () => import('../views/AdminUsersView.vue'),
+      meta: { title: '用户管理', crumb: '后台 / 运营 / 用户管理', shell: 'admin' }
+    },
+    {
+      path: '/admin/ops',
+      name: 'admin-ops',
+      component: () => import('../views/AdminOpsView.vue'),
+      meta: { title: '系统运营与审计', crumb: '后台 / 运营 / 系统运营与审计', shell: 'admin' }
+    },
+    {
       path: '/admin/kp',
       name: 'admin-kp',
       component: () => import('../views/AdminKpView.vue'),
