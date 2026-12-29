@@ -208,7 +208,9 @@ export const planApi = {
   today: () => request<any>('/api/plan/today'),
   week: () => request<any>('/api/plan/week'),
   updateToday: (updates: { taskId: number; status: 'DONE' | 'PENDING' }[]) =>
-    request<any>('/api/plan/today', { method: 'PUT', body: updates })
+    request<any>('/api/plan/today', { method: 'PUT', body: updates }),
+  rebalance: () => request<any>('/api/plan/rebalance', { method: 'POST' }),
+  history: () => request<any[]>('/api/plan/history')
 }
 
 export const adminApi = {

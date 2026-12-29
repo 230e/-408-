@@ -4,6 +4,7 @@ import com.kymath.common.Result;
 import com.kymath.security.SecurityUtils;
 import com.kymath.service.PlanService;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,5 +36,15 @@ public class PlanController {
     @GetMapping("/week")
     public Result<Map<String, Object>> week() {
         return Result.ok(planService.week(SecurityUtils.currentUserId()));
+    }
+
+    @PostMapping("/rebalance")
+    public Result<Map<String, Object>> rebalance() {
+        return Result.ok(planService.rebalance(SecurityUtils.currentUserId()));
+    }
+
+    @GetMapping("/history")
+    public Result<List<Map<String, Object>>> history() {
+        return Result.ok(planService.history(SecurityUtils.currentUserId()));
     }
 }

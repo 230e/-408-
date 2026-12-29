@@ -1,25 +1,41 @@
 package com.kymath.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.kymath.common.BizException;
+import com.kymath.common.ErrorCode;
 import com.kymath.common.JsonUtils;
 import com.kymath.domain.entity.KnowledgePoint;
 import com.kymath.domain.entity.PlanTask;
 import com.kymath.domain.entity.Question;
+import com.kymath.domain.entity.ReviewSchedule;
 import com.kymath.domain.entity.StudyPlan;
 import com.kymath.domain.entity.UserProfile;
 import com.kymath.mapper.KnowledgePointMapper;
+import com.kymath.mapper.MasteryMapper;
 import com.kymath.mapper.PlanTaskMapper;
 import com.kymath.mapper.QuestionMapper;
+import com.kymath.mapper.ReviewScheduleMapper;
 import com.kymath.mapper.StudyPlanMapper;
 import com.kymath.mapper.UserProfileMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 学习计划：确定性落库与今日任务读取。
@@ -28,23 +44,32 @@ import java.util.Map;
 @Service
 public class PlanService {
 
+    private static final Logger log = LoggerFactory.getLogger(PlanService.class);
     private static final int PLAN_DAYS = 7;
     private static final int TASKS_PER_DAY = 2;
+    private static final BigDecimal OVERLOAD_THRESHOLD = new BigDecimal("0.60");
 
     private final StudyPlanMapper planMapper;
     private final PlanTaskMapper taskMapper;
     private final KnowledgePointMapper kpMapper;
     private final QuestionMapper questionMapper;
     private final UserProfileMapper profileMapper;
+    private final MasteryMapper masteryMapper;
+    private final ReviewScheduleMapper reviewScheduleMapper;
+    private final StringRedisTemplate redis;
 
     public PlanService(StudyPlanMapper planMapper, PlanTaskMapper taskMapper,
                        KnowledgePointMapper kpMapper, QuestionMapper questionMapper,
-                       UserProfileMapper profileMapper) {
+                       UserProfileMapper profileMapper, MasteryMapper masteryMapper,
+                       ReviewScheduleMapper reviewScheduleMapper, StringRedisTemplate redis) {
         this.planMapper = planMapper;
         this.taskMapper = taskMapper;
         this.kpMapper = kpMapper;
         this.questionMapper = questionMapper;
         this.profileMapper = profileMapper;
+        this.masteryMapper = masteryMapper;
+        this.reviewScheduleMapper = reviewScheduleMapper;
+        this.redis = redis;
     }
 
     public static int examMask(String examType) {
@@ -227,6 +252,255 @@ public class PlanService {
         Map<String, Object> result = today(userId);
         result.put("updated", updated);
         return result;
+    }
+
+    /**
+     * 手动触发每日重排（API §3.8）：Redis 锁 lock:plan:rebalance:{uid} TTL 5min 拒绝并发。
+     * AI 草案服务未接入时按规则模板降级：读近 3 日完成率与掌握度，重排今日任务并 study_plan.version + 1。
+     */
+    @Transactional
+    public Map<String, Object> rebalance(Long userId) {
+        String lockKey = "lock:plan:rebalance:" + userId;
+        Boolean locked = redis.opsForValue().setIfAbsent(lockKey, "1", 5, TimeUnit.MINUTES);
+        if (!Boolean.TRUE.equals(locked)) {
+            throw new BizException(ErrorCode.STATE_CONFLICT, "计划重排进行中，请稍后再试");
+        }
+        try {
+            return doRebalance(userId);
+        } finally {
+            redis.delete(lockKey);
+        }
+    }
+
+    private Map<String, Object> doRebalance(Long userId) {
+        StudyPlan plan = planMapper.selectOne(Wrappers.<StudyPlan>lambdaQuery()
+                .eq(StudyPlan::getUserId, userId)
+                .orderByDesc(StudyPlan::getVersion)
+                .last("LIMIT 1"));
+        if (plan == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "还没有学习计划，请先完成新手诊断");
+        }
+        LocalDate today = LocalDate.now();
+        UserProfile profile = profileMapper.selectById(userId);
+        String examType = profile == null || profile.getExamType() == null ? "NUM1" : profile.getExamType();
+        int dailyMinutes = profile == null || profile.getDailyMinutes() == null ? 90 : profile.getDailyMinutes();
+
+        // 近 3 日完成率（不含今天）：低于 60% 视为过载，降载重排
+        List<PlanTask> recent = taskMapper.selectList(Wrappers.<PlanTask>lambdaQuery()
+                .eq(PlanTask::getUserId, userId)
+                .between(PlanTask::getTaskDate, today.minusDays(3), today.minusDays(1)));
+        long recentTotal = recent.size();
+        long recentDone = recent.stream().filter(t -> "DONE".equals(t.getStatus())).count();
+        BigDecimal completionRate = recentTotal == 0 ? BigDecimal.ONE
+                : BigDecimal.valueOf(recentDone).divide(BigDecimal.valueOf(recentTotal), 2, RoundingMode.HALF_UP);
+        boolean overloaded = recentTotal > 0 && completionRate.compareTo(OVERLOAD_THRESHOLD) < 0;
+
+        // 今日任务：保留已完成，移除未完成的旧任务后重建
+        List<PlanTask> todayTasks = taskMapper.selectList(Wrappers.<PlanTask>lambdaQuery()
+                .eq(PlanTask::getUserId, userId)
+                .eq(PlanTask::getTaskDate, today)
+                .orderByAsc(PlanTask::getId));
+        long keptDone = todayTasks.stream().filter(t -> "DONE".equals(t.getStatus())).count();
+        for (PlanTask task : todayTasks) {
+            if (!"DONE".equals(task.getStatus())) {
+                taskMapper.deleteById(task.getId());
+            }
+        }
+
+        // 每次重排生成新版本，保留历史便于对比
+        StudyPlan newPlan = new StudyPlan();
+        newPlan.setUserId(userId);
+        newPlan.setStartDate(plan.getStartDate());
+        newPlan.setEndDate(plan.getEndDate());
+        newPlan.setGoalJson(plan.getGoalJson());
+        newPlan.setVersion(plan.getVersion() + 1);
+        planMapper.insert(newPlan);
+
+        int maxNewTasks = overloaded ? TASKS_PER_DAY : TASKS_PER_DAY + 1;
+        int target = (int) Math.max(0, maxNewTasks - keptDone);
+        List<Map<String, Object>> added = new ArrayList<>();
+        int movedCount = 0;
+
+        // 1) 逾期未完成任务搬到今天（至少给新任务留 1 个名额）
+        int moveLimit = Math.max(0, target - 1);
+        if (moveLimit > 0) {
+            List<PlanTask> overdue = taskMapper.selectList(Wrappers.<PlanTask>lambdaQuery()
+                    .eq(PlanTask::getUserId, userId)
+                    .lt(PlanTask::getTaskDate, today)
+                    .eq(PlanTask::getStatus, "PENDING")
+                    .orderByDesc(PlanTask::getTaskDate)
+                    .orderByAsc(PlanTask::getId)
+                    .last("LIMIT " + moveLimit));
+            for (PlanTask task : overdue) {
+                task.setTaskDate(today);
+                task.setPlanId(newPlan.getId());
+                taskMapper.updateById(task);
+                movedCount++;
+                added.add(taskMap(task, kpName(task.getKpId())));
+            }
+        }
+
+        int created = 0;
+        // 2) 到期复习任务优先（REVIEW）
+        long dueCount = reviewScheduleMapper.selectCount(Wrappers.<ReviewSchedule>lambdaQuery()
+                .eq(ReviewSchedule::getUserId, userId)
+                .eq(ReviewSchedule::getStatus, "PENDING")
+                .le(ReviewSchedule::getDueAt, LocalDateTime.now()));
+        if (dueCount > 0 && movedCount + created < target) {
+            ReviewSchedule firstDue = reviewScheduleMapper.selectOne(Wrappers.<ReviewSchedule>lambdaQuery()
+                    .eq(ReviewSchedule::getUserId, userId)
+                    .eq(ReviewSchedule::getStatus, "PENDING")
+                    .le(ReviewSchedule::getDueAt, LocalDateTime.now())
+                    .orderByAsc(ReviewSchedule::getDueAt)
+                    .last("LIMIT 1"));
+            PlanTask task = new PlanTask();
+            task.setPlanId(newPlan.getId());
+            task.setUserId(userId);
+            task.setTaskDate(today);
+            task.setTaskType("REVIEW");
+            task.setKpId(firstDue == null ? null : firstDue.getKpId());
+            task.setEstMinutes(overloaded ? 15 : 20);
+            task.setStatus("PENDING");
+            taskMapper.insert(task);
+            created++;
+            added.add(taskMap(task, kpName(task.getKpId())));
+        }
+
+        // 3) 最薄弱考点补漏/变式任务（VARIANT_DRILL）
+        if (movedCount + created < target) {
+            List<Map<String, Object>> weak = masteryMapper.selectWeakTop(userId, examMask(examType), 1);
+            if (!weak.isEmpty()) {
+                Object kpValue = weak.get(0).get("kpId");
+                Long kpId = kpValue instanceof Number number ? number.longValue() : null;
+                if (kpId != null) {
+                    List<Question> questions = questionMapper.selectByKp(kpId, examType, null);
+                    List<Long> ids = questions.stream().limit(3).map(Question::getId).toList();
+                    PlanTask task = new PlanTask();
+                    task.setPlanId(newPlan.getId());
+                    task.setUserId(userId);
+                    task.setTaskDate(today);
+                    task.setTaskType("VARIANT_DRILL");
+                    task.setKpId(kpId);
+                    task.setQuestionIds(JsonUtils.toJson(ids));
+                    task.setEstMinutes(overloaded ? 20 : Math.max(20, dailyMinutes / 3));
+                    task.setStatus("PENDING");
+                    taskMapper.insert(task);
+                    created++;
+                    added.add(taskMap(task, kpName(kpId)));
+                }
+            }
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("planId", newPlan.getId());
+        result.put("version", newPlan.getVersion());
+        result.put("completionRate", completionRate);
+        result.put("overloaded", overloaded);
+        result.put("keptDone", keptDone);
+        result.put("movedCount", movedCount);
+        result.put("createdCount", created);
+        result.put("added", added);
+        result.put("message", overloaded
+                ? "近 3 日完成率低于 60%，已降载重排今日任务（规则模板降级）"
+                : "已按掌握度与到期复习重排今日任务（规则模板降级）");
+        result.put("today", today(userId));
+        return result;
+    }
+
+    /**
+     * 计划历史版本，用于版本对比（API §3.8）。
+     */
+    public List<Map<String, Object>> history(Long userId) {
+        List<StudyPlan> plans = planMapper.selectList(Wrappers.<StudyPlan>lambdaQuery()
+                .eq(StudyPlan::getUserId, userId)
+                .orderByDesc(StudyPlan::getVersion));
+        List<Map<String, Object>> list = new ArrayList<>();
+        int latestVersion = plans.isEmpty() ? -1 : plans.get(0).getVersion();
+        for (StudyPlan plan : plans) {
+            List<PlanTask> tasks = taskMapper.selectList(Wrappers.<PlanTask>lambdaQuery()
+                    .eq(PlanTask::getPlanId, plan.getId()));
+            long done = tasks.stream().filter(t -> "DONE".equals(t.getStatus())).count();
+            Set<String> types = new LinkedHashSet<>();
+            for (PlanTask task : tasks) {
+                if (task.getTaskType() != null) {
+                    types.add(task.getTaskType());
+                }
+            }
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("planId", plan.getId());
+            map.put("version", plan.getVersion());
+            map.put("startDate", plan.getStartDate());
+            map.put("endDate", plan.getEndDate());
+            map.put("goal", plan.getGoalJson() == null ? null
+                    : JsonUtils.parse(plan.getGoalJson(), new TypeReference<Map<String, Object>>() {
+            }));
+            map.put("createdAt", plan.getCreatedAt());
+            map.put("taskCount", tasks.size());
+            map.put("doneCount", done);
+            map.put("pendingCount", tasks.size() - done);
+            map.put("taskTypes", new ArrayList<>(types));
+            map.put("current", plan.getVersion() == latestVersion);
+            list.add(map);
+        }
+        return list;
+    }
+
+    /**
+     * 每日自动重排：04:00 触发，仅在今日无任务 / 有逾期未完成任务 / 近 3 日完成率低于 60% 时重排。
+     */
+    @Scheduled(cron = "${app.plan.rebalance-cron:0 0 4 * * *}")
+    public void scheduledRebalance() {
+        List<StudyPlan> all = planMapper.selectList(Wrappers.<StudyPlan>lambdaQuery()
+                .orderByAsc(StudyPlan::getUserId)
+                .orderByDesc(StudyPlan::getVersion));
+        Set<Long> userIds = new LinkedHashSet<>();
+        for (StudyPlan plan : all) {
+            userIds.add(plan.getUserId());
+        }
+        LocalDate today = LocalDate.now();
+        for (Long userId : userIds) {
+            try {
+                if (!needsRebalance(userId, today)) {
+                    continue;
+                }
+                rebalance(userId);
+            } catch (Exception e) {
+                log.warn("每日自动重排失败 userId={}：{}", userId, e.getMessage());
+            }
+        }
+    }
+
+    private boolean needsRebalance(Long userId, LocalDate today) {
+        long todayCount = taskMapper.selectCount(Wrappers.<PlanTask>lambdaQuery()
+                .eq(PlanTask::getUserId, userId)
+                .eq(PlanTask::getTaskDate, today));
+        if (todayCount == 0) {
+            return true;
+        }
+        long overdue = taskMapper.selectCount(Wrappers.<PlanTask>lambdaQuery()
+                .eq(PlanTask::getUserId, userId)
+                .lt(PlanTask::getTaskDate, today)
+                .eq(PlanTask::getStatus, "PENDING"));
+        if (overdue > 0) {
+            return true;
+        }
+        List<PlanTask> recent = taskMapper.selectList(Wrappers.<PlanTask>lambdaQuery()
+                .eq(PlanTask::getUserId, userId)
+                .between(PlanTask::getTaskDate, today.minusDays(3), today.minusDays(1)));
+        if (recent.isEmpty()) {
+            return false;
+        }
+        long done = recent.stream().filter(t -> "DONE".equals(t.getStatus())).count();
+        return BigDecimal.valueOf(done).divide(BigDecimal.valueOf(recent.size()), 2, RoundingMode.HALF_UP)
+                .compareTo(OVERLOAD_THRESHOLD) < 0;
+    }
+
+    private String kpName(Long kpId) {
+        if (kpId == null) {
+            return null;
+        }
+        KnowledgePoint kp = kpMapper.selectById(kpId);
+        return kp == null ? null : kp.getName();
     }
 
     private Map<String, Object> taskMap(PlanTask task, String kpName) {

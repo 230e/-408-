@@ -38,6 +38,10 @@ const freq = ref<any[]>([])
 const mastery = ref<any[]>([])
 const selectedStage = ref('BASE')
 const adjustText = ref('')
+const rebalancing = ref(false)
+const historyOpen = ref(false)
+const historyLoading = ref(false)
+const historyRows = ref<any[]>([])
 
 const plan = computed<any | null>(() => planData.value?.plan || null)
 const week = computed<any>(() => planData.value?.week || { from: '', to: '', done: 0, total: 0, days: [] })
@@ -130,6 +134,37 @@ function pickPrompt(text: string) {
   wip('AI 改计划')
 }
 
+async function rebalancePlan() {
+  if (rebalancing.value) return
+  rebalancing.value = true
+  try {
+    const res = await planApi.rebalance()
+    toast(`${res?.message || '已重排今日任务'} · 当前 v${res?.version ?? '—'}`)
+    await load()
+  } catch (error: any) {
+    toast(error?.message || '重排计划失败')
+  } finally {
+    rebalancing.value = false
+  }
+}
+
+async function openHistory() {
+  historyOpen.value = true
+  historyLoading.value = true
+  try {
+    historyRows.value = (await planApi.history()) || []
+  } catch (error: any) {
+    historyRows.value = []
+    toast(error?.message || '版本历史加载失败')
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+function historyTime(value: any) {
+  return String(value || '').replace('T', ' ').slice(0, 16)
+}
+
 async function load() {
   loading.value = true
   const [weekRes, freqRes, masteryRes] = await Promise.allSettled([
@@ -162,10 +197,10 @@ onMounted(load)
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn btn-ghost h-9" @click="wip('AI 重排计划')">
+          <button type="button" class="btn btn-ghost h-9" :disabled="rebalancing" @click="rebalancePlan">
             <Icon icon="lucide:refresh-cw" class="text-[14px]" aria-hidden="true" />重新生成计划草案
           </button>
-          <button type="button" class="btn btn-ghost h-9" @click="wip('版本历史')">
+          <button type="button" class="btn btn-ghost h-9" @click="openHistory">
             <Icon icon="lucide:clock" class="text-[14px]" aria-hidden="true" />版本历史
           </button>
         </div>
@@ -321,6 +356,41 @@ onMounted(load)
           </div>
         </section>
       </aside>
+    </div>
+
+    <!-- 版本历史 -->
+    <div v-if="historyOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" @click.self="historyOpen = false">
+      <div class="w-full max-w-[560px] rounded-2xl border border-line bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-label="计划版本历史">
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif text-[17px] font-semibold">计划版本历史</h3>
+          <button type="button" class="text-muted hover:text-ink" aria-label="关闭" @click="historyOpen = false">
+            <Icon icon="lucide:x" class="text-[16px]" aria-hidden="true" />
+          </button>
+        </div>
+        <p class="mt-1 text-[12px] text-muted">每次重排或确认草案后 study_plan.version + 1，保留历史版本便于对比。</p>
+        <div class="mt-3 max-h-[360px] overflow-y-auto">
+          <p v-if="historyLoading" class="py-8 text-center text-[12.5px] text-muted">加载中…</p>
+          <p v-else-if="!historyRows.length" class="py-8 text-center text-[12.5px] text-muted">暂无历史版本：完成新手诊断或重排计划后生成。</p>
+          <ul v-else class="space-y-2.5">
+            <li v-for="row in historyRows" :key="row.planId" class="rounded-xl border border-line-2 px-3.5 py-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <b class="text-[13px] font-medium">v{{ row.version }}</b>
+                <span v-if="row.current" class="chip bg-ink text-white">当前</span>
+                <span class="text-[11.5px] text-muted">{{ historyTime(row.createdAt) }}</span>
+                <span class="ml-auto text-[11.5px] text-muted">完成 {{ row.doneCount }} / {{ row.taskCount }} 个任务</span>
+              </div>
+              <p class="mt-1.5 text-[12px] text-ink-soft">
+                {{ String(row.startDate || '').slice(0, 10) }} → {{ String(row.endDate || '').slice(0, 10) }}
+                <template v-if="row.goal?.dailyMinutes"> · 每日 {{ row.goal.dailyMinutes }} 分钟</template>
+                <template v-if="row.goal?.examType"> · {{ EXAM_LABEL[row.goal.examType] || row.goal.examType }}</template>
+              </p>
+              <div v-if="row.taskTypes?.length" class="mt-1.5 flex flex-wrap gap-1.5">
+                <span v-for="type in row.taskTypes" :key="type" class="chip bg-[#f1eee6] text-ink-soft">{{ type }}</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
     </div>
   </div>
 </template>
