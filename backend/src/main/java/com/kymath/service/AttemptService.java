@@ -8,6 +8,7 @@ import com.kymath.common.JsonUtils;
 import com.kymath.common.LatexUtils;
 import com.kymath.config.AppProperties;
 import com.kymath.domain.entity.Attempt;
+import com.kymath.domain.entity.KnowledgePoint;
 import com.kymath.domain.entity.Mastery;
 import com.kymath.domain.entity.Question;
 import com.kymath.domain.entity.ReviewSchedule;
@@ -16,6 +17,7 @@ import com.kymath.dto.attempt.AttemptRequest;
 import com.kymath.dto.attempt.StepResult;
 import com.kymath.dto.attempt.StepResultRequest;
 import com.kymath.mapper.AttemptMapper;
+import com.kymath.mapper.KnowledgePointMapper;
 import com.kymath.mapper.MasteryMapper;
 import com.kymath.mapper.QuestionMapper;
 import com.kymath.mapper.ReviewScheduleMapper;
@@ -55,24 +57,28 @@ public class AttemptService {
     private final QuestionMapper questionMapper;
     private final AttemptMapper attemptMapper;
     private final MasteryMapper masteryMapper;
+    private final KnowledgePointMapper kpMapper;
     private final WrongBookMapper wrongBookMapper;
     private final ReviewScheduleMapper reviewMapper;
     private final MasteryEngine masteryEngine;
     private final GradingRules rules;
+    private final RecommendService recommendService;
     private final StringRedisTemplate redis;
     private final AppProperties props;
 
     public AttemptService(QuestionMapper questionMapper, AttemptMapper attemptMapper, MasteryMapper masteryMapper,
-                          WrongBookMapper wrongBookMapper, ReviewScheduleMapper reviewMapper,
-                          MasteryEngine masteryEngine, GradingRules rules,
-                          StringRedisTemplate redis, AppProperties props) {
+                          KnowledgePointMapper kpMapper, WrongBookMapper wrongBookMapper,
+                          ReviewScheduleMapper reviewMapper, MasteryEngine masteryEngine, GradingRules rules,
+                          RecommendService recommendService, StringRedisTemplate redis, AppProperties props) {
         this.questionMapper = questionMapper;
         this.attemptMapper = attemptMapper;
         this.masteryMapper = masteryMapper;
+        this.kpMapper = kpMapper;
         this.wrongBookMapper = wrongBookMapper;
         this.reviewMapper = reviewMapper;
         this.masteryEngine = masteryEngine;
         this.rules = rules;
+        this.recommendService = recommendService;
         this.redis = redis;
         this.props = props;
     }
@@ -231,6 +237,8 @@ public class AttemptService {
         if (observation && pAfter >= 0.75) {
             actionSummary.add("掌握度已提升，可进入更高难度");
         }
+        Long recommendLogId = writeRecommendLog(userId, question, primaryKp, pBefore, pAfter,
+                daysSinceReview, nextAction, wrongType, dueReview > 0);
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("attemptId", attempt.getId());
@@ -243,6 +251,7 @@ public class AttemptService {
         data.put("nextAction", nextAction);
         data.put("mastery", masteryMap(primaryKp, pBefore, pAfter));
         data.put("actionSummary", actionSummary);
+        data.put("recommendLogId", recommendLogId);
         data.put("askAgentPayload", askAgentPayload(question.getId(), primaryKp, attempt.getId(),
                 stuckStepNo, stepPassRate, request.entryPoint()));
         log.info("作答判分 user={} question={} observation={} pAfter={} nextAction={}",
@@ -349,6 +358,48 @@ public class AttemptService {
         schedule.setStatus("PENDING");
         reviewMapper.insert(schedule);
         return true;
+    }
+
+    /**
+     * 可解释推荐留痕（设计 §3.6.18）：reasonJson 的数值全部来自本次确定性计算，LLM 不得改写。
+     */
+    private Long writeRecommendLog(Long userId, Question question, Long kpId, double pBefore, double pAfter,
+                                   long daysSinceReview, String nextAction, String wrongType, boolean reviewDue) {
+        KnowledgePoint kp = kpMapper.selectById(kpId);
+        Map<String, Object> wrongTypeDist = new LinkedHashMap<>();
+        for (Map<String, Object> row : attemptMapper.selectWrongTypeDistByKp(userId, kpId)) {
+            Object type = row.get("wrongType");
+            Object cnt = row.get("cnt");
+            if (type != null && cnt instanceof Number number) {
+                wrongTypeDist.put(String.valueOf(type), number.intValue());
+            }
+        }
+        String ruleCode = ruleCodeOf(nextAction, wrongType, reviewDue);
+        List<String> citations = question.getSourceCode() == null
+                ? List.of() : List.of(question.getSourceCode());
+        Map<String, Object> reason = new LinkedHashMap<>();
+        reason.put("action", nextAction);
+        reason.put("kpId", kpId);
+        reason.put("kpName", kp == null ? null : kp.getName());
+        reason.put("pBefore", masteryEngine.scale(pBefore));
+        reason.put("pAfter", masteryEngine.scale(pAfter));
+        reason.put("daysSinceReview", daysSinceReview);
+        reason.put("examFrequency", kp == null ? null : kp.getExamFrequency());
+        reason.put("wrongTypeDist", wrongTypeDist);
+        reason.put("ruleCode", ruleCode);
+        reason.put("citations", citations);
+        return recommendService.log(userId, nextAction, kpId, ruleCode, reason, citations);
+    }
+
+    private String ruleCodeOf(String nextAction, String wrongType, boolean reviewDue) {
+        return switch (nextAction) {
+            case GradingRules.ANTI_FORGET_REVIEW ->
+                    GradingRules.DECAYED.equals(wrongType) ? "MASTERY_DECAY" : "REVIEW_DUE";
+            case GradingRules.STEP_DRILL -> "STEP_STUCK";
+            case GradingRules.EXPLAIN_KP_THEN_VARIANT ->
+                    GradingRules.CONCEPT.equals(wrongType) ? "CONCEPT_GAP" : "WRONG_ANSWER";
+            default -> "MASTERY_ADVANCE";
+        };
     }
 
     private Map<String, Object> masteryMap(Long kpId, double pBefore, double pAfter) {
