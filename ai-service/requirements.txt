@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+httpx
+langgraph
+langchain-core
+langchain-openai
+langchain-deepseek
+qdrant-client
+redis
+PyJWT
+pymysql
+python-dotenv
+fastembed
+rank_bm25
+cryptography
+reportlab

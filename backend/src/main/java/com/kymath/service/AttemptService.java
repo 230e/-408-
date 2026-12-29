@@ -439,6 +439,23 @@ public class AttemptService {
         return list;
     }
 
+    /**
+     * 快捷答疑前校验作答归属，返回转发 AI 服务所需的题目与卡点信息（API §3.5.5）。
+     */
+    public Map<String, Object> attemptForAsk(Long attemptId, Long userId) {
+        Attempt attempt = attemptMapper.selectById(attemptId);
+        if (attempt == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "作答记录不存在");
+        }
+        if (!java.util.Objects.equals(attempt.getUserId(), userId)) {
+            throw new BizException(ErrorCode.FORBIDDEN_RESOURCE);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("questionId", attempt.getQuestionId());
+        data.put("stuckStepNo", attempt.getStuckStepNo());
+        return data;
+    }
+
     public List<Map<String, Object>> history(Long userId, Long questionId) {
         List<Attempt> attempts = attemptMapper.selectList(Wrappers.<Attempt>lambdaQuery()
                 .eq(Attempt::getUserId, userId)

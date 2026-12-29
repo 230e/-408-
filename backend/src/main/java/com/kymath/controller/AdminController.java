@@ -1,12 +1,15 @@
 package com.kymath.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.kymath.common.BizException;
+import com.kymath.common.ErrorCode;
 import com.kymath.common.Result;
 import com.kymath.domain.entity.SysUser;
 import com.kymath.mapper.SysUserMapper;
 import com.kymath.security.SecurityUtils;
 import com.kymath.service.AdminConsoleService;
 import com.kymath.service.AdminImportService;
+import com.kymath.service.AiGateway;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 管理后台（ADMIN）：题源 JSON 导入、批次查询、分步解析维护、健康检查。
@@ -32,13 +36,15 @@ public class AdminController {
     private final AdminConsoleService consoleService;
     private final SysUserMapper userMapper;
     private final StringRedisTemplate redis;
+    private final AiGateway aiGateway;
 
     public AdminController(AdminImportService importService, AdminConsoleService consoleService,
-                           SysUserMapper userMapper, StringRedisTemplate redis) {
+                           SysUserMapper userMapper, StringRedisTemplate redis, AiGateway aiGateway) {
         this.importService = importService;
         this.consoleService = consoleService;
         this.userMapper = userMapper;
         this.redis = redis;
+        this.aiGateway = aiGateway;
     }
 
     @GetMapping("/users")
@@ -94,8 +100,25 @@ public class AdminController {
         } catch (RuntimeException ex) {
             data.put("redis", Map.of("status", "DOWN", "error", ex.getClass().getSimpleName()));
         }
-        data.put("aiService", Map.of("status", "NOT_CONFIGURED", "note", "本期后端范围不含 AI 服务"));
+        data.put("aiService", aiGateway.health());
         return Result.ok(data);
+    }
+
+    /**
+     * 触发 AI 服务离线重建 Qdrant 索引（API §3.10）：Redis 锁 lock:index:ingest 防并发。
+     */
+    @PostMapping("/index/rebuild")
+    public Result<Map<String, Object>> rebuildIndex() {
+        String lockKey = "lock:index:ingest";
+        Boolean locked = redis.opsForValue().setIfAbsent(lockKey, "1", 10, TimeUnit.MINUTES);
+        if (!Boolean.TRUE.equals(locked)) {
+            throw new BizException(ErrorCode.STATE_CONFLICT, "索引重建进行中，请稍后再试");
+        }
+        try {
+            return Result.ok(aiGateway.internalPost("/api/internal/ai/index/rebuild", Map.of()));
+        } finally {
+            redis.delete(lockKey);
+        }
     }
 
     /**

@@ -101,6 +101,10 @@ app:
     dir: ${EXPORT_DIR:./data/export}
     daily-limit: 5
     token-ttl-hours: 24
+  ai:
+    # Python AI 服务（FastAPI，LangGraph + DeepSeek + Qdrant）
+    base-url: ${AI_SERVICE_URL:http://127.0.0.1:8000}
+    internal-token: ${INTERNAL_TOKEN:kymath-internal-dev-token}
   cors:
     allowed-origins:
       - http://localhost:5173

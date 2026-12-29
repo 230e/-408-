@@ -6,6 +6,7 @@ import com.kymath.common.BizException;
 import com.kymath.common.ErrorCode;
 import com.kymath.common.JsonUtils;
 import com.kymath.domain.entity.KnowledgePoint;
+import com.kymath.domain.entity.PlanDraft;
 import com.kymath.domain.entity.PlanTask;
 import com.kymath.domain.entity.Question;
 import com.kymath.domain.entity.ReviewSchedule;
@@ -13,6 +14,7 @@ import com.kymath.domain.entity.StudyPlan;
 import com.kymath.domain.entity.UserProfile;
 import com.kymath.mapper.KnowledgePointMapper;
 import com.kymath.mapper.MasteryMapper;
+import com.kymath.mapper.PlanDraftMapper;
 import com.kymath.mapper.PlanTaskMapper;
 import com.kymath.mapper.QuestionMapper;
 import com.kymath.mapper.ReviewScheduleMapper;
@@ -34,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -56,12 +59,14 @@ public class PlanService {
     private final UserProfileMapper profileMapper;
     private final MasteryMapper masteryMapper;
     private final ReviewScheduleMapper reviewScheduleMapper;
+    private final PlanDraftMapper draftMapper;
     private final StringRedisTemplate redis;
 
     public PlanService(StudyPlanMapper planMapper, PlanTaskMapper taskMapper,
                        KnowledgePointMapper kpMapper, QuestionMapper questionMapper,
                        UserProfileMapper profileMapper, MasteryMapper masteryMapper,
-                       ReviewScheduleMapper reviewScheduleMapper, StringRedisTemplate redis) {
+                       ReviewScheduleMapper reviewScheduleMapper, PlanDraftMapper draftMapper,
+                       StringRedisTemplate redis) {
         this.planMapper = planMapper;
         this.taskMapper = taskMapper;
         this.kpMapper = kpMapper;
@@ -69,6 +74,7 @@ public class PlanService {
         this.profileMapper = profileMapper;
         this.masteryMapper = masteryMapper;
         this.reviewScheduleMapper = reviewScheduleMapper;
+        this.draftMapper = draftMapper;
         this.redis = redis;
     }
 
@@ -501,6 +507,117 @@ public class PlanService {
         }
         KnowledgePoint kp = kpMapper.selectById(kpId);
         return kp == null ? null : kp.getName();
+    }
+
+    /**
+     * 取 AI 生成的计划草案（API §3.8），不写正式表。
+     */
+    public Map<String, Object> draft(Long userId, Long draftId) {
+        PlanDraft draft = requireOwnedDraft(userId, draftId);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("draftId", draft.getId());
+        data.put("status", draft.getStatus());
+        data.put("trigger", draft.getTrigger());
+        data.put("reason", draft.getReason());
+        data.put("draft", draft.getDraftJson() == null ? null
+                : JsonUtils.parse(draft.getDraftJson(), new TypeReference<Map<String, Object>>() {
+        }));
+        data.put("createdAt", draft.getCreatedAt());
+        return data;
+    }
+
+    /**
+     * interrupt 人工确认草案后落正式表：study_plan.version + 1，写入 plan_task，草案置 CONFIRMED。
+     * 这是唯一把草案写进正式表的入口（API §3.8）。
+     */
+    @Transactional
+    public Map<String, Object> confirmDraft(Long userId, Long draftId) {
+        PlanDraft draft = requireOwnedDraft(userId, draftId);
+        if (!"PENDING".equals(draft.getStatus())) {
+            throw new BizException(ErrorCode.PLAN_DRAFT_INVALID, "草案已确认或已失效");
+        }
+        Map<String, Object> draftMap = draft.getDraftJson() == null ? null
+                : JsonUtils.parse(draft.getDraftJson(), new TypeReference<Map<String, Object>>() {
+        });
+        Object weeklyRaw = draftMap == null ? null : draftMap.get("weeklyTasks");
+        if (!(weeklyRaw instanceof List<?> weekly) || weekly.isEmpty()) {
+            throw new BizException(ErrorCode.PLAN_DRAFT_INVALID, "草案没有可落库的任务");
+        }
+        StudyPlan latest = planMapper.selectOne(Wrappers.<StudyPlan>lambdaQuery()
+                .eq(StudyPlan::getUserId, userId)
+                .orderByDesc(StudyPlan::getVersion)
+                .last("LIMIT 1"));
+        LocalDate today = LocalDate.now();
+        UserProfile profile = profileMapper.selectById(userId);
+        String examType = profile == null || profile.getExamType() == null ? "NUM1" : profile.getExamType();
+
+        StudyPlan newPlan = new StudyPlan();
+        newPlan.setUserId(userId);
+        newPlan.setStartDate(latest != null && latest.getStartDate() != null ? latest.getStartDate() : today);
+        newPlan.setEndDate(latest != null && latest.getEndDate() != null ? latest.getEndDate() : today.plusDays(PLAN_DAYS - 1));
+        newPlan.setGoalJson(latest != null && latest.getGoalJson() != null ? latest.getGoalJson()
+                : JsonUtils.toJson(Map.of("examType", examType, "dailyMinutes",
+                profile == null || profile.getDailyMinutes() == null ? 90 : profile.getDailyMinutes(),
+                "source", "AI_DRAFT")));
+        newPlan.setVersion(latest == null ? 1 : latest.getVersion() + 1);
+        planMapper.insert(newPlan);
+
+        int created = 0;
+        for (Object item : weekly) {
+            if (!(item instanceof Map<?, ?> raw)) {
+                continue;
+            }
+            LocalDate date;
+            try {
+                String dateText = String.valueOf(raw.get("date"));
+                date = LocalDate.parse(dateText.substring(0, Math.min(10, dateText.length())));
+            } catch (RuntimeException ex) {
+                date = today;
+            }
+            PlanTask task = new PlanTask();
+            task.setPlanId(newPlan.getId());
+            task.setUserId(userId);
+            task.setTaskDate(date);
+            Object type = raw.get("taskType");
+            task.setTaskType(type == null ? "KP_STUDY" : String.valueOf(type));
+            Long kpId = null;
+            if (raw.get("kpId") instanceof Number number) {
+                kpId = number.longValue();
+                task.setKpId(kpId);
+            }
+            Object est = raw.get("estMinutes");
+            task.setEstMinutes(est instanceof Number number ? Math.max(10, number.intValue()) : 30);
+            if ("VARIANT_DRILL".equals(task.getTaskType()) && kpId != null) {
+                List<Question> questions = questionMapper.selectByKp(kpId, examType, null);
+                task.setQuestionIds(JsonUtils.toJson(questions.stream().limit(3).map(Question::getId).toList()));
+            }
+            task.setStatus("PENDING");
+            taskMapper.insert(task);
+            created++;
+        }
+        draft.setStatus("CONFIRMED");
+        draft.setPlanId(newPlan.getId());
+        draftMapper.updateById(draft);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("draftId", draftId);
+        result.put("status", "CONFIRMED");
+        result.put("planId", newPlan.getId());
+        result.put("version", newPlan.getVersion());
+        result.put("taskCount", created);
+        result.put("today", today(userId));
+        return result;
+    }
+
+    private PlanDraft requireOwnedDraft(Long userId, Long draftId) {
+        PlanDraft draft = draftMapper.selectById(draftId);
+        if (draft == null) {
+            throw new BizException(ErrorCode.PLAN_DRAFT_INVALID, "草案不存在");
+        }
+        if (!Objects.equals(draft.getUserId(), userId)) {
+            throw new BizException(ErrorCode.FORBIDDEN_RESOURCE);
+        }
+        return draft;
     }
 
     private Map<String, Object> taskMap(PlanTask task, String kpName) {

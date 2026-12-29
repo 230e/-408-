@@ -7,6 +7,11 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      // AI 服务（FastAPI，默认 8000）：/api/ai/* 直接分流，对应 Nginx 的 /api/ai/ 分流规则
+      '/api/ai': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true
+      },
       // 后端 kymath 默认端口（可用 SERVER_PORT 覆盖）
       '/api': {
         target: 'http://127.0.0.1:8081',

@@ -4,6 +4,7 @@ import com.kymath.common.Result;
 import com.kymath.security.SecurityUtils;
 import com.kymath.service.PlanService;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -46,5 +47,15 @@ public class PlanController {
     @GetMapping("/history")
     public Result<List<Map<String, Object>>> history() {
         return Result.ok(planService.history(SecurityUtils.currentUserId()));
+    }
+
+    @GetMapping("/drafts/{id}")
+    public Result<Map<String, Object>> draft(@PathVariable Long id) {
+        return Result.ok(planService.draft(SecurityUtils.currentUserId(), id));
+    }
+
+    @PostMapping("/drafts/{id}/confirm")
+    public Result<Map<String, Object>> confirmDraft(@PathVariable Long id) {
+        return Result.ok(planService.confirmDraft(SecurityUtils.currentUserId(), id));
     }
 }

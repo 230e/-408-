@@ -41,7 +41,13 @@ public enum ErrorCode {
     MOCK_TIMEOUT(4004, HttpStatus.CONFLICT, "模考超过服务端限时"),
     MOCK_NOT_FOUND(4005, HttpStatus.NOT_FOUND, "模考场次不存在 / 未开始"),
     MOCK_STATE_INVALID(4006, HttpStatus.CONFLICT, "模考状态非法"),
-    MOCK_ANSWER_BLOCKED(4007, HttpStatus.FORBIDDEN, "模考进行中不允许获取答案 / 解析");
+    MOCK_ANSWER_BLOCKED(4007, HttpStatus.FORBIDDEN, "模考进行中不允许获取答案 / 解析"),
+
+    PLAN_DRAFT_INVALID(5002, HttpStatus.BAD_REQUEST, "草案不存在或已确认"),
+    AI_REFUSED(6001, HttpStatus.OK, "分级拒答（相似度低于阈值）"),
+    AI_QUOTA_EXHAUSTED(6002, HttpStatus.TOO_MANY_REQUESTS, "AI 日配额耗尽"),
+    AI_UNAVAILABLE(6003, HttpStatus.SERVICE_UNAVAILABLE, "AI 服务不可用"),
+    AI_CITATION_INVALID(6005, HttpStatus.UNPROCESSABLE_ENTITY, "导出引用校验未通过");
 
     private final int code;
     private final HttpStatus httpStatus;

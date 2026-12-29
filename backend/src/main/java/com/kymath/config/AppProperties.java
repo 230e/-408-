@@ -18,6 +18,7 @@ public class AppProperties {
     private Mail mail = new Mail();
     private Idempotency idempotency = new Idempotency();
     private Mastery mastery = new Mastery();
+    private Ai ai = new Ai();
     private Cors cors = new Cors();
 
     @Data
@@ -63,6 +64,14 @@ public class AppProperties {
         private int decayHalfLifeDays = 14;
         private double theta = 0.80;
         private List<Integer> reviewIntervalsDays = new ArrayList<>(List.of(1, 3, 7, 15));
+    }
+
+    @Data
+    public static class Ai {
+        /** Python AI 服务地址（FastAPI，默认本机 8000） */
+        private String baseUrl = "http://127.0.0.1:8000";
+        /** 内部接口 X-Internal-Token，需与 ai-service 的 INTERNAL_TOKEN 一致 */
+        private String internalToken = "kymath-internal-dev-token";
     }
 
     @Data
