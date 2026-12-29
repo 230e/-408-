@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
-import { kpApi, masteryApi, planApi } from '../api'
+import { aiApi, kpApi, masteryApi, planApi } from '../api'
 import { useAuthStore } from '../stores/auth'
-import { toast, wip } from '../utils/toast'
+import { toast } from '../utils/toast'
 
 const auth = useAuthStore()
 
@@ -38,10 +38,13 @@ const freq = ref<any[]>([])
 const mastery = ref<any[]>([])
 const selectedStage = ref('BASE')
 const adjustText = ref('')
-const rebalancing = ref(false)
 const historyOpen = ref(false)
 const historyLoading = ref(false)
 const historyRows = ref<any[]>([])
+const draftOpen = ref(false)
+const draftBusy = ref(false)
+const confirming = ref(false)
+const draftData = ref<any>(null)
 
 const plan = computed<any | null>(() => planData.value?.plan || null)
 const week = computed<any>(() => planData.value?.week || { from: '', to: '', done: 0, total: 0, days: [] })
@@ -122,29 +125,73 @@ function taskLabel(task: any) {
   const done = task.status === 'DONE' ? ' ✓' : ''
   return `${task.taskType || 'TASK'}${name}${minutes}${done}`
 }
-function submitAdjust() {
-  if (!adjustText.value.trim()) {
+const draftDays = computed<any[]>(() => {
+  const tasks = draftData.value?.draft?.weeklyTasks || []
+  const map = new Map<string, any[]>()
+  for (const task of tasks) {
+    const date = String(task.date || '').slice(0, 10)
+    if (!map.has(date)) map.set(date, [])
+    map.get(date)!.push(task)
+  }
+  return Array.from(map.entries()).map(([date, list]) => ({ date, tasks: list }))
+})
+const draftTotalMinutes = computed(() =>
+  (draftData.value?.draft?.weeklyTasks || []).reduce((sum: number, t: any) => sum + Number(t.estMinutes || 0), 0)
+)
+
+async function generateDraft() {
+  if (draftBusy.value) return
+  draftBusy.value = true
+  try {
+    const res = await aiApi.planGenerate()
+    draftData.value = res
+    draftOpen.value = true
+    toast('AI 已生成计划草案，请确认后写入')
+  } catch (error: any) {
+    toast(error?.message || 'AI 生成计划草案失败')
+  } finally {
+    draftBusy.value = false
+  }
+}
+
+async function submitAdjust() {
+  const text = adjustText.value.trim()
+  if (!text) {
     toast('先用一句话说说想怎么调整')
     return
   }
-  wip('AI 改计划')
-}
-function pickPrompt(text: string) {
-  adjustText.value = text
-  wip('AI 改计划')
+  if (draftBusy.value) return
+  draftBusy.value = true
+  try {
+    const res = await aiApi.planAdjust(text, draftData.value?.draftId)
+    draftData.value = res
+    draftOpen.value = true
+    toast('AI 已按你的要求调整草案，请确认后写入')
+  } catch (error: any) {
+    toast(error?.message || 'AI 调整计划失败')
+  } finally {
+    draftBusy.value = false
+  }
 }
 
-async function rebalancePlan() {
-  if (rebalancing.value) return
-  rebalancing.value = true
+function pickPrompt(text: string) {
+  adjustText.value = text
+}
+
+async function confirmDraft() {
+  const draftId = draftData.value?.draftId
+  if (!draftId || confirming.value) return
+  confirming.value = true
   try {
-    const res = await planApi.rebalance()
-    toast(`${res?.message || '已重排今日任务'} · 当前 v${res?.version ?? '—'}`)
+    const res = await planApi.confirmDraft(draftId)
+    toast(`草案已写入正式计划 v${res?.version ?? '—'}（${res?.taskCount ?? 0} 个任务）`)
+    draftOpen.value = false
+    draftData.value = null
     await load()
   } catch (error: any) {
-    toast(error?.message || '重排计划失败')
+    toast(error?.message || '确认草案失败')
   } finally {
-    rebalancing.value = false
+    confirming.value = false
   }
 }
 
@@ -197,8 +244,8 @@ onMounted(load)
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn btn-ghost h-9" :disabled="rebalancing" @click="rebalancePlan">
-            <Icon icon="lucide:refresh-cw" class="text-[14px]" aria-hidden="true" />重新生成计划草案
+          <button type="button" class="btn btn-ghost h-9" :disabled="draftBusy" @click="generateDraft">
+            <Icon icon="lucide:refresh-cw" class="text-[14px]" aria-hidden="true" />{{ draftBusy ? 'AI 生成中…' : '重新生成计划草案' }}
           </button>
           <button type="button" class="btn btn-ghost h-9" @click="openHistory">
             <Icon icon="lucide:clock" class="text-[14px]" aria-hidden="true" />版本历史
@@ -298,7 +345,7 @@ onMounted(load)
           <form class="mt-3 flex items-end gap-2" @submit.prevent="submitAdjust">
             <label class="sr-only" for="plan-input">输入调整要求</label>
             <input id="plan-input" v-model="adjustText" type="text" class="field flex-1" placeholder="例如：这周高数进度乱了，怎么调？">
-            <button type="submit" class="btn btn-primary h-10 px-5">生成草案</button>
+            <button type="submit" class="btn btn-primary h-10 px-5" :disabled="draftBusy">{{ draftBusy ? '生成中…' : '生成草案' }}</button>
           </form>
         </section>
       </div>
@@ -356,6 +403,53 @@ onMounted(load)
           </div>
         </section>
       </aside>
+    </div>
+
+    <!-- AI 计划草案确认（interrupt 人工确认，确认后才写正式表） -->
+    <div v-if="draftOpen && draftData" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" @click.self="draftOpen = false">
+      <div class="flex max-h-[86vh] w-full max-w-[640px] flex-col rounded-2xl border border-line bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-label="AI 计划草案">
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif text-[17px] font-semibold">AI 计划草案 · 待确认</h3>
+          <button type="button" class="text-muted hover:text-ink" aria-label="关闭" @click="draftOpen = false">
+            <Icon icon="lucide:x" class="text-[16px]" aria-hidden="true" />
+          </button>
+        </div>
+        <p class="mt-1 text-[12px] text-muted">
+          草案不写正式表；确认后 study_plan.version + 1 并写入 plan_task。
+          <template v-if="draftData.reason"> 调整依据：{{ draftData.reason }}</template>
+        </p>
+        <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-soft">
+          <span>共 <b class="tabular font-medium text-ink">{{ draftData.draft?.weeklyTasks?.length ?? 0 }}</b> 个任务</span>
+          <span>预计总时长 <b class="tabular font-medium text-ink">{{ draftTotalMinutes }}</b> 分钟</span>
+          <span>阶段：{{ (draftData.draft?.stages || []).join(' → ') || '—' }}</span>
+        </div>
+        <div class="mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
+          <div v-for="day in draftDays" :key="day.date" class="mb-2.5 rounded-xl border border-line-2 px-3.5 py-2.5">
+            <p class="text-[12px] font-medium text-ink-soft">{{ day.date }}</p>
+            <ul class="mt-1.5 space-y-1.5">
+              <li v-for="(task, idx) in day.tasks" :key="idx" class="flex items-center justify-between gap-3 text-[12.5px]">
+                <span class="flex min-w-0 items-center gap-2">
+                  <span class="chip" :class="task.taskType === 'REVIEW' ? 'bg-[#e7f1ee] text-teal' : task.taskType === 'VARIANT_DRILL' ? 'bg-accent/10 text-accent-ink' : 'bg-[#eef2f8] text-sky'">{{ task.taskType }}</span>
+                  <span class="truncate">{{ task.kpName || `考点 #${task.kpId ?? '—'}` }}</span>
+                </span>
+                <span class="tabular flex-none text-muted">{{ task.estMinutes }}′</span>
+              </li>
+            </ul>
+          </div>
+          <div v-if="draftData.draft?.roiRank?.length" class="mt-1 rounded-xl bg-[#faf8f2] px-3.5 py-2.5">
+            <p class="text-[12px] font-medium text-ink-soft">提分 ROI 排序（gap 越大越优先）</p>
+            <p class="mt-1 text-[12px] text-muted">
+              <span v-for="(item, idx) in draftData.draft.roiRank" :key="item.kpId" class="mr-3 inline-block">#{{ idx + 1 }} 考点 {{ item.kpId }}（gap {{ item.gap }}）</span>
+            </p>
+          </div>
+        </div>
+        <div class="mt-4 flex items-center justify-end gap-2 border-t border-line-2 pt-3.5">
+          <button type="button" class="btn btn-ghost h-9" @click="draftOpen = false">先不写入</button>
+          <button type="button" class="btn btn-primary h-9" :disabled="confirming" @click="confirmDraft">
+            {{ confirming ? '写入中…' : '确认写入计划' }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- 版本历史 -->

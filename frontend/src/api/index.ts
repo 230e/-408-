@@ -74,7 +74,9 @@ export const attemptApi = {
       headers: { 'X-Idempotency-Key': newIdempotencyKey() }
     }),
   history: (questionId?: number) =>
-    request<any[]>(`/api/attempts${questionId ? `?questionId=${questionId}` : ''}`)
+    request<any[]>(`/api/attempts${questionId ? `?questionId=${questionId}` : ''}`),
+  ask: (attemptId: number, message?: string, threadId?: string) =>
+    request<any>(`/api/attempts/${attemptId}/ask`, { method: 'POST', body: { message, threadId } })
 }
 
 export const wrongBookApi = {
@@ -210,7 +212,27 @@ export const planApi = {
   updateToday: (updates: { taskId: number; status: 'DONE' | 'PENDING' }[]) =>
     request<any>('/api/plan/today', { method: 'PUT', body: updates }),
   rebalance: () => request<any>('/api/plan/rebalance', { method: 'POST' }),
-  history: () => request<any[]>('/api/plan/history')
+  history: () => request<any[]>('/api/plan/history'),
+  draft: (id: number) => request<any>(`/api/plan/drafts/${id}`),
+  confirmDraft: (id: number) => request<any>(`/api/plan/drafts/${id}/confirm`, { method: 'POST' })
+}
+
+/** AI 服务（FastAPI 8000，经 /api/ai 代理；SSE 见 TutorView 内 fetch 实现） */
+export const aiApi = {
+  ask: (body: { questionId?: number; kpId?: number; attemptId?: number; stuckStepNo?: number; entryPoint?: string; message: string; threadId?: string }) =>
+    request<any>('/api/ai/ask', { method: 'POST', body }),
+  planGenerate: () => request<any>('/api/ai/plan/generate', { method: 'POST', body: {} }),
+  planAdjust: (message: string, draftId?: number) =>
+    request<any>('/api/ai/plan/adjust', { method: 'PUT', body: { message, draftId } }),
+  exportNotes: (body: { kpId?: number; sessionId?: number; exportType: string; scope?: any }) =>
+    request<any>('/api/ai/export', { method: 'POST', body }),
+  memory: () => request<any[]>('/api/ai/memory'),
+  deleteMemory: (id: number) => request<any>(`/api/ai/memory/${id}`, { method: 'DELETE' }),
+  evalRuns: (page = 1, size = 10) => request<any>(`/api/ai/eval/runs?page=${page}&size=${size}`),
+  evalRunDetail: (runId: number) => request<any>(`/api/ai/eval/runs/${runId}`),
+  evalSamples: (runId: number, failedOnly = false) =>
+    request<any[]>(`/api/ai/eval/runs/${runId}/samples?failedOnly=${failedOnly}`),
+  evalRun: () => request<any>('/api/ai/eval/run', { method: 'POST', body: {} })
 }
 
 export const adminApi = {
@@ -233,6 +255,7 @@ export const adminApi = {
     return request<any>(`/api/admin/users${qs ? `?${qs}` : ''}`)
   },
   exports: () => request<any>('/api/admin/exports'),
+  rebuildIndex: () => request<any>('/api/admin/index/rebuild', { method: 'POST', body: {} }),
   updateSteps: (id: number, body: any) =>
     request<any>(`/api/admin/questions/${id}/steps`, { method: 'PUT', body })
 }

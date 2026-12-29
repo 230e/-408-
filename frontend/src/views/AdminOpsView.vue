@@ -1,10 +1,27 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { adminApi } from '../api'
+import { adminApi, aiApi } from '../api'
 import { useAuthStore } from '../stores/auth'
-import { wip } from '../utils/toast'
+import { toast, wip } from '../utils/toast'
 
 const auth = useAuthStore()
+const rebuilding = ref(false)
+const latestRun = ref<any>(null)
+const aiInfo = computed<any>(() => health.value?.aiService || {})
+
+async function rebuildIndex() {
+  if (rebuilding.value) return
+  rebuilding.value = true
+  try {
+    const res = await adminApi.rebuildIndex()
+    toast(`向量索引重建完成：${res?.docs ?? 0} 篇文档，耗时 ${res?.durationMs ?? 0} ms`)
+    await loadHealth()
+  } catch (error: any) {
+    toast(error?.message || '索引重建失败')
+  } finally {
+    rebuilding.value = false
+  }
+}
 
 const tau = ref(0.45)
 const quota = ref(30)
@@ -90,6 +107,12 @@ async function loadHealth() {
     healthError.value = error?.message || '健康检查失败'
     health.value = null
   }
+  try {
+    const runs = await aiApi.evalRuns(1, 1)
+    latestRun.value = runs?.list?.[0] || null
+  } catch {
+    latestRun.value = null
+  }
 }
 
 onMounted(async () => {
@@ -123,7 +146,9 @@ onMounted(async () => {
               <span class="size-2 rounded-full bg-teal"></span>主：DeepSeek（OpenAI 兼容端点）
             </div>
           </div>
-          <p class="mt-2 text-[12px] text-muted">备选：通义千问 · 熔断后自动切备选，切换记审计（AI 服务本期未接入）</p>
+          <p class="mt-2 text-[12px] text-muted">
+            当前模型 <code class="rounded bg-[#f1eee6] px-1.5 py-0.5">{{ aiInfo.model || '—' }}</code> · 密钥{{ aiInfo.keyConfigured ? '已配置' : '未配置' }} · 备选通义千问（熔断切换建设中）
+          </p>
           <button type="button" class="btn btn-ghost mt-3 h-8 px-3 text-[12.5px]" @click="wip('切换主备供应商')">切换主备供应商</button>
         </div>
 
@@ -158,8 +183,13 @@ onMounted(async () => {
 
       <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-line-2 pt-4">
         <button type="button" class="btn btn-primary h-9" @click="wip('保存运营配置')">保存运营配置</button>
+        <button type="button" class="btn btn-ghost h-9" :disabled="rebuilding" @click="rebuildIndex">
+          {{ rebuilding ? '索引重建中…' : '重建向量索引' }}
+        </button>
         <span class="text-[12px] text-muted">
-          当前 prompt_version <code class="rounded bg-[#f1eee6] px-1.5 py-0.5">—</code> · 最新 eval_run <b class="font-medium">—</b> · 单次对话成本上限 ¥0.05
+          当前 prompt_version <code class="rounded bg-[#f1eee6] px-1.5 py-0.5">{{ aiInfo.promptVersion || '—' }}</code> ·
+          最新 eval_run <b class="font-medium">{{ latestRun ? `#${latestRun.id}（${latestRun.passed ? '通过' : '未通过'}）` : '—' }}</b> ·
+          语料 <code class="rounded bg-[#f1eee6] px-1.5 py-0.5">{{ aiInfo.corpus?.docs ?? 0 }}</code> 篇 · 单次对话成本上限 ¥0.05
         </span>
       </div>
     </section>
@@ -250,7 +280,9 @@ onMounted(async () => {
             </li>
           </ul>
           <p v-if="healthError" class="mt-2 text-[11.5px] text-accent-ink">健康检查失败：{{ healthError }}</p>
-          <p class="mt-3 text-[11.5px] leading-relaxed text-muted">数据来源 GET /api/admin/health；AI 服务未配置时降级：不影响刷题、错题与计划主链路。</p>
+          <p class="mt-3 text-[11.5px] leading-relaxed text-muted">
+            数据来源 GET /api/admin/health；AI 服务状态 {{ aiInfo.status || '—' }}（Qdrant {{ aiInfo.qdrant || '—' }}）；AI 服务不可用时降级：不影响刷题、错题与计划主链路。
+          </p>
           <div class="mt-3 rounded-xl bg-[#faf8f2] px-3 py-2.5 text-[12px] leading-relaxed text-ink-soft">
             <p><b class="font-medium">SSE 代理约束</b>：<code class="rounded bg-white px-1 py-0.5">/api/ai/</code> 必须 <code class="rounded bg-white px-1 py-0.5">proxy_buffering off</code> + <code class="rounded bg-white px-1 py-0.5">proxy_read_timeout 300s</code></p>
             <p class="mt-1.5"><b class="font-medium">内部接口</b>：<code class="rounded bg-white px-1 py-0.5">/api/internal/**</code> 对外 deny all</p>

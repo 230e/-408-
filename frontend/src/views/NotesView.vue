@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
-import { kpApi, noteApi } from '../api'
+import { aiApi, kpApi, noteApi } from '../api'
 import { useAuthStore } from '../stores/auth'
 import { renderLatex } from '../utils/latex'
-import { toast, wip } from '../utils/toast'
+import { toast } from '../utils/toast'
 
 const auth = useAuthStore()
 
@@ -19,6 +19,33 @@ const kpOptions = ref<any[]>([])
 const modalOpen = ref(false)
 const modalMode = ref<'create' | 'edit'>('create')
 const saving = ref(false)
+const exportingType = ref<string | null>(null)
+
+async function exportNote(exportType: 'MARKDOWN' | 'PDF' | 'ANKI_CSV') {
+  if (exportingType.value) return
+  const kpId = activeNote.value?.kpId ?? null
+  if (!kpId) {
+    toast('该笔记未关联考点，无法生成 AI 导出')
+    return
+  }
+  exportingType.value = exportType
+  try {
+    const res = await aiApi.exportNotes({
+      kpId,
+      exportType,
+      scope: { includeSteps: true, includePitfalls: true, includePersonalNote: true }
+    })
+    toast(`已生成 ${EXPORT_LABEL[exportType] || exportType}（引用 ${res?.citations?.length ?? 0} 条${res?.indexed ? '，已写入个人语料' : ''}）`)
+    if (res?.downloadUrl) {
+      window.open(res.downloadUrl, '_blank')
+    }
+    await load()
+  } catch (error: any) {
+    toast(error?.message || 'AI 导出失败')
+  } finally {
+    exportingType.value = null
+  }
+}
 const form = ref<{ title: string; kpId: number | null; personal: string }>({ title: '', kpId: null, personal: '' })
 
 const aiCount = computed(() => notes.value.filter((n) => n.source === 'AI').length)
@@ -239,11 +266,11 @@ onMounted(async () => {
               <p class="mt-1 text-[12px] text-muted"><code>{{ activeNote.kpPath || '—' }}</code> · 生成/更新于 {{ fmtDateTime(activeNote.createdAt) }}</p>
             </div>
             <div class="flex flex-none flex-wrap gap-2">
-              <button type="button" class="btn btn-ghost h-9 exp" @click="wip('笔记 Markdown 导出')">
-                <Icon icon="lucide:download" aria-hidden="true" class="text-[14px]" />Markdown
+              <button type="button" class="btn btn-ghost h-9 exp" :disabled="!!exportingType" @click="exportNote('MARKDOWN')">
+                <Icon icon="lucide:download" aria-hidden="true" class="text-[14px]" />{{ exportingType === 'MARKDOWN' ? '生成中…' : 'Markdown' }}
               </button>
-              <button type="button" class="btn btn-ghost h-9 exp" @click="wip('笔记 PDF 导出')">PDF</button>
-              <button type="button" class="btn btn-ghost h-9 exp" @click="wip('笔记 Anki CSV 导出')">Anki</button>
+              <button type="button" class="btn btn-ghost h-9 exp" :disabled="!!exportingType" @click="exportNote('PDF')">{{ exportingType === 'PDF' ? '生成中…' : 'PDF' }}</button>
+              <button type="button" class="btn btn-ghost h-9 exp" :disabled="!!exportingType" @click="exportNote('ANKI_CSV')">{{ exportingType === 'ANKI_CSV' ? '生成中…' : 'Anki' }}</button>
               <button type="button" id="note-edit" class="btn btn-primary h-9" @click="openEdit">
                 <Icon icon="lucide:pencil" aria-hidden="true" class="text-[14px]" />编辑
               </button>
@@ -321,9 +348,9 @@ onMounted(async () => {
                   <li>· Anki 卡片 CSV（正面：公式 / 背面：模板）</li>
                 </ul>
               </div>
-              <button type="button" class="btn btn-ghost h-9 w-full text-[12.5px]" @click="wip('AI 专属解答')">
+              <router-link to="/tutor" class="btn btn-ghost h-9 w-full text-[12.5px]">
                 <Icon icon="lucide:sparkles" aria-hidden="true" class="text-[14px] text-sky" />回到答疑继续问
-              </button>
+              </router-link>
             </aside>
           </div>
         </div>
