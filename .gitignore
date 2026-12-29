@@ -15,3 +15,5 @@ dist/
 fish.888.moe-main/
 fish.888.moe-main.zip
 .uploads/
+# 学情导出临时文件（一次性令牌下载，24h 过期清理）
+data/

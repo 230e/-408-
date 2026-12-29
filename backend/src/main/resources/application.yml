@@ -93,6 +93,11 @@ app:
     decay-half-life-days: 14
     theta: 0.80
     review-intervals-days: [1, 3, 7, 15]
+  export:
+    # 学情数据导出：文件存本地磁盘（Nginx 不直接托管），一次性令牌 24h 过期，日限 5 次
+    dir: ${EXPORT_DIR:./data/export}
+    daily-limit: 5
+    token-ttl-hours: 24
   cors:
     allowed-origins:
       - http://localhost:5173

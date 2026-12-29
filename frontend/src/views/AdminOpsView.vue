@@ -25,6 +25,29 @@ function fmtDateTime(value: any) {
   return s ? s.slice(0, 16) : '—'
 }
 
+const KIND_LABEL: Record<string, string> = {
+  MASTERY_CSV: '学情 CSV',
+  REPORT_PDF: '报告 PDF',
+  WRONG_BOOK_PDF: '错题 PDF'
+}
+const EXPORT_STATUS: Record<string, { label: string; cls: string }> = {
+  PENDING: { label: '排队中', cls: 'bg-[#f1eee6] text-ink-soft' },
+  RUNNING: { label: '生成中', cls: 'bg-[#eef2f8] text-sky' },
+  DONE: { label: '有效期内', cls: 'bg-[#e7f1ee] text-teal' },
+  FAILED: { label: '生成失败', cls: 'bg-accent/10 text-accent-ink' },
+  EXPIRED: { label: '已过期', cls: 'bg-[#fdf3e1] text-[#7a5010]' }
+}
+
+function exportStatus(status: string) {
+  return EXPORT_STATUS[status] || { label: status || '—', cls: 'bg-[#f1eee6] text-ink-soft' }
+}
+
+function fmtSize(bytes: any) {
+  if (bytes == null) return '—'
+  const n = Number(bytes)
+  return n < 1024 ? `${n} B` : `${Math.max(1, Math.round(n / 1024))} KB`
+}
+
 function statusOf(part: any) {
   const status = String(part?.status || '').toUpperCase()
   if (status === 'UP') return { label: '正常', cls: 'bg-[#e7f1ee] text-teal' }
@@ -145,7 +168,7 @@ onMounted(async () => {
     <section id="exports" class="mt-5 rounded-2xl border border-line bg-white">
       <div class="flex flex-wrap items-end justify-between gap-3 px-5 py-4">
         <div>
-          <h3 class="text-[14.5px] font-semibold">导出任务队列（note_export）</h3>
+          <h3 class="text-[14.5px] font-semibold">导出任务队列（export_task）</h3>
           <p class="mt-0.5 text-[12px] text-muted">数据来源 GET /api/admin/exports；文件走一次性下载令牌、默认 24h 过期，只导出本人数据。</p>
         </div>
         <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="wip('清理过期导出任务')">立即清理过期任务</button>
@@ -153,7 +176,7 @@ onMounted(async () => {
       <div class="overflow-x-auto">
         <table class="tbl">
           <thead>
-            <tr><th>任务号</th><th>类型</th><th>用户</th><th>标题</th><th>状态</th><th>创建时间</th><th></th></tr>
+            <tr><th>任务号</th><th>类型</th><th>用户</th><th>状态</th><th>文件</th><th>过期时间</th><th></th></tr>
           </thead>
           <tbody>
             <tr v-if="exportsLoading">
@@ -167,17 +190,17 @@ onMounted(async () => {
             </tr>
             <tr v-for="row in exports" v-else :key="row.id">
               <td class="tabular font-medium">#E-{{ row.id }}</td>
-              <td>{{ row.exportType }}</td>
+              <td>{{ KIND_LABEL[row.kind] || row.kind }}</td>
               <td class="text-ink-soft">{{ row.userLabel }}</td>
-              <td class="text-ink-soft">{{ row.title || '—' }}</td>
-              <td><span class="chip bg-[#e7f1ee] text-teal">已记录</span></td>
-              <td class="tabular text-muted">{{ fmtDateTime(row.createdAt) }}</td>
+              <td><span class="chip" :class="exportStatus(row.status).cls">{{ exportStatus(row.status).label }}</span></td>
+              <td class="tabular text-muted">{{ fmtSize(row.fileSize) }}</td>
+              <td class="tabular text-muted">{{ fmtDateTime(row.expireAt) }}</td>
               <td class="whitespace-nowrap text-right text-[12.5px]"><span class="text-muted">只读</span></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="border-t border-line-2 px-5 py-3 text-[11.5px] leading-relaxed text-muted">当前表仅记录导出历史（无状态 / 文件大小字段）；异步生成、一次性令牌与过期清理随导出服务接入后补齐。</p>
+      <p class="border-t border-line-2 px-5 py-3 text-[11.5px] leading-relaxed text-muted">状态由服务端维护（PENDING / RUNNING / DONE / FAILED / EXPIRED）；到期任务由定时任务标记 EXPIRED 并删除文件。</p>
     </section>
 
     <div class="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)]">

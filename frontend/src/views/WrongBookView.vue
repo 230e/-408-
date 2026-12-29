@@ -2,10 +2,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
-import { kpApi, masteryApi, reviewApi, wrongBookApi } from '../api'
+import { exportApi, kpApi, masteryApi, reviewApi, wrongBookApi } from '../api'
 import { useAuthStore } from '../stores/auth'
 import { renderLatex } from '../utils/latex'
-import { wip } from '../utils/toast'
+import { toast, wip } from '../utils/toast'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -30,6 +30,25 @@ const kpNames = ref<Map<number, string>>(new Map())
 const loading = ref(true)
 const tab = ref<'all' | 'review' | 'cleared'>('all')
 const cause = ref('')
+const exportBusy = ref(false)
+
+async function exportWrongBookPdf() {
+  if (exportBusy.value) return
+  exportBusy.value = true
+  try {
+    const task = await exportApi.create('WRONG_BOOK_PDF')
+    if (task.status === 'DONE' && task.downloadToken) {
+      const filename = await exportApi.download(task)
+      toast(`开始下载：${filename}（一次性令牌已消费）`)
+    } else {
+      toast('已创建导出任务：WRONG_BOOK_PDF · 完成后在「学情报告 · 我的导出任务」下载')
+    }
+  } catch (error: any) {
+    toast(error?.message || '导出错题 PDF 失败')
+  } finally {
+    exportBusy.value = false
+  }
+}
 
 const dueQuestionIds = computed(() => new Set(reviews.value.map((row) => Number(row.questionId)).filter(Boolean)))
 
@@ -187,7 +206,7 @@ onMounted(async () => {
               <option value="CARELESS">CARELESS 粗心</option>
               <option value="DECAYED">DECAYED 遗忘</option>
             </select>
-            <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="wip('导出错题 PDF')">
+            <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" :disabled="exportBusy" @click="exportWrongBookPdf">
               <Icon icon="lucide:download" class="text-[14px]" aria-hidden="true" />导出错题 PDF
             </button>
           </div>

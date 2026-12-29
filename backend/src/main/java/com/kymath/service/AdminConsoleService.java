@@ -1,10 +1,10 @@
 package com.kymath.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.kymath.domain.entity.NoteExport;
+import com.kymath.domain.entity.ExportTask;
 import com.kymath.domain.entity.SysUser;
 import com.kymath.domain.entity.UserProfile;
-import com.kymath.mapper.NoteExportMapper;
+import com.kymath.mapper.ExportTaskMapper;
 import com.kymath.mapper.SysUserMapper;
 import com.kymath.mapper.UserProfileMapper;
 import org.springframework.stereotype.Service;
@@ -20,7 +20,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 管理后台只读聚合：用户管理列表与导出任务队列（基于 sys_user / user_profile / note_export）。
+ * 管理后台只读聚合：用户管理列表与导出任务队列（基于 sys_user / user_profile / export_task）。
  * AI 配额、审计日志、纠错工单等表本期未建，相关字段返回 null 或空集合，前端按空态展示。
  */
 @Service
@@ -28,10 +28,10 @@ public class AdminConsoleService {
 
     private final SysUserMapper userMapper;
     private final UserProfileMapper profileMapper;
-    private final NoteExportMapper exportMapper;
+    private final ExportTaskMapper exportMapper;
 
     public AdminConsoleService(SysUserMapper userMapper, UserProfileMapper profileMapper,
-                               NoteExportMapper exportMapper) {
+                               ExportTaskMapper exportMapper) {
         this.userMapper = userMapper;
         this.profileMapper = profileMapper;
         this.exportMapper = exportMapper;
@@ -116,11 +116,11 @@ public class AdminConsoleService {
     }
 
     public Map<String, Object> exports() {
-        List<NoteExport> rows = exportMapper.selectList(Wrappers.<NoteExport>lambdaQuery()
-                .orderByDesc(NoteExport::getCreatedAt)
-                .orderByDesc(NoteExport::getId)
+        List<ExportTask> rows = exportMapper.selectList(Wrappers.<ExportTask>lambdaQuery()
+                .orderByDesc(ExportTask::getCreatedAt)
+                .orderByDesc(ExportTask::getId)
                 .last("LIMIT 50"));
-        Set<Long> userIds = rows.stream().map(NoteExport::getUserId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> userIds = rows.stream().map(ExportTask::getUserId).filter(Objects::nonNull).collect(Collectors.toSet());
         Map<Long, SysUser> users = new HashMap<>();
         if (!userIds.isEmpty()) {
             for (SysUser user : userMapper.selectBatchIds(userIds)) {
@@ -128,7 +128,7 @@ public class AdminConsoleService {
             }
         }
         List<Map<String, Object>> list = new ArrayList<>();
-        for (NoteExport row : rows) {
+        for (ExportTask row : rows) {
             SysUser user = users.get(row.getUserId());
             String userLabel;
             if (user == null) {
@@ -140,10 +140,12 @@ public class AdminConsoleService {
             }
             Map<String, Object> map = new LinkedHashMap<>();
             map.put("id", row.getId());
-            map.put("exportType", row.getExportType());
-            map.put("title", row.getTitle());
+            map.put("kind", row.getKind());
+            map.put("status", row.getStatus());
             map.put("userId", row.getUserId());
             map.put("userLabel", userLabel);
+            map.put("fileSize", row.getFileSize());
+            map.put("expireAt", row.getExpireAt());
             map.put("createdAt", row.getCreatedAt());
             list.add(map);
         }

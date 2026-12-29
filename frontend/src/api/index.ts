@@ -1,4 +1,4 @@
-import { newIdempotencyKey, request } from './http'
+import { getToken, newIdempotencyKey, request } from './http'
 
 export type ExamType = 'NUM1' | 'NUM2' | 'NUM3'
 
@@ -131,6 +131,56 @@ export const noteApi = {
     request<any>('/api/notes', { method: 'POST', body }),
   update: (id: number, body: { title?: string; kpId?: number | null; personal?: string }) =>
     request<any>(`/api/notes/${id}`, { method: 'PUT', body })
+}
+
+export interface ExportTaskItem {
+  id: number
+  kind: string
+  status: string
+  params?: Record<string, any> | null
+  fileSize?: number | null
+  expireAt?: string | null
+  createdAt?: string | null
+  fileName?: string | null
+  downloadToken?: string | null
+}
+
+export const exportApi = {
+  create: (kind: string, params?: Record<string, any>) =>
+    request<ExportTaskItem>('/api/export/tasks', { method: 'POST', body: { kind, params } }),
+  tasks: (page = 1, size = 10) =>
+    request<{ list: ExportTaskItem[]; total: number; page: number; size: number; pages: number }>(
+      `/api/export/tasks?page=${page}&size=${size}`
+    ),
+  detail: (id: number) => request<ExportTaskItem>(`/api/export/tasks/${id}`),
+  remove: (id: number) => request<void>(`/api/export/tasks/${id}`, { method: 'DELETE' }),
+  async download(task: ExportTaskItem) {
+    const res = await fetch(`/api/export/tasks/${task.id}/download?token=${encodeURIComponent(task.downloadToken || '')}`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+      credentials: 'include'
+    })
+    if (!res.ok) {
+      let message = `下载失败（HTTP ${res.status}）`
+      try {
+        const body = await res.json()
+        if (body?.message) message = body.message
+      } catch {
+        // 非 JSON 响应
+      }
+      throw new Error(message)
+    }
+    const blob = await res.blob()
+    const filename = task.fileName || `export-${task.id}.${task.kind === 'MASTERY_CSV' ? 'csv' : 'pdf'}`
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    return filename
+  }
 }
 
 export const statsApi = {

@@ -2,9 +2,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import * as echarts from 'echarts'
-import { attemptApi, kpApi, masteryApi } from '../api'
+import { attemptApi, exportApi, kpApi, masteryApi } from '../api'
 import { useAuthStore } from '../stores/auth'
-import { wip } from '../utils/toast'
+import { toast, wip } from '../utils/toast'
 
 const auth = useAuthStore()
 
@@ -18,6 +18,86 @@ const freq = ref<any[]>([])
 const mastery = ref<any[]>([])
 const history = ref<any[]>([])
 const loading = ref(true)
+
+const exportTasks = ref<any[]>([])
+const exportBusy = ref('')
+const EXPORT_LABEL: Record<string, string> = {
+  MASTERY_CSV: '学情 CSV',
+  REPORT_PDF: '报告 PDF',
+  WRONG_BOOK_PDF: '错题 PDF'
+}
+const EXPORT_STATUS: Record<string, string> = {
+  PENDING: '排队中',
+  RUNNING: '生成中',
+  DONE: '有效期内',
+  FAILED: '生成失败，需重新生成',
+  EXPIRED: '已过期，需重新生成'
+}
+
+function exportKindLabel(kind: string) {
+  return EXPORT_LABEL[kind] || kind
+}
+
+function exportTime(value: any) {
+  return String(value || '').replace('T', ' ').slice(0, 16)
+}
+
+function exportMeta(task: any) {
+  const parts = [exportTime(task.createdAt)]
+  if (task.status === 'DONE' && task.fileSize != null) {
+    parts.push(`${Math.max(1, Math.round(Number(task.fileSize) / 1024))} KB`)
+  }
+  parts.push(EXPORT_STATUS[task.status] || task.status)
+  return parts.join(' · ')
+}
+
+async function loadExports() {
+  try {
+    const page = await exportApi.tasks(1, 10)
+    exportTasks.value = page?.list || []
+  } catch {
+    exportTasks.value = []
+  }
+}
+
+async function createExport(kind: string) {
+  if (exportBusy.value) return
+  exportBusy.value = kind
+  try {
+    await exportApi.create(kind)
+    toast(`已创建导出任务：${kind} · 完成后在「我的导出任务」下载`)
+    await loadExports()
+  } catch (error: any) {
+    toast(error?.message || '创建导出任务失败')
+  } finally {
+    exportBusy.value = ''
+  }
+}
+
+async function downloadTask(task: any) {
+  if (exportBusy.value) return
+  if (task.status === 'EXPIRED' || task.status === 'FAILED') {
+    await createExport(task.kind)
+    return
+  }
+  if (task.status !== 'DONE') return
+  exportBusy.value = `task-${task.id}`
+  try {
+    const fresh = await exportApi.detail(task.id)
+    if (fresh.status !== 'DONE') {
+      await loadExports()
+      toast('导出文件已过期，请重新导出')
+      return
+    }
+    const filename = await exportApi.download(fresh)
+    toast(`开始下载：${filename}（一次性令牌已消费）`)
+    await loadExports()
+  } catch (error: any) {
+    toast(error?.message || '下载失败')
+  } finally {
+    exportBusy.value = ''
+  }
+}
 
 const radarEl = ref<HTMLElement | null>(null)
 const trendEl = ref<HTMLElement | null>(null)
@@ -204,6 +284,7 @@ async function load() {
   mastery.value = results[3].status === 'fulfilled' ? (results[3].value as any[]) || [] : []
   history.value = results[4].status === 'fulfilled' ? (results[4].value as any[]) || [] : []
   loading.value = false
+  await loadExports()
   await nextTick()
   renderCharts()
 }
@@ -231,10 +312,10 @@ onBeforeUnmount(() => {
       </div>
       <p class="text-[12.5px] text-muted">全部指标按{{ auth.examType === 'NUM2' ? '数学二' : auth.examType === 'NUM3' ? '数学三' : '数学一' }}大纲统计；模考只做诊断，不计入掌握度。</p>
       <div class="ml-auto flex flex-wrap gap-2">
-        <button type="button" class="btn btn-ghost h-9" @click="wip('导出学情 CSV')">
+        <button type="button" class="btn btn-ghost h-9" :disabled="exportBusy === 'MASTERY_CSV'" @click="createExport('MASTERY_CSV')">
           <Icon icon="lucide:download" class="text-[14px]" aria-hidden="true" />导出学情 CSV
         </button>
-        <button type="button" class="btn btn-ghost h-9" @click="wip('导出报告 PDF')">
+        <button type="button" class="btn btn-ghost h-9" :disabled="exportBusy === 'REPORT_PDF'" @click="createExport('REPORT_PDF')">
           <Icon icon="lucide:file-text" class="text-[14px]" aria-hidden="true" />导出报告 PDF
         </button>
       </div>
@@ -362,7 +443,30 @@ onBeforeUnmount(() => {
         <!-- 导出任务 -->
         <div class="rounded-2xl border border-line bg-white p-5">
           <h3 class="text-[14.5px] font-semibold">我的导出任务</h3>
-          <p class="mt-3 text-[12.5px] text-muted">还没有导出任务：点击上方「导出学情 CSV / 导出报告 PDF」创建。</p>
+          <ul v-if="exportTasks.length" class="mt-3 space-y-2.5 text-[12.5px]">
+            <li v-for="task in exportTasks" :key="task.id" class="flex items-center justify-between rounded-xl border border-line-2 px-3.5 py-3">
+              <span>
+                <b class="font-medium">{{ exportKindLabel(task.kind) }}</b>
+                <span class="block text-[11.5px] text-muted">{{ exportMeta(task) }}</span>
+              </span>
+              <button
+                v-if="task.status === 'DONE'"
+                type="button"
+                class="btn btn-ghost h-7 px-2.5 text-[12px]"
+                :disabled="exportBusy === `task-${task.id}`"
+                @click="downloadTask(task)"
+              >下载</button>
+              <button
+                v-else-if="task.status === 'EXPIRED' || task.status === 'FAILED'"
+                type="button"
+                class="btn btn-ghost h-7 px-2.5 text-[12px]"
+                :disabled="exportBusy === task.kind"
+                @click="downloadTask(task)"
+              >重新生成</button>
+              <span v-else class="text-[11.5px] text-muted">生成中…</span>
+            </li>
+          </ul>
+          <p v-else class="mt-3 text-[12.5px] text-muted">还没有导出任务：点击上方「导出学情 CSV / 导出报告 PDF」创建。</p>
           <p class="mt-2 text-[11.5px] leading-relaxed text-muted">文件走一次性下载令牌，默认 24 小时过期；账号注销时一并清理。</p>
         </div>
       </div>
