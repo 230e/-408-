@@ -79,6 +79,13 @@ class ChatRequest(BaseModel):
     trigger: str = "USER"
 
 
+class PlanGenerateRequest(BaseModel):
+    targetScore: Optional[int] = None
+    dailyMinutes: Optional[int] = None
+    focusKpIds: list[int] = []
+    note: Optional[str] = None
+
+
 class PlanAdjustRequest(BaseModel):
     message: str
     draftId: Optional[int] = None
@@ -389,9 +396,9 @@ async def ask(req: ChatRequest, request: Request, user: dict = Depends(current_u
 
 
 @app.post("/api/ai/plan/generate")
-async def plan_generate(request: Request, user: dict = Depends(current_user)):
+async def plan_generate(request: Request, body: PlanGenerateRequest | None = None, user: dict = Depends(current_user)):
     check_quota(user["id"])
-    return ok(services.plan_generate(user["id"]), request)
+    return ok(services.plan_generate(user["id"], body.model_dump() if body else None), request)
 
 
 @app.put("/api/ai/plan/adjust")

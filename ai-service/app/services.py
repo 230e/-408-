@@ -138,13 +138,50 @@ def extract_memories(user_id: int, message: str, answer: str) -> None:
 # ---------------------------------------------------------------- 计划智能体
 
 
-def _plan_context(user_id: int) -> dict:
-    profile = _profile(user_id)
+def _plan_context(user_id: int, constraints: dict | None = None) -> dict:
+    """计划生成依据：目标分 / 每日可用时间 / 薄弱掌握度 / 近 7 天错题 / 到期复习 / 近 7 天完成率 / 用户备注。"""
+    constraints = constraints or {}
+    profile = dict(_profile(user_id))
+    target_score = int(constraints.get("targetScore") or profile.get("target_score") or 110)
+    daily_minutes = int(constraints.get("dailyMinutes") or profile.get("daily_minutes") or 90)
+    target_score = max(60, min(150, target_score))
+    daily_minutes = max(20, min(480, daily_minutes))
+    note = str(constraints.get("note") or "").strip()[:300]
+    focus_ids = []
+    for raw in constraints.get("focusKpIds") or []:
+        try:
+            focus_ids.append(int(raw))
+        except Exception:
+            continue
+    focus_ids = list(dict.fromkeys(focus_ids))[:6]
+    profile["target_score"] = target_score
+    profile["daily_minutes"] = daily_minutes
+
     weak = query(
         "SELECT m.kp_id, kp.name AS kp_name, m.p, kp.exam_frequency FROM mastery m "
         "JOIN knowledge_point kp ON kp.id = m.kp_id WHERE m.user_id = %s ORDER BY m.p ASC LIMIT 12",
         (user_id,),
     )
+    # 近 7 天错题本（未攻克）按考点聚合
+    wrong = query(
+        "SELECT wb.kp_id, kp.name AS kp_name, COUNT(*) AS cnt FROM wrong_book wb "
+        "LEFT JOIN knowledge_point kp ON kp.id = wb.kp_id "
+        "WHERE wb.user_id = %s AND wb.cleared = 0 AND wb.last_wrong_at >= DATE_SUB(NOW(), INTERVAL 7 DAY) "
+        "GROUP BY wb.kp_id, kp.name ORDER BY cnt DESC LIMIT 6",
+        (user_id,),
+    )
+    wrong_total_row = query_one(
+        "SELECT COUNT(*) AS c FROM wrong_book WHERE user_id = %s AND cleared = 0 "
+        "AND last_wrong_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)",
+        (user_id,),
+    )
+    focus = []
+    if focus_ids:
+        placeholders = ",".join(["%s"] * len(focus_ids))
+        focus = query(
+            f"SELECT id AS kp_id, name AS kp_name FROM knowledge_point WHERE id IN ({placeholders})",
+            tuple(focus_ids),
+        )
     tasks = query(
         "SELECT task_date, status FROM plan_task WHERE user_id = %s AND task_date >= %s",
         (user_id, (date.today() - timedelta(days=7)).isoformat()),
@@ -158,37 +195,92 @@ def _plan_context(user_id: int) -> dict:
     return {
         "profile": profile,
         "weak": weak,
+        "wrong": wrong,
+        "wrongTotal": int(wrong_total_row["c"]) if wrong_total_row else 0,
+        "focus": focus,
+        "note": note,
         "recentTotal": total,
         "recentDone": done,
         "dueReviews": int(due["c"]) if due else 0,
     }
 
 
+def _plan_basis(context: dict) -> dict:
+    return {
+        "targetScore": context["profile"].get("target_score"),
+        "dailyMinutes": context["profile"].get("daily_minutes"),
+        "note": context.get("note") or "",
+        "weakTop": [
+            {"kpId": int(w["kp_id"]), "kpName": w["kp_name"], "p": float(w["p"])}
+            for w in context["weak"][:5]
+        ],
+        "wrongTop": [
+            {"kpId": int(w["kp_id"]) if w.get("kp_id") else None, "kpName": w.get("kp_name") or "未归类", "count": int(w["cnt"])}
+            for w in context["wrong"]
+        ],
+        "wrongTotal": context["wrongTotal"],
+        "dueReviews": context["dueReviews"],
+        "recentDone": context["recentDone"],
+        "recentTotal": context["recentTotal"],
+        "focus": [{"kpId": int(f["kp_id"]), "kpName": f["kp_name"]} for f in context["focus"]],
+    }
+
+
 def _plan_prompt(context: dict) -> str:
     profile = context["profile"]
     today = date.today()
-    dates = [(today + timedelta(days=i)).isoformat() for i in range(7)]
+    weekdays = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+    dates = [f"{(today + timedelta(days=i)).isoformat()}（{weekdays[(today + timedelta(days=i)).weekday()]}）" for i in range(7)]
     weak_lines = "\n".join(
         f"- kpId={w['kp_id']} 名称={w['kp_name']} 掌握度p={w['p']} 考频={w.get('exam_frequency')}"
         for w in context["weak"]
     ) or "- （暂无掌握度数据，请从考频高的基础考点安排）"
-    return f"""请为一名考研数学学生生成未来 7 天的学习计划草案。
-学生画像：科类 {profile.get('exam_type')}，每日可投入 {profile.get('daily_minutes')} 分钟，目标分 {profile.get('target_score')}。
-近 7 天任务：共 {context['recentTotal']} 个，已完成 {context['recentDone']} 个；到期复习 {context['dueReviews']} 个。
-薄弱考点（按掌握度升序，只能从这些 kpId 中选择）：
+    wrong_lines = "\n".join(
+        f"- kpId={w['kp_id']} 名称={w['kp_name']} 近 7 天错 {w['cnt']} 题"
+        for w in context["wrong"]
+    ) or "- 近 7 天错题本暂无未攻克错题"
+    focus_lines = "、".join(f"kpId={f['kp_id']} {f['kp_name']}" for f in context["focus"]) or "无"
+    note = context.get("note") or "无"
+    completion = (
+        f"{context['recentDone']}/{context['recentTotal']}"
+        f"（{round(context['recentDone'] * 100 / context['recentTotal']) if context['recentTotal'] else 0}%）"
+    )
+    return f"""请为一名考研数学学生生成未来 7 天的学习计划草案。你必须严格依据下面这些输入来安排，不能凭空安排：
+【学生输入】
+- 目标分：{profile.get('target_score')} 分（满分 150）；科类 {profile.get('exam_type')}
+- 每日可投入时间：{profile.get('daily_minutes')} 分钟
+- 用户指定重点考点：{focus_lines}
+- 用户备注/要求（最高优先级，必须逐条满足）：{note}
+
+【学习数据】
+- 薄弱考点（mastery 升序，候选 kpId 来源）：
 {weak_lines}
-日期范围：{dates[0]} 至 {dates[-1]}。
-要求：
-1. 只输出一个 JSON 对象，不要任何解释或 Markdown 代码块。
-2. JSON 结构：{{"stages": ["BASE","REINFORCE","SPRINT"], "weeklyTasks": [{{"date":"yyyy-MM-dd","taskType":"KP_STUDY|REVIEW|VARIANT_DRILL","kpId":数字,"kpName":"考点名","estMinutes":整数}}], "roiRank": [{{"kpId":数字,"gap":数字}}]}}
-3. 每天 2 个任务，当天 estMinutes 合计不超过每日可投入时间；优先安排掌握度最低的考点，掌握度 < 0.5 时安排 VARIANT_DRILL；复习任务用 REVIEW。
-4. roiRank 按 (1-p)*考频 估算 gap，从高到低排列前 5 个。"""
+- 近 7 天错题本未攻克错题共 {context['wrongTotal']} 道，按考点分布：
+{wrong_lines}
+- 到期复习 {context['dueReviews']} 个；近 7 天任务完成率 {completion}
+- 未来 7 天日期与星期：{"、".join(dates)}
+- 学生备注里提到的「周X」必须对应上面标注了该星期的具体日期。
+
+【硬性规则】
+1. 每天安排的 estMinutes 合计不得超过每日可投入时间；若备注说明某天没空/时间少，当天必须不排或减量（按上面的星期对应）。
+2. 近 7 天错题集中的考点必须安排 VARIANT_DRILL（变式）或 REVIEW（复习）；到期复习 > 0 时本周至少安排 1 个 REVIEW 任务。
+3. 用户指定重点考点与备注中的章节/时间要求优先级最高；备注里点名要补或不要补的内容必须体现。
+4. 只能使用上面出现过的 kpId（薄弱考点/错题考点/重点考点），不得编造 kpId 或考点名。
+5. 目标分越高、当前完成率越低，任务越要聚焦高 ROI 考点（掌握度低且考频高），每天 1~3 个任务。
+6. 只输出一个 JSON 对象，不要任何解释或 Markdown 代码块。
+JSON 结构：{{"stages": ["BASE","REINFORCE","SPRINT"], "weeklyTasks": [{{"date":"yyyy-MM-dd","taskType":"KP_STUDY|REVIEW|VARIANT_DRILL","kpId":数字,"kpName":"考点名","estMinutes":整数}}], "roiRank": [{{"kpId":数字,"gap":数字}}]}}
+roiRank 按 (1-p)*考频 估算 gap，从高到低前 5 个；weeklyTasks 中每个任务可加 "why":"一句话说明依据（如 错题集中/目标分要求/备注要求）"。"""
 
 
 def _validate_draft(draft: dict, context: dict) -> dict:
     if not isinstance(draft, dict) or not isinstance(draft.get("weeklyTasks"), list):
         raise ApiError(6003, "AI 草案结构不合法", 503)
     allowed = {int(w["kp_id"]): w["kp_name"] for w in context["weak"]}
+    for w in context["wrong"]:
+        if w.get("kp_id") and int(w["kp_id"]) not in allowed:
+            allowed[int(w["kp_id"])] = w.get("kp_name") or ""
+    for f in context["focus"]:
+        allowed[int(f["kp_id"])] = f["kp_name"]
     cleaned = []
     for t in draft["weeklyTasks"]:
         if not isinstance(t, dict):
@@ -203,6 +295,7 @@ def _validate_draft(draft: dict, context: dict) -> dict:
                 "kpId": int(kp_id) if kp_id is not None else None,
                 "kpName": allowed.get(int(kp_id)) if kp_id is not None else t.get("kpName"),
                 "estMinutes": int(t.get("estMinutes") or 30),
+                "why": str(t.get("why") or "")[:80],
             }
         )
     if not cleaned:
@@ -214,17 +307,29 @@ def _validate_draft(draft: dict, context: dict) -> dict:
     }
 
 
-def plan_generate(user_id: int) -> dict:
-    context = _plan_context(user_id)
+def plan_generate(user_id: int, constraints: dict | None = None) -> dict:
+    context = _plan_context(user_id, constraints)
+    basis = _plan_basis(context)
     content, tokens_in, tokens_out = chat_prompt(
-        "你是考研数学学习规划师，只输出严格 JSON。", _plan_prompt(context), temperature=0.2
+        "你是考研数学学习规划师，只输出严格 JSON，必须遵守用户给出的目标分、每日时长与备注要求。",
+        _plan_prompt(context),
+        temperature=0.2,
     )
     draft = _validate_draft(_extract_json(content), context)
+    draft["basis"] = basis
+    reason_parts = [
+        f"目标 {basis['targetScore']} 分",
+        f"每日 {basis['dailyMinutes']} 分钟",
+        f"近 7 天错题 {basis['wrongTotal']} 道",
+        f"到期复习 {basis['dueReviews']} 个",
+    ]
+    if basis["note"]:
+        reason_parts.append(f"备注：{basis['note']}")
     draft_id = execute(
         "INSERT INTO plan_draft (user_id, `trigger`, reason, draft_json, status) VALUES (%s, 'GENERATE', %s, %s, 'PENDING')",
-        (user_id, "根据掌握度、考频与近 7 天完成率生成 7 天计划草案", json.dumps(draft, ensure_ascii=False)),
+        (user_id, "；".join(reason_parts)[:500], json.dumps(draft, ensure_ascii=False)),
     )
-    return {"draftId": draft_id, "status": "PENDING", "draft": draft, "tokensIn": tokens_in, "tokensOut": tokens_out}
+    return {"draftId": draft_id, "status": "PENDING", "draft": draft, "basis": basis, "tokensIn": tokens_in, "tokensOut": tokens_out}
 
 
 def plan_adjust(user_id: int, message: str, draft_id: int | None = None) -> dict:
@@ -250,6 +355,13 @@ def plan_adjust(user_id: int, message: str, draft_id: int | None = None) -> dict
 请按调整要求修改草案，保持 JSON 结构不变（stages / weeklyTasks / roiRank），只输出 JSON 对象。"""
     content, tokens_in, tokens_out = chat_prompt("你是考研数学学习规划师，只输出严格 JSON。", prompt, temperature=0.2)
     draft = _validate_draft(_extract_json(content), context)
+    if isinstance(row.get("draft_json"), str):
+        try:
+            old_draft = json.loads(row["draft_json"])
+            if isinstance(old_draft, dict) and old_draft.get("basis"):
+                draft["basis"] = old_draft["basis"]
+        except Exception:
+            pass
     new_id = execute(
         "INSERT INTO plan_draft (user_id, `trigger`, reason, draft_json, status) VALUES (%s, 'ADJUST', %s, %s, 'PENDING')",
         (user_id, message[:500], json.dumps(draft, ensure_ascii=False)),

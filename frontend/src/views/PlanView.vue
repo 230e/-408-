@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { aiApi, kpApi, masteryApi, planApi } from '../api'
 import { useAuthStore } from '../stores/auth'
@@ -45,6 +45,15 @@ const draftOpen = ref(false)
 const draftBusy = ref(false)
 const confirming = ref(false)
 const draftData = ref<any>(null)
+/* AI 计划生成表单：目标分 / 每日可用时间 / 重点考点 / 备注 */
+const planFormOpen = ref(false)
+const planForm = reactive({ targetScore: 110, dailyMinutes: 90, focusKpIds: [] as number[], note: '' })
+const kpOptions = computed(() =>
+  mastery.value
+    .map((row) => ({ kpId: Number(row.kpId), kpName: String(row.kpName), p: Number(row.p ?? 0.2) }))
+    .sort((a, b) => a.p - b.p)
+)
+const draftBasis = computed<any>(() => draftData.value?.basis || draftData.value?.draft?.basis || null)
 
 const plan = computed<any | null>(() => planData.value?.plan || null)
 const week = computed<any>(() => planData.value?.week || { from: '', to: '', done: 0, total: 0, days: [] })
@@ -139,14 +148,49 @@ const draftTotalMinutes = computed(() =>
   (draftData.value?.draft?.weeklyTasks || []).reduce((sum: number, t: any) => sum + Number(t.estMinutes || 0), 0)
 )
 
-async function generateDraft() {
+function openPlanForm() {
+  planForm.targetScore = Number(profile.value.targetScore ?? auth.profile?.targetScore ?? 110)
+  planForm.dailyMinutes = Number(profile.value.dailyMinutes ?? 90) || 90
+  planForm.focusKpIds = []
+  planForm.note = ''
+  planFormOpen.value = true
+}
+
+function toggleFocus(kpId: number) {
+  const index = planForm.focusKpIds.indexOf(kpId)
+  if (index >= 0) {
+    planForm.focusKpIds.splice(index, 1)
+  } else if (planForm.focusKpIds.length < 6) {
+    planForm.focusKpIds.push(kpId)
+  } else {
+    toast('重点考点最多选 6 个')
+  }
+}
+
+async function submitPlanForm() {
   if (draftBusy.value) return
+  const targetScore = Number(planForm.targetScore)
+  const dailyMinutes = Number(planForm.dailyMinutes)
+  if (!targetScore || targetScore < 60 || targetScore > 150) {
+    toast('目标分请在 60~150 之间')
+    return
+  }
+  if (!dailyMinutes || dailyMinutes < 20 || dailyMinutes > 480) {
+    toast('每日可用时间请在 20~480 分钟之间')
+    return
+  }
   draftBusy.value = true
   try {
-    const res = await aiApi.planGenerate()
+    const res = await aiApi.planGenerate({
+      targetScore,
+      dailyMinutes,
+      focusKpIds: [...planForm.focusKpIds],
+      note: planForm.note.trim()
+    })
     draftData.value = res
+    planFormOpen.value = false
     draftOpen.value = true
-    toast('AI 已生成计划草案，请确认后写入')
+    toast('AI 已按你的目标、错题与备注生成计划草案，请确认后写入')
   } catch (error: any) {
     toast(error?.message || 'AI 生成计划草案失败')
   } finally {
@@ -244,7 +288,7 @@ onMounted(load)
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn btn-ghost h-9" :disabled="draftBusy" @click="generateDraft">
+          <button type="button" class="btn btn-ghost h-9" :disabled="draftBusy" @click="openPlanForm">
             <Icon icon="lucide:refresh-cw" class="text-[14px]" aria-hidden="true" />{{ draftBusy ? 'AI 生成中…' : '重新生成计划草案' }}
           </button>
           <button type="button" class="btn btn-ghost h-9" @click="openHistory">
@@ -405,6 +449,60 @@ onMounted(load)
       </aside>
     </div>
 
+    <!-- AI 生成计划草案：先收集目标分 / 每日时长 / 重点考点 / 备注 -->
+    <div v-if="planFormOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" @click.self="planFormOpen = false">
+      <div class="flex max-h-[88vh] w-full max-w-[560px] flex-col rounded-2xl border border-line bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-label="生成 AI 计划草案">
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif text-[17px] font-semibold">生成 AI 计划草案</h3>
+          <button type="button" class="text-muted hover:text-ink" aria-label="关闭" @click="planFormOpen = false">
+            <Icon icon="lucide:x" class="text-[16px]" aria-hidden="true" />
+          </button>
+        </div>
+        <p class="mt-1 text-[12px] leading-relaxed text-muted">AI 会结合你下面填写的目标分、每日可用时间、重点考点与备注，以及近 7 天错题本、薄弱考点、到期复习和完成率来生成 7 天草案。</p>
+        <div class="mt-4 min-h-0 flex-1 space-y-3.5 overflow-y-auto pr-1">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[12px] font-medium text-ink-soft" for="plan-target">目标分（满分 150）</label>
+              <input id="plan-target" v-model.number="planForm.targetScore" type="number" min="60" max="150" class="field mt-1.5 h-10 w-full text-[13px]" />
+            </div>
+            <div>
+              <label class="block text-[12px] font-medium text-ink-soft" for="plan-minutes">每日可用时间（分钟）</label>
+              <input id="plan-minutes" v-model.number="planForm.dailyMinutes" type="number" min="20" max="480" step="10" class="field mt-1.5 h-10 w-full text-[13px]" />
+            </div>
+          </div>
+          <div>
+            <p class="text-[12px] font-medium text-ink-soft">重点补漏考点（可多选，最多 6 个；按掌握度升序）</p>
+            <div class="mt-1.5 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
+              <button
+                v-for="kp in kpOptions"
+                :key="kp.kpId"
+                type="button"
+                class="rounded-full border px-2.5 py-1 text-[12px]"
+                :class="planForm.focusKpIds.includes(kp.kpId) ? 'border-[#2e5a8f] bg-[#eef2f8] text-[#2e5a8f]' : 'border-line bg-white text-ink-soft hover:border-[#c9c2b3]'"
+                @click="toggleFocus(kp.kpId)"
+              >{{ kp.kpName }}（p={{ kp.p.toFixed(2) }}）</button>
+              <span v-if="!kpOptions.length" class="text-[12px] text-muted">暂无掌握度数据，可直接生成。</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[12px] font-medium text-ink-soft" for="plan-note">我的计划要求 / 备注（AI 必须遵守）</label>
+            <textarea
+              id="plan-note"
+              v-model="planForm.note"
+              rows="3"
+              maxlength="300"
+              class="field mt-1.5 w-full resize-none py-2.5 text-[13px] leading-6"
+              placeholder="例如：这周先把极限和导数补起来；周三晚上有课没空，当天少排一点；每科交替着学"
+            ></textarea>
+          </div>
+        </div>
+        <div class="mt-4 flex items-center justify-end gap-2 border-t border-line-2 pt-3.5">
+          <button type="button" class="btn btn-ghost h-9" @click="planFormOpen = false">取消</button>
+          <button type="button" class="btn btn-primary h-9" :disabled="draftBusy" @click="submitPlanForm">{{ draftBusy ? 'AI 生成中…' : 'AI 生成草案' }}</button>
+        </div>
+      </div>
+    </div>
+
     <!-- AI 计划草案确认（interrupt 人工确认，确认后才写正式表） -->
     <div v-if="draftOpen && draftData" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" @click.self="draftOpen = false">
       <div class="flex max-h-[86vh] w-full max-w-[640px] flex-col rounded-2xl border border-line bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-label="AI 计划草案">
@@ -423,14 +521,34 @@ onMounted(load)
           <span>预计总时长 <b class="tabular font-medium text-ink">{{ draftTotalMinutes }}</b> 分钟</span>
           <span>阶段：{{ (draftData.draft?.stages || []).join(' → ') || '—' }}</span>
         </div>
+        <div v-if="draftBasis" class="mt-3 rounded-xl border border-line-2 bg-[#faf8f2] px-3.5 py-2.5 text-[12px] leading-relaxed text-ink-soft">
+          <p class="font-medium text-ink-soft">本次生成依据（AI 按以下输入安排）</p>
+          <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+            <span>目标分 <b class="tabular font-medium text-ink">{{ draftBasis.targetScore }}</b></span>
+            <span>每日 <b class="tabular font-medium text-ink">{{ draftBasis.dailyMinutes }}</b> 分钟</span>
+            <span>近 7 天错题 <b class="tabular font-medium text-ink">{{ draftBasis.wrongTotal }}</b> 道</span>
+            <span>到期复习 <b class="tabular font-medium text-ink">{{ draftBasis.dueReviews }}</b> 个</span>
+            <span>近 7 天完成 <b class="tabular font-medium text-ink">{{ draftBasis.recentDone }}/{{ draftBasis.recentTotal }}</b></span>
+          </div>
+          <p v-if="draftBasis.wrongTop?.length" class="mt-1.5">
+            错题集中考点：<span v-for="(w, i) in draftBasis.wrongTop" :key="i" class="mr-2 inline-block">{{ w.kpName }} × {{ w.count }}</span>
+          </p>
+          <p v-if="draftBasis.focus?.length" class="mt-1">
+            指定重点：<span v-for="f in draftBasis.focus" :key="f.kpId" class="mr-2 inline-block">{{ f.kpName }}</span>
+          </p>
+          <p v-if="draftBasis.note" class="mt-1">我的要求：{{ draftBasis.note }}</p>
+        </div>
         <div class="mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
           <div v-for="day in draftDays" :key="day.date" class="mb-2.5 rounded-xl border border-line-2 px-3.5 py-2.5">
             <p class="text-[12px] font-medium text-ink-soft">{{ day.date }}</p>
             <ul class="mt-1.5 space-y-1.5">
-              <li v-for="(task, idx) in day.tasks" :key="idx" class="flex items-center justify-between gap-3 text-[12.5px]">
-                <span class="flex min-w-0 items-center gap-2">
-                  <span class="chip" :class="task.taskType === 'REVIEW' ? 'bg-[#e7f1ee] text-teal' : task.taskType === 'VARIANT_DRILL' ? 'bg-accent/10 text-accent-ink' : 'bg-[#eef2f8] text-sky'">{{ task.taskType }}</span>
-                  <span class="truncate">{{ task.kpName || `考点 #${task.kpId ?? '—'}` }}</span>
+              <li v-for="(task, idx) in day.tasks" :key="idx" class="flex items-start justify-between gap-3 text-[12.5px]">
+                <span class="flex min-w-0 flex-col">
+                  <span class="flex min-w-0 items-center gap-2">
+                    <span class="chip" :class="task.taskType === 'REVIEW' ? 'bg-[#e7f1ee] text-teal' : task.taskType === 'VARIANT_DRILL' ? 'bg-accent/10 text-accent-ink' : 'bg-[#eef2f8] text-sky'">{{ task.taskType }}</span>
+                    <span class="truncate">{{ task.kpName || `考点 #${task.kpId ?? '—'}` }}</span>
+                  </span>
+                  <span v-if="task.why" class="mt-0.5 text-[11px] leading-relaxed text-muted">{{ task.why }}</span>
                 </span>
                 <span class="tabular flex-none text-muted">{{ task.estMinutes }}′</span>
               </li>

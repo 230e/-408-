@@ -226,7 +226,8 @@ export const aiApi = {
     request<any>('/api/ai/sessions', { method: 'POST', body }),
   sessionMessages: (sessionId: number) => request<any>(`/api/ai/sessions/${sessionId}/messages`),
   deleteSession: (sessionId: number) => request<any>(`/api/ai/sessions/${sessionId}`, { method: 'DELETE' }),
-  planGenerate: () => request<any>('/api/ai/plan/generate', { method: 'POST', body: {} }),
+  planGenerate: (payload?: { targetScore?: number; dailyMinutes?: number; focusKpIds?: number[]; note?: string }) =>
+    request<any>('/api/ai/plan/generate', { method: 'POST', body: payload || {} }),
   planAdjust: (message: string, draftId?: number) =>
     request<any>('/api/ai/plan/adjust', { method: 'PUT', body: { message, draftId } }),
   exportNotes: (body: { kpId?: number; sessionId?: number; exportType: string; scope?: any }) =>
