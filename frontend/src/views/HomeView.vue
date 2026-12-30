@@ -99,7 +99,7 @@ const nextCell = computed<any | null>(() => {
 const continueTarget = computed(() => {
   const task = pendingTasks.value.find((item) => Array.isArray(item.questionIds) && item.questionIds.length)
   if (task) {
-    return { label: `继续刷题：${task.kpName || '今日任务'}`, to: `/question/${task.questionIds[0]}?entry=PLAN` }
+    return { label: `继续刷题：${task.kpName || '今日任务'}`, to: `/question/${task.questionIds[0]}?entry=PLAN&taskId=${task.taskId}` }
   }
   if (nextCell.value && paper.value) {
     return { label: `继续刷题：${paper.value.year}·${examLabel.value} Q${nextCell.value.qNo}`, to: `/question/${nextCell.value.questionId}` }
@@ -151,7 +151,7 @@ function taskDesc(task: any) {
 }
 function taskStart(task: any) {
   const ids = task.questionIds
-  return Array.isArray(ids) && ids.length ? `/question/${ids[0]}?entry=PLAN` : '/kp'
+  return Array.isArray(ids) && ids.length ? `/question/${ids[0]}?entry=PLAN&taskId=${task.taskId}` : '/kp'
 }
 function timeText(value: any) {
   return String(value || '').slice(11, 16)
@@ -318,6 +318,7 @@ onMounted(load)
                 </div>
                 <p class="mt-2 text-[14.5px] font-medium" :class="isDone(task) ? 'text-muted line-through' : ''">{{ taskTitle(task) }}</p>
                 <p class="mt-1 text-[12.5px] leading-relaxed text-ink-soft">{{ taskDesc(task) }}</p>
+                <p v-if="task.why" class="mt-1 text-[12px] leading-relaxed text-sky">安排依据：{{ task.why }}</p>
                 <details class="group mt-2 rounded-lg bg-[#faf8f2] px-3 py-2 text-[12px] text-ink-soft">
                   <summary class="cursor-pointer select-none font-medium text-ink-soft">为什么推这个任务？（规则计算，数字不经过大模型）</summary>
                   <ul class="mt-2 grid gap-1.5 sm:grid-cols-2">

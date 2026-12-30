@@ -63,13 +63,15 @@ public class AttemptService {
     private final MasteryEngine masteryEngine;
     private final GradingRules rules;
     private final RecommendService recommendService;
+    private final PlanService planService;
     private final StringRedisTemplate redis;
     private final AppProperties props;
 
     public AttemptService(QuestionMapper questionMapper, AttemptMapper attemptMapper, MasteryMapper masteryMapper,
                           KnowledgePointMapper kpMapper, WrongBookMapper wrongBookMapper,
                           ReviewScheduleMapper reviewMapper, MasteryEngine masteryEngine, GradingRules rules,
-                          RecommendService recommendService, StringRedisTemplate redis, AppProperties props) {
+                          RecommendService recommendService, PlanService planService,
+                          StringRedisTemplate redis, AppProperties props) {
         this.questionMapper = questionMapper;
         this.attemptMapper = attemptMapper;
         this.masteryMapper = masteryMapper;
@@ -79,6 +81,7 @@ public class AttemptService {
         this.masteryEngine = masteryEngine;
         this.rules = rules;
         this.recommendService = recommendService;
+        this.planService = planService;
         this.redis = redis;
         this.props = props;
     }
@@ -221,6 +224,9 @@ public class AttemptService {
             actionSummary.add("已加入错题本");
             if (ensureReviewTask(userId, primaryKp, question.getId(), existing)) {
                 actionSummary.add("已排入 " + masteryEngine.reviewIntervals().get(0) + " 天后复习");
+            }
+            if (planService.ensureWrongTask(userId, primaryKp, question.getId(), wrongType)) {
+                actionSummary.add("已自动排入今日计划（错题加练）");
             }
         }
 

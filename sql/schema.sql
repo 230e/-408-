@@ -209,6 +209,7 @@ CREATE TABLE plan_task (
   kp_id       BIGINT,
   question_ids TEXT COMMENT 'JSON 数组，今日题目清单',
   est_minutes SMALLINT,
+  why         VARCHAR(160) COMMENT '推荐理由（来自 AI 草案或自动加练原因）',
   status      VARCHAR(16) DEFAULT 'PENDING',
   finish_at   DATETIME(3),
   INDEX idx_user_date (user_id, task_date, status)

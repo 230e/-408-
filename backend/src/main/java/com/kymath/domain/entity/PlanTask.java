@@ -21,6 +21,7 @@ public class PlanTask {
     private Long kpId;
     private String questionIds;
     private Integer estMinutes;
+    private String why;
     private String status;
     private LocalDateTime finishAt;
 }

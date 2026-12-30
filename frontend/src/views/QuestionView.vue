@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
-import { aiApi, attemptApi, kpApi, masteryApi, questionApi } from '../api'
+import { aiApi, attemptApi, kpApi, masteryApi, planApi, questionApi } from '../api'
 import { renderLatex } from '../utils/latex'
 import { FORMULA_CARDS } from '../data/formulaCards'
 import { toast, wip } from '../utils/toast'
@@ -119,6 +119,19 @@ const matchedFormulas = computed(() => {
   ).slice(0, 3)
 })
 const entryPoint = computed(() => (route.query.entry === 'PLAN' ? 'PLAN' : 'PRACTICE'))
+/* 从计划任务进入（?taskId=xx）：交卷后自动把该任务标为已完成，形成「计划 → 做题 → 写回」闭环 */
+const markedTaskId = ref<number | null>(null)
+async function markPlanTaskDone() {
+  const taskId = Number(route.query.taskId)
+  if (!taskId || markedTaskId.value === taskId) return
+  markedTaskId.value = taskId
+  try {
+    await planApi.updateToday([{ taskId, status: 'DONE' }])
+    toast('任务已完成并写回计划')
+  } catch {
+    markedTaskId.value = null
+  }
+}
 const isSubjective = computed(() => qType.value === 3)
 const steps = computed<any[]>(() => q.value?.steps || [])
 const examLabel = computed(() => EXAM_LABEL[q.value?.examType] || '数学一')
@@ -335,6 +348,7 @@ async function submitObjective() {
     }
     await refreshKp()
     toast(Number(data.correct) === 1 ? '答对：已写入掌握度观测' : '答错：已加入错题本并排入复习')
+    await markPlanTaskDone()
     window.setTimeout(() => document.getElementById('q-result')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
   } catch (error: any) {
     toast(error?.message || '提交失败，请稍后重试')
@@ -381,6 +395,7 @@ async function submitSubjective() {
     }
     await refreshKp()
     toast(Number(data.stepPassRate) >= 0.8 ? '已提交：通过率达标' : '已提交：通过率未达标')
+    await markPlanTaskDone()
     window.setTimeout(() => document.getElementById('q-result')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
   } catch (error: any) {
     toast(error?.message || '提交失败，请稍后重试')

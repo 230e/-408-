@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.kymath.common.BizException;
 import com.kymath.common.ErrorCode;
 import com.kymath.common.JsonUtils;
+import com.kymath.domain.entity.Attempt;
 import com.kymath.domain.entity.KnowledgePoint;
 import com.kymath.domain.entity.PlanDraft;
 import com.kymath.domain.entity.PlanTask;
@@ -12,6 +13,7 @@ import com.kymath.domain.entity.Question;
 import com.kymath.domain.entity.ReviewSchedule;
 import com.kymath.domain.entity.StudyPlan;
 import com.kymath.domain.entity.UserProfile;
+import com.kymath.mapper.AttemptMapper;
 import com.kymath.mapper.KnowledgePointMapper;
 import com.kymath.mapper.MasteryMapper;
 import com.kymath.mapper.PlanDraftMapper;
@@ -60,13 +62,14 @@ public class PlanService {
     private final MasteryMapper masteryMapper;
     private final ReviewScheduleMapper reviewScheduleMapper;
     private final PlanDraftMapper draftMapper;
+    private final AttemptMapper attemptMapper;
     private final StringRedisTemplate redis;
 
     public PlanService(StudyPlanMapper planMapper, PlanTaskMapper taskMapper,
                        KnowledgePointMapper kpMapper, QuestionMapper questionMapper,
                        UserProfileMapper profileMapper, MasteryMapper masteryMapper,
                        ReviewScheduleMapper reviewScheduleMapper, PlanDraftMapper draftMapper,
-                       StringRedisTemplate redis) {
+                       AttemptMapper attemptMapper, StringRedisTemplate redis) {
         this.planMapper = planMapper;
         this.taskMapper = taskMapper;
         this.kpMapper = kpMapper;
@@ -75,6 +78,7 @@ public class PlanService {
         this.masteryMapper = masteryMapper;
         this.reviewScheduleMapper = reviewScheduleMapper;
         this.draftMapper = draftMapper;
+        this.attemptMapper = attemptMapper;
         this.redis = redis;
     }
 
@@ -121,6 +125,7 @@ public class PlanService {
             List<Question> questions = questionMapper.selectByKp(kp.getId(), examType, null);
             List<Long> ids = questions.stream().limit(5).map(Question::getId).toList();
             task.setQuestionIds(JsonUtils.toJson(ids));
+            task.setWhy("诊断后按考纲顺序安排");
             task.setStatus("PENDING");
             taskMapper.insert(task);
             tasks.add(taskMap(task, kp.getName()));
@@ -204,11 +209,59 @@ public class PlanService {
         }
         long done = tasks.stream().filter(t -> "DONE".equals(t.getStatus())).count();
 
+        // 周目标量化：掌握考点数 / 刷题数 / 消灭错题任务数 / 时长
+        Set<Long> kpAll = new LinkedHashSet<>();
+        Set<Long> kpDone = new LinkedHashSet<>();
+        Set<Long> questionAll = new LinkedHashSet<>();
+        int wrongTarget = 0;
+        int wrongDone = 0;
+        int minutesTarget = 0;
+        int minutesDone = 0;
+        for (PlanTask task : tasks) {
+            boolean isDone = "DONE".equals(task.getStatus());
+            if (task.getKpId() != null) {
+                kpAll.add(task.getKpId());
+                if (isDone) {
+                    kpDone.add(task.getKpId());
+                }
+            }
+            List<Long> qids = JsonUtils.parse(task.getQuestionIds(), new TypeReference<List<Long>>() {
+            });
+            if (qids != null) {
+                questionAll.addAll(qids);
+            }
+            if ("REVIEW".equals(task.getTaskType()) || "VARIANT_DRILL".equals(task.getTaskType())) {
+                wrongTarget++;
+                if (isDone) {
+                    wrongDone++;
+                }
+            }
+            int est = task.getEstMinutes() == null ? 0 : task.getEstMinutes();
+            minutesTarget += est;
+            if (isDone) {
+                minutesDone += est;
+            }
+        }
+        long weekAttempts = attemptMapper.selectCount(Wrappers.<Attempt>lambdaQuery()
+                .eq(Attempt::getUserId, userId)
+                .ge(Attempt::getCreatedAt, monday.atStartOfDay())
+                .lt(Attempt::getCreatedAt, monday.plusDays(7).atStartOfDay()));
+        Map<String, Object> goals = new LinkedHashMap<>();
+        goals.put("kpTarget", kpAll.size());
+        goals.put("kpDone", kpDone.size());
+        goals.put("questionTarget", questionAll.size());
+        goals.put("questionDone", weekAttempts);
+        goals.put("wrongTarget", wrongTarget);
+        goals.put("wrongDone", wrongDone);
+        goals.put("minutesTarget", minutesTarget);
+        goals.put("minutesDone", minutesDone);
+
         Map<String, Object> week = new LinkedHashMap<>();
         week.put("from", monday);
         week.put("to", sunday);
         week.put("done", done);
         week.put("total", tasks.size());
+        week.put("goals", goals);
         week.put("days", days);
 
         Map<String, Object> planMap = null;
@@ -253,11 +306,65 @@ public class PlanService {
             task.setStatus(status);
             task.setFinishAt("DONE".equals(status) ? java.time.LocalDateTime.now() : null);
             taskMapper.updateById(task);
+            // 完成 REVIEW 任务时联动到期复习点，避免同一复习做两遍
+            if ("DONE".equals(status) && "REVIEW".equals(task.getTaskType()) && task.getKpId() != null) {
+                ReviewSchedule due = reviewScheduleMapper.selectOne(Wrappers.<ReviewSchedule>lambdaQuery()
+                        .eq(ReviewSchedule::getUserId, userId)
+                        .eq(ReviewSchedule::getKpId, task.getKpId())
+                        .eq(ReviewSchedule::getStatus, "PENDING")
+                        .orderByAsc(ReviewSchedule::getDueAt)
+                        .last("LIMIT 1"));
+                if (due != null) {
+                    due.setStatus("DONE");
+                    reviewScheduleMapper.updateById(due);
+                }
+            }
             updated++;
         }
         Map<String, Object> result = today(userId);
         result.put("updated", updated);
         return result;
+    }
+
+    /**
+     * 错题自动进计划：交卷答错时，若今天还没有该考点的待完成任务，自动追加一个变式加练任务（今日上限 4 个）。
+     */
+    @Transactional
+    public boolean ensureWrongTask(Long userId, Long kpId, Long questionId, String wrongType) {
+        if (kpId == null) {
+            return false;
+        }
+        LocalDate today = LocalDate.now();
+        List<PlanTask> todayTasks = taskMapper.selectList(Wrappers.<PlanTask>lambdaQuery()
+                .eq(PlanTask::getUserId, userId)
+                .eq(PlanTask::getTaskDate, today));
+        for (PlanTask task : todayTasks) {
+            if ("PENDING".equals(task.getStatus()) && kpId.equals(task.getKpId())) {
+                return false;
+            }
+        }
+        if (todayTasks.size() >= 4) {
+            return false;
+        }
+        StudyPlan plan = planMapper.selectOne(Wrappers.<StudyPlan>lambdaQuery()
+                .eq(StudyPlan::getUserId, userId)
+                .orderByDesc(StudyPlan::getVersion)
+                .last("LIMIT 1"));
+        if (plan == null) {
+            return false;
+        }
+        PlanTask task = new PlanTask();
+        task.setPlanId(plan.getId());
+        task.setUserId(userId);
+        task.setTaskDate(today);
+        task.setTaskType("VARIANT_DRILL");
+        task.setKpId(kpId);
+        task.setQuestionIds(JsonUtils.toJson(List.of(questionId)));
+        task.setEstMinutes(20);
+        task.setWhy("刚做错的错题自动加练" + (wrongType == null ? "" : "（" + wrongType + "）"));
+        task.setStatus("PENDING");
+        taskMapper.insert(task);
+        return true;
     }
 
     /**
@@ -366,6 +473,7 @@ public class PlanService {
             task.setTaskType("REVIEW");
             task.setKpId(firstDue == null ? null : firstDue.getKpId());
             task.setEstMinutes(overloaded ? 15 : 20);
+            task.setWhy("到期复习点优先");
             task.setStatus("PENDING");
             taskMapper.insert(task);
             created++;
@@ -389,6 +497,7 @@ public class PlanService {
                     task.setKpId(kpId);
                     task.setQuestionIds(JsonUtils.toJson(ids));
                     task.setEstMinutes(overloaded ? 20 : Math.max(20, dailyMinutes / 3));
+                    task.setWhy("最薄弱考点补漏");
                     task.setStatus("PENDING");
                     taskMapper.insert(task);
                     created++;
@@ -562,6 +671,12 @@ public class PlanService {
         newPlan.setVersion(latest == null ? 1 : latest.getVersion() + 1);
         planMapper.insert(newPlan);
 
+        // 新草案取代今天及以后未完成的旧任务，避免新旧叠加；已完成任务保留作历史
+        taskMapper.delete(Wrappers.<PlanTask>lambdaQuery()
+                .eq(PlanTask::getUserId, userId)
+                .ge(PlanTask::getTaskDate, today)
+                .eq(PlanTask::getStatus, "PENDING"));
+
         int created = 0;
         for (Object item : weekly) {
             if (!(item instanceof Map<?, ?> raw)) {
@@ -587,9 +702,31 @@ public class PlanService {
             }
             Object est = raw.get("estMinutes");
             task.setEstMinutes(est instanceof Number number ? Math.max(10, number.intValue()) : 30);
-            if ("VARIANT_DRILL".equals(task.getTaskType()) && kpId != null) {
-                List<Question> questions = questionMapper.selectByKp(kpId, examType, null);
-                task.setQuestionIds(JsonUtils.toJson(questions.stream().limit(3).map(Question::getId).toList()));
+            if (raw.get("why") != null) {
+                String why = String.valueOf(raw.get("why"));
+                task.setWhy(why.length() > 160 ? why.substring(0, 160) : why);
+            }
+            // 所有任务都挂上可做的题目：REVIEW 优先到期复习题，其余按考点取 3 题
+            if (kpId != null) {
+                List<Long> ids = new ArrayList<>();
+                if ("REVIEW".equals(task.getTaskType())) {
+                    List<ReviewSchedule> dueList = reviewScheduleMapper.selectList(Wrappers.<ReviewSchedule>lambdaQuery()
+                            .eq(ReviewSchedule::getUserId, userId)
+                            .eq(ReviewSchedule::getKpId, kpId)
+                            .eq(ReviewSchedule::getStatus, "PENDING")
+                            .orderByAsc(ReviewSchedule::getDueAt)
+                            .last("LIMIT 3"));
+                    for (ReviewSchedule rs : dueList) {
+                        if (rs.getQuestionId() != null) {
+                            ids.add(rs.getQuestionId());
+                        }
+                    }
+                }
+                if (ids.isEmpty()) {
+                    List<Question> questions = questionMapper.selectByKp(kpId, examType, null);
+                    ids = questions.stream().limit(3).map(Question::getId).toList();
+                }
+                task.setQuestionIds(JsonUtils.toJson(ids));
             }
             task.setStatus("PENDING");
             taskMapper.insert(task);
@@ -630,6 +767,7 @@ public class PlanService {
         map.put("questionIds", JsonUtils.parse(task.getQuestionIds(), new com.fasterxml.jackson.core.type.TypeReference<List<Long>>() {
         }));
         map.put("estMinutes", task.getEstMinutes());
+        map.put("why", task.getWhy());
         map.put("status", task.getStatus());
         map.put("finishAt", task.getFinishAt());
         return map;

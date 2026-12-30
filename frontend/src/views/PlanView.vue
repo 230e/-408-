@@ -54,6 +54,7 @@ const kpOptions = computed(() =>
     .sort((a, b) => a.p - b.p)
 )
 const draftBasis = computed<any>(() => draftData.value?.basis || draftData.value?.draft?.basis || null)
+const goals = computed<any>(() => week.value?.goals || null)
 
 const plan = computed<any | null>(() => planData.value?.plan || null)
 const week = computed<any>(() => planData.value?.week || { from: '', to: '', done: 0, total: 0, days: [] })
@@ -133,6 +134,21 @@ function taskLabel(task: any) {
   const minutes = task.estMinutes ? ` ${task.estMinutes}′` : ''
   const done = task.status === 'DONE' ? ' ✓' : ''
   return `${task.taskType || 'TASK'}${name}${minutes}${done}`
+}
+function taskStart(task: any) {
+  const ids = task.questionIds
+  return Array.isArray(ids) && ids.length ? `/question/${ids[0]}?entry=PLAN&taskId=${task.taskId}` : '/kp'
+}
+function dayStart(day: any) {
+  const task = (day.tasks || []).find(
+    (t: any) => t.status !== 'DONE' && Array.isArray(t.questionIds) && t.questionIds.length
+  )
+  return task ? taskStart(task) : '/home'
+}
+function goalPercent(done: any, target: any) {
+  const t = Number(target || 0)
+  if (!t) return 0
+  return Math.min(100, Math.round((Number(done || 0) / t) * 100))
 }
 const draftDays = computed<any[]>(() => {
   const tasks = draftData.value?.draft?.weeklyTasks || []
@@ -337,6 +353,38 @@ onMounted(load)
             <span class="chip bg-[#f1eee6] text-ink-soft">本周完成 {{ weekDone }} / {{ weekTotal }} 个任务</span>
           </div>
 
+          <!-- 周目标量化：一周学多少 -->
+          <div v-if="goals" class="grid grid-cols-2 gap-2 border-b border-line px-5 py-3 sm:grid-cols-4">
+            <div class="rounded-xl bg-[#faf8f2] px-3 py-2">
+              <p class="text-[11.5px] text-muted">掌握考点</p>
+              <p class="tabular mt-0.5 text-[15px] font-semibold">
+                {{ goals.kpDone }}<span class="text-[12px] font-normal text-muted"> / {{ goals.kpTarget }}</span>
+              </p>
+              <div class="mbar mt-1.5"><span :style="{ width: `${goalPercent(goals.kpDone, goals.kpTarget)}%`, background: '#16202f' }"></span></div>
+            </div>
+            <div class="rounded-xl bg-[#faf8f2] px-3 py-2">
+              <p class="text-[11.5px] text-muted">本周刷题</p>
+              <p class="tabular mt-0.5 text-[15px] font-semibold">
+                {{ goals.questionDone }}<span class="text-[12px] font-normal text-muted"> / {{ goals.questionTarget }}</span>
+              </p>
+              <div class="mbar mt-1.5"><span :style="{ width: `${goalPercent(goals.questionDone, goals.questionTarget)}%`, background: '#2e5a8f' }"></span></div>
+            </div>
+            <div class="rounded-xl bg-[#faf8f2] px-3 py-2">
+              <p class="text-[11.5px] text-muted">消灭错题任务</p>
+              <p class="tabular mt-0.5 text-[15px] font-semibold">
+                {{ goals.wrongDone }}<span class="text-[12px] font-normal text-muted"> / {{ goals.wrongTarget }}</span>
+              </p>
+              <div class="mbar mt-1.5"><span :style="{ width: `${goalPercent(goals.wrongDone, goals.wrongTarget)}%`, background: '#c2402a' }"></span></div>
+            </div>
+            <div class="rounded-xl bg-[#faf8f2] px-3 py-2">
+              <p class="text-[11.5px] text-muted">学习时长（分钟）</p>
+              <p class="tabular mt-0.5 text-[15px] font-semibold">
+                {{ goals.minutesDone }}<span class="text-[12px] font-normal text-muted"> / {{ goals.minutesTarget }}</span>
+              </p>
+              <div class="mbar mt-1.5"><span :style="{ width: `${goalPercent(goals.minutesDone, goals.minutesTarget)}%`, background: '#b4791a' }"></span></div>
+            </div>
+          </div>
+
           <p v-if="loading" class="px-5 py-4 text-[12.5px] text-muted">正在加载本周计划…</p>
 
           <ul v-else-if="weekTotal" class="divide-y divide-[#efebe3]">
@@ -351,10 +399,19 @@ onMounted(load)
                 <span class="block text-[11.5px] text-muted">{{ mmdd(day.date) }}</span>
               </div>
               <div class="flex min-w-0 flex-1 flex-wrap gap-2">
-                <span v-for="task in day.tasks" :key="task.taskId" class="chip" :class="taskChipClass(task, day)">{{ taskLabel(task) }}</span>
+                <template v-for="task in day.tasks" :key="task.taskId">
+                  <router-link
+                    v-if="task.status !== 'DONE' && Array.isArray(task.questionIds) && task.questionIds.length"
+                    :to="taskStart(task)"
+                    class="chip transition hover:ring-1 hover:ring-[#c9c2b3]"
+                    :class="taskChipClass(task, day)"
+                    :title="task.why || '点击去做题，交卷后自动完成该任务'"
+                  >{{ taskLabel(task) }} →</router-link>
+                  <span v-else class="chip" :class="taskChipClass(task, day)" :title="task.why || ''">{{ taskLabel(task) }}</span>
+                </template>
                 <span v-if="!day.tasks.length" class="text-[11.5px] text-muted">无任务</span>
               </div>
-              <router-link v-if="day.isToday && day.tasks.length" to="/home" class="btn btn-ghost h-8 px-3 text-[12.5px]">去完成</router-link>
+              <router-link v-if="day.isToday && day.tasks.length" :to="dayStart(day)" class="btn btn-ghost h-8 px-3 text-[12.5px]">去完成</router-link>
             </li>
           </ul>
 
