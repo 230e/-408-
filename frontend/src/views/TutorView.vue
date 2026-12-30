@@ -60,6 +60,7 @@ function selectThread(kpId: number) {
 const MEMORY_META: Record<string, { tag: string; cls: string }> = {
   FACT: { tag: '事实', cls: 'bg-[#eef2f8] text-sky' },
   PREFERENCE: { tag: '偏好', cls: 'bg-[#fdf3e1] text-[#7a5010]' },
+  STUBBORN_MISTAKE: { tag: '顽固错点', cls: 'bg-accent/10 text-accent-ink' },
   STUBBORN: { tag: '顽固错点', cls: 'bg-accent/10 text-accent-ink' }
 }
 const memories = ref<any[]>([])

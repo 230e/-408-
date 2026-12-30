@@ -49,7 +49,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/actuator/health", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/kp/tree").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/internal/**").denyAll()
+                        // 内部接口由 InternalController 校验 X-Internal-Token；生产由 Nginx deny all 对外拦截
+                        .requestMatchers("/api/internal/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) -> write(res, ErrorCode.UNAUTHENTICATED))

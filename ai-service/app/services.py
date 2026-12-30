@@ -65,6 +65,76 @@ def delete_memory(user_id: int, memory_id: int) -> dict:
     return {"id": memory_id, "deleted": True}
 
 
+def _feedback_to_app(payload: dict) -> dict | None:
+    """调用 Java 内部回流接口（唯一写出口）；失败返回 None 由调用方降级。"""
+    import httpx
+
+    try:
+        resp = httpx.post(
+            f"{settings.app_base_url}/api/internal/agent/feedback",
+            json=payload,
+            headers={"X-Internal-Token": settings.internal_token},
+            timeout=5,
+        )
+        body = resp.json()
+        if isinstance(body, dict) and body.get("code") == 0:
+            return body.get("data")
+    except Exception:
+        pass
+    return None
+
+
+def extract_memories(user_id: int, message: str, answer: str) -> None:
+    """答疑后异步沉淀长期记忆（FACT / PREFERENCE / STUBBORN_MISTAKE），经 Java feedback 落库。"""
+    text = (message or "").strip()
+    if len(text) < 6 or not llm_available():
+        return
+    prompt = f"""从下面这轮考研数学答疑对话中抽取最多 2 条值得长期记住的学生信息（没有则输出 []）。
+只输出 JSON 数组，元素形如 {{"kind":"FACT|PREFERENCE|STUBBORN_MISTAKE","content":"一句话，不超过 40 字"}}。
+规则：FACT=学生的目标/科类/基础等客观事实；PREFERENCE=学习偏好或要求（如希望先给提示）；STUBBORN_MISTAKE=反复出错的知识点或错误习惯。不要抽取题目内容本身；不要编造。
+学生消息：{text[:300]}
+助手回答摘要：{answer[:300]}"""
+    try:
+        content, _, _ = chat_prompt("你负责抽取长期记忆，只输出 JSON 数组。", prompt, temperature=0.1)
+    except Exception:
+        return
+    try:
+        raw = content.strip()
+        raw = re.sub(r"^```[a-zA-Z]*\s*", "", raw)
+        raw = re.sub(r"\s*```$", "", raw)
+        start = raw.find("[")
+        end = raw.rfind("]")
+        if start < 0 or end <= start:
+            return
+        items = json.loads(raw[start : end + 1])
+    except Exception:
+        return
+    actions = []
+    for it in items[:2]:
+        if not isinstance(it, dict):
+            continue
+        kind = str(it.get("kind") or "FACT").upper()
+        if kind not in ("FACT", "PREFERENCE", "STUBBORN_MISTAKE"):
+            kind = "FACT"
+        content_text = str(it.get("content") or "").strip()[:80]
+        if content_text:
+            actions.append({"type": "UPSERT_MEMORY", "kind": kind, "content": content_text})
+    if not actions:
+        return
+    result = _feedback_to_app({"userId": user_id, "traceId": "", "actions": actions})
+    if result is None:
+        # Java 不可用时降级直写（本地开发容错），幂等按 uid+kind+content 判重
+        for action in actions:
+            try:
+                execute(
+                    "INSERT INTO agent_memory (user_id, kind, content) SELECT %s, %s, %s FROM DUAL "
+                    "WHERE NOT EXISTS (SELECT 1 FROM agent_memory WHERE user_id = %s AND kind = %s AND content = %s)",
+                    (user_id, action["kind"], action["content"], user_id, action["kind"], action["content"]),
+                )
+            except Exception:
+                pass
+
+
 # ---------------------------------------------------------------- 计划智能体
 
 

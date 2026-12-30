@@ -278,6 +278,17 @@ def finalize_node(state: TutorState) -> dict:
                 int(call.get("latencyMs") or 0),
             ),
         )
+    # 异步沉淀长期记忆（不阻塞答疑响应；失败不影响主流程）
+    if not state.get("refused") and state.get("answer"):
+        import threading
+
+        from . import services
+
+        threading.Thread(
+            target=services.extract_memories,
+            args=(uid, state.get("message", ""), state.get("answer", "")),
+            daemon=True,
+        ).start()
     return {}
 
 

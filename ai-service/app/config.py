@@ -19,6 +19,8 @@ class Settings:
 
     jwt_secret: str = os.getenv("JWT_SECRET", "kymath-dev-secret-please-override-in-prod-0123456789")
     internal_token: str = os.getenv("INTERNAL_TOKEN", "kymath-internal-dev-token")
+    # Java 业务服务地址：AI 回流唯一出口 POST /api/internal/agent/feedback
+    app_base_url: str = os.getenv("APP_BASE_URL", "http://127.0.0.1:8081").rstrip("/")
 
     db_host: str = os.getenv("DB_HOST", "127.0.0.1")
     db_port: int = int(os.getenv("DB_PORT", "3306"))
