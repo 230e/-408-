@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
-import { attemptApi, kpApi, masteryApi, questionApi } from '../api'
+import { aiApi, attemptApi, kpApi, masteryApi, questionApi } from '../api'
 import { renderLatex } from '../utils/latex'
 import { FORMULA_CARDS } from '../data/formulaCards'
 import { toast, wip } from '../utils/toast'
@@ -48,6 +48,63 @@ const rates = reactive<Record<number, string>>({})
 const keyExprs = reactive<Record<number, string>>({})
 const hideSteps = ref(false)
 const bookmarked = ref(false)
+
+/* 问智能体：真实 /api/ai/ask（带 questionId / attemptId / stuckStepNo，thread 按题目续接） */
+const aiOpen = ref(false)
+const aiLoading = ref(false)
+const aiInput = ref('')
+const aiThreadId = ref('')
+const aiMessages = ref<{ role: 'USER' | 'ASSISTANT'; content: string; guideRound?: number; citations?: string[] }[]>([])
+
+async function askAi(message?: string) {
+  const text = (message ?? aiInput.value).trim()
+  if (!text || aiLoading.value || !q.value) return
+  if (message === undefined) aiInput.value = ''
+  aiOpen.value = true
+  aiMessages.value.push({ role: 'USER', content: text })
+  aiLoading.value = true
+  try {
+    const res = await aiApi.ask({
+      questionId: Number(q.value.id),
+      attemptId: objectiveResult.value?.attemptId ?? subjectiveResult.value?.attemptId ?? undefined,
+      stuckStepNo: subjectiveResult.value?.stuckStepNo ?? undefined,
+      entryPoint: entryPoint.value,
+      message: text,
+      threadId: aiThreadId.value || undefined
+    })
+    aiThreadId.value = res?.threadId || aiThreadId.value
+    aiMessages.value.push({
+      role: 'ASSISTANT',
+      content: res?.hint || '',
+      guideRound: Number(res?.guideRound || 1),
+      citations: res?.citations || []
+    })
+  } catch (error: any) {
+    aiMessages.value.push({ role: 'ASSISTANT', content: `答疑失败：${error?.message || 'AI 服务不可用'}` })
+    toast(error?.message || 'AI 答疑失败')
+  } finally {
+    aiLoading.value = false
+  }
+}
+
+async function exportAiNote() {
+  const kpId = q.value?.kpIds?.[0]
+  if (!kpId) {
+    toast('该题未关联考点，无法生成 AI 笔记')
+    return
+  }
+  try {
+    const res = await aiApi.exportNotes({
+      kpId,
+      exportType: 'MARKDOWN',
+      scope: { includeSteps: true, includePitfalls: true, includePersonalNote: true }
+    })
+    toast(`已生成 AI 笔记（引用 ${res?.citations?.length ?? 0} 条）`)
+    if (res?.downloadUrl) window.open(res.downloadUrl, '_blank')
+  } catch (error: any) {
+    toast(error?.message || '导出笔记失败')
+  }
+}
 
 const startedAt = ref(Date.now())
 const now = ref(Date.now())
@@ -522,8 +579,8 @@ onBeforeUnmount(() => {
             <button type="button" class="btn btn-primary h-10 px-5" :disabled="submitting || submitted || !steps.length" @click="submitSubjective">
               {{ submitting ? '正在提交…' : submitted ? '已提交' : '提交本题' }}
             </button>
-            <button type="button" class="btn btn-ghost h-10" @click="wip('AI 专属解答')">
-              <Icon icon="lucide:sparkles" class="text-[15px] text-sky" aria-hidden="true" />这步没懂，问智能体
+            <button type="button" class="btn btn-ghost h-10" :disabled="aiLoading" @click="askAi('这步我没懂，请引导我')">
+              <Icon icon="lucide:sparkles" class="text-[15px] text-sky" aria-hidden="true" />{{ aiLoading ? '智能体思考中…' : '这步没懂，问智能体' }}
             </button>
             <p class="text-[12.5px] text-muted">提交后写入作答记录，并按步骤通过率折算一次掌握度观测。</p>
           </div>
@@ -577,7 +634,7 @@ onBeforeUnmount(() => {
             <div class="mt-4 flex flex-wrap items-center gap-2 border-t pt-4" :class="passRatePass ? 'border-[#cfe3de]' : 'border-[#f0d9d1]'">
               <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="reviewToast">加入错题本 / 复习状态</button>
               <router-link to="/wrong" class="btn btn-ghost h-8 px-3 text-[12.5px]">去错题本</router-link>
-              <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="wip('导出笔记')">导出笔记</button>
+              <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="exportAiNote">导出笔记</button>
               <button type="button" class="btn btn-primary h-8 px-3 text-[12.5px]" @click="goSibling(nextCell)">
                 {{ nextCell ? `下一题：第 ${nextCell.qNo} 题` : '下一题' }}
               </button>
@@ -622,8 +679,8 @@ onBeforeUnmount(() => {
             <button type="button" class="btn btn-primary h-10 px-5" :disabled="submitting || submitted" @click="submitObjective">
               {{ submitting ? '正在提交…' : submitted ? '已提交' : '提交答案' }}
             </button>
-            <button type="button" class="btn btn-ghost h-10" @click="wip('AI 专属解答')">
-              <Icon icon="lucide:sparkles" class="text-[15px] text-sky" aria-hidden="true" />问智能体
+            <button type="button" class="btn btn-ghost h-10" :disabled="aiLoading" @click="askAi('这道题我不知道怎么下手，请给点提示')">
+              <Icon icon="lucide:sparkles" class="text-[15px] text-sky" aria-hidden="true" />{{ aiLoading ? '智能体思考中…' : '问智能体' }}
             </button>
           </div>
 
@@ -701,15 +758,31 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <p class="mt-3 text-[12.5px] leading-relaxed text-ink-soft">带上你的作答、卡住的步骤与本考点近 7 次错因发问；服务端自动补全上下文，你只传 ids。</p>
-          <button type="button" class="btn btn-primary mt-4 h-9 w-full" @click="wip('AI 专属解答')">
-            <Icon icon="lucide:message-square" class="text-[15px]" aria-hidden="true" />一键专属解答
+          <button type="button" class="btn btn-primary mt-4 h-9 w-full" :disabled="aiLoading" @click="askAi('请一步步引导我解决这道题')">
+            <Icon icon="lucide:message-square" class="text-[15px]" aria-hidden="true" />{{ aiLoading ? '智能体思考中…' : '一键专属解答' }}
           </button>
           <ol class="mt-4 space-y-2 text-[12px] text-muted">
             <li class="flex items-center gap-2"><span class="grid size-4 place-items-center rounded-full bg-[#f1eee6] text-[10px] font-semibold">1</span>思路提示：该用哪个定理 / 公式</li>
             <li class="flex items-center gap-2"><span class="grid size-4 place-items-center rounded-full bg-[#f1eee6] text-[10px] font-semibold">2</span>分步框架：不给数值</li>
             <li class="flex items-center gap-2"><span class="grid size-4 place-items-center rounded-full bg-[#f1eee6] text-[10px] font-semibold">3</span>完整解析 + 陷阱 + 模板</li>
           </ol>
-          <p class="mt-3 rounded-lg bg-[#faf8f2] px-3 py-2 text-[11.5px] leading-relaxed text-muted">AI 服务本期未接入，智能体入口建设中。</p>
+          <div v-if="aiOpen" class="mt-3 space-y-2.5">
+            <div v-for="(msg, index) in aiMessages" :key="index">
+              <p v-if="msg.role === 'USER'" class="ml-auto w-fit max-w-[92%] rounded-xl rounded-br-md bg-ink px-3 py-2 text-[12.5px] leading-relaxed text-white" v-html="renderLatex(msg.content)"></p>
+              <div v-else class="rounded-xl border border-line-2 bg-[#faf8f2] px-3 py-2.5">
+                <p v-if="msg.guideRound" class="mb-1 text-[11px] text-muted">第 {{ msg.guideRound }} 轮{{ msg.guideRound >= 3 ? ' · 完整解析' : ' · 引导提示' }}</p>
+                <div class="text-[12.5px] leading-7 text-ink-soft" v-html="renderLatex(msg.content)"></div>
+                <p v-if="msg.citations?.length" class="mt-1.5 text-[11px] text-muted">引用：{{ msg.citations.map((c) => `[${c}]`).join(' ') }}</p>
+              </div>
+            </div>
+            <p v-if="aiLoading" class="text-[12px] text-muted">AI 正在检索题库并组织回答…</p>
+          </div>
+          <form class="mt-3 flex items-center gap-2" @submit.prevent="askAi()">
+            <label class="sr-only" for="q-ai-input">继续追问</label>
+            <input id="q-ai-input" v-model="aiInput" type="text" class="field h-9 flex-1 text-[12.5px]" placeholder="继续追问，或描述卡住的地方" :disabled="aiLoading" />
+            <button type="submit" class="btn btn-ghost h-9 px-3 text-[12.5px]" :disabled="aiLoading || !aiInput.trim()">发送</button>
+          </form>
+          <p class="mt-2 rounded-lg bg-[#faf8f2] px-3 py-2 text-[11.5px] leading-relaxed text-muted">回答基于题库与解析检索生成（DeepSeek），以真题答案与本站解析为准。</p>
         </section>
 
         <section class="rounded-2xl border border-line bg-white p-5">

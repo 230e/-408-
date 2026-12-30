@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { kpApi, masteryApi } from '../api'
 import { useAuthStore } from '../stores/auth'
@@ -7,6 +8,7 @@ import { renderLatex } from '../utils/latex'
 import { toast, wip } from '../utils/toast'
 
 const auth = useAuthStore()
+const router = useRouter()
 
 interface KpNode {
   id: number
@@ -238,7 +240,7 @@ onMounted(load)
                   </div>
                 </div>
                 <div class="flex flex-none flex-wrap items-center gap-2">
-                  <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="wip('AI 专属解答')">
+                  <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="router.push({ path: '/tutor', query: { kpId: kp.id } })">
                     <Icon icon="lucide:sparkles" class="text-[14px] text-sky" aria-hidden="true" />问这个考点
                   </button>
                   <router-link to="/practice" class="btn btn-ghost h-8 px-3 text-[12.5px]">做关联真题</router-link>

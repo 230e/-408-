@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { aiApi, masteryApi } from '../api'
 import { useAuthStore } from '../stores/auth'
@@ -7,6 +8,7 @@ import { renderLatex } from '../utils/latex'
 import { toast } from '../utils/toast'
 
 const auth = useAuthStore()
+const route = useRoute()
 
 const EXAM_LABEL: Record<string, string> = { NUM1: '数学一', NUM2: '数学二', NUM3: '数学三' }
 const examLabel = computed(() => EXAM_LABEL[auth.examType] || '数学一')
@@ -185,7 +187,14 @@ onMounted(async () => {
       .sort((a, b) => Number(a.p) - Number(b.p))
       .slice(0, 5)
       .map((row) => ({ kpId: Number(row.kpId), kpName: String(row.kpName), p: Number(row.p || 0) }))
-    if (weakTop.value.length) {
+    const queryKp = Number(route.query.kpId || 0)
+    const hit = queryKp ? masteryRows.value.find((row) => Number(row.kpId) === queryKp) : null
+    if (hit && !weakTop.value.some((item) => item.kpId === queryKp)) {
+      weakTop.value.unshift({ kpId: queryKp, kpName: String(hit.kpName), p: Number(hit.p || 0) })
+    }
+    if (hit) {
+      activeKpId.value = queryKp
+    } else if (weakTop.value.length) {
       activeKpId.value = weakTop.value[0].kpId
     }
   } catch {

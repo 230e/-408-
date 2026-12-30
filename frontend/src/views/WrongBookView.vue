@@ -234,7 +234,7 @@ onMounted(async () => {
               <button type="button" class="btn btn-primary h-8 px-3 text-[12.5px]" @click="router.push(`/question/${item.questionId}`)">
                 {{ item.cleared ? '再看一遍' : '遮住答案重做' }}
               </button>
-              <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="wip('AI 专属解答')">
+              <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="router.push({ path: '/tutor', query: { kpId: item.kpId } })">
                 <Icon icon="lucide:sparkles" class="text-[14px] text-sky" aria-hidden="true" />为什么错
               </button>
               <button type="button" class="btn btn-quiet h-8 px-2.5 text-[12.5px]" @click="wip('改归因')">改归因</button>

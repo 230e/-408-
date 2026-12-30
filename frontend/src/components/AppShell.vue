@@ -223,7 +223,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
           <Icon icon="lucide:calendar-days" class="text-[14px] text-accent" aria-hidden="true" />
           <span>距初试 <b class="tabular font-semibold text-ink">{{ daysLeft }}</b> 天</span>
         </button>
-        <button type="button" class="tb-chip" title="AI 日配额" @click="wip('AI 专属解答')">
+        <button type="button" class="tb-chip" title="AI 日配额" @click="router.push('/tutor')">
           <Icon icon="lucide:sparkles" class="text-[14px] text-[#2e5a8f]" aria-hidden="true" />
           <span>AI 额度 <b class="tabular font-semibold text-ink">30</b>/30</span>
         </button>

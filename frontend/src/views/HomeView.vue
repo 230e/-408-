@@ -330,7 +330,7 @@ onMounted(load)
                 </details>
                 <div v-if="!isDone(task)" class="mt-3 flex flex-wrap gap-2">
                   <router-link :to="taskStart(task)" class="btn btn-primary h-8 px-3 text-[12.5px]">开始任务</router-link>
-                  <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="wip('AI 专属解答')">问智能体</button>
+                  <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" @click="router.push({ path: '/tutor', query: { kpId: task.kpId } })">问智能体</button>
                   <button v-if="task.taskType === 'KP_STUDY'" type="button" class="btn btn-quiet h-8 px-3 text-[12.5px]" @click="wip('推到明天')">推到明天</button>
                 </div>
               </div>

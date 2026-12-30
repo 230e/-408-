@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { masteryApi, questionApi, statsApi } from '../api'
 import { useAuthStore } from '../stores/auth'
-import { wip } from '../utils/toast'
 
 const auth = useAuthStore()
+const router = useRouter()
 
 type ExamKey = 'NUM1' | 'NUM2' | 'NUM3'
 const EXAMS: { value: ExamKey; label: string }[] = [
@@ -315,7 +316,7 @@ onMounted(async () => {
               </span>
               <div class="flex gap-2">
                 <router-link :to="`/question/${q.id}`" class="btn btn-ghost h-8 px-3 text-[12px]">去做题</router-link>
-                <button type="button" class="btn btn-ghost h-8 px-3 text-[12px]" @click="wip('AI 专属解答')">
+                <button type="button" class="btn btn-ghost h-8 px-3 text-[12px]" @click="router.push({ path: '/tutor', query: { kpId: selected.kpId } })">
                   <Icon icon="lucide:sparkles" class="text-[13px] text-sky" aria-hidden="true" />问智能体
                 </button>
               </div>
