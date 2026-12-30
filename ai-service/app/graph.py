@@ -313,17 +313,23 @@ def _build():
 tutor_graph = _build()
 
 
-def get_or_create_session(user_id: int, thread_id: str, question_id: int | None, title: str) -> dict:
-    row = query_one("SELECT id, user_id, thread_id, question_id FROM chat_session WHERE thread_id = %s", (thread_id,))
+def get_or_create_session(user_id: int, thread_id: str, question_id: int | None, title: str,
+                          kp_id: int | None = None) -> dict:
+    row = query_one(
+        "SELECT id, user_id, thread_id, question_id, kp_id FROM chat_session WHERE thread_id = %s", (thread_id,)
+    )
     if row:
         if int(row["user_id"]) != user_id:
             raise PermissionError("thread 越权")
+        if kp_id and not row.get("kp_id"):
+            execute("UPDATE chat_session SET kp_id = %s WHERE id = %s", (kp_id, row["id"]))
+            row["kp_id"] = kp_id
         return row
     session_id = execute(
-        "INSERT INTO chat_session (user_id, question_id, thread_id, title) VALUES (%s, %s, %s, %s)",
-        (user_id, question_id, thread_id, (title or "AI 答疑")[:120]),
+        "INSERT INTO chat_session (user_id, question_id, kp_id, thread_id, title) VALUES (%s, %s, %s, %s, %s)",
+        (user_id, question_id, kp_id, thread_id, (title or "AI 答疑")[:120]),
     )
-    return {"id": session_id, "user_id": user_id, "thread_id": thread_id, "question_id": question_id}
+    return {"id": session_id, "user_id": user_id, "thread_id": thread_id, "question_id": question_id, "kp_id": kp_id}
 
 
 def initial_state(user_id: int, session_id: int, thread_id: str, payload: dict) -> dict:

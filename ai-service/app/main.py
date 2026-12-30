@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from . import rag, services
 from .config import settings
-from .db import redis_client
+from .db import execute, query, query_one, redis_client
 from .errors import ApiError
 from .graph import get_or_create_session, initial_state, tutor_graph
 from .llm import llm_available
@@ -91,6 +91,12 @@ class ExportRequest(BaseModel):
     scope: dict = {}
 
 
+class SessionCreateRequest(BaseModel):
+    kpId: Optional[int] = None
+    questionId: Optional[int] = None
+    title: Optional[str] = None
+
+
 # ---------------------------------------------------------------- 健康检查
 
 
@@ -123,10 +129,145 @@ def _resolve_thread(req: ChatRequest, user_id: int) -> tuple[str, dict]:
     else:
         thread_id = f"u:{user_id}:k:{req.kpId}"
     try:
-        session = get_or_create_session(user_id, thread_id, req.questionId, req.message[:30])
+        session = get_or_create_session(user_id, thread_id, req.questionId, req.message[:30], req.kpId)
     except PermissionError:
         raise ApiError(2005, "会话越权", 403)
     return thread_id, session
+
+
+def _iso(value):
+    if value is None:
+        return None
+    return value.isoformat(timespec="seconds") if hasattr(value, "isoformat") else str(value)
+
+
+# ---------------------------------------------------------------- 会话历史 / 新建任务
+
+
+@app.get("/api/ai/sessions")
+async def list_sessions(request: Request, user: dict = Depends(current_user)):
+    rows = query(
+        """
+        SELECT s.id, s.thread_id, s.title, s.kp_id, s.question_id, s.created_at,
+               kp.name AS kp_name,
+               (SELECT COUNT(*) FROM chat_message m WHERE m.session_id = s.id) AS message_count,
+               (SELECT m.content FROM chat_message m WHERE m.session_id = s.id ORDER BY m.id DESC LIMIT 1) AS last_message,
+               (SELECT MAX(m.created_at) FROM chat_message m WHERE m.session_id = s.id) AS last_at
+        FROM chat_session s
+        LEFT JOIN knowledge_point kp ON kp.id = s.kp_id
+        WHERE s.user_id = %s
+        ORDER BY COALESCE(last_at, s.created_at) DESC
+        LIMIT 60
+        """,
+        (user["id"],),
+    )
+    items = []
+    for r in rows:
+        last = (r.get("last_message") or "").replace("\n", " ").strip()
+        items.append(
+            {
+                "sessionId": int(r["id"]),
+                "threadId": r["thread_id"],
+                "title": r["title"] or "AI 答疑",
+                "kpId": int(r["kp_id"]) if r.get("kp_id") else None,
+                "kpName": r.get("kp_name"),
+                "questionId": int(r["question_id"]) if r.get("question_id") else None,
+                "messageCount": int(r.get("message_count") or 0),
+                "lastMessage": last[:60],
+                "updatedAt": _iso(r.get("last_at") or r.get("created_at")),
+            }
+        )
+    return ok(items, request)
+
+
+@app.post("/api/ai/sessions")
+async def create_session(body: SessionCreateRequest, request: Request, user: dict = Depends(current_user)):
+    title = (body.title or "").strip()
+    kp_name = None
+    if body.kpId:
+        kp = query_one("SELECT id, name FROM knowledge_point WHERE id = %s", (body.kpId,))
+        if not kp:
+            raise ApiError(1002, "考点不存在", 404)
+        kp_name = kp["name"]
+    if not title:
+        title = f"{kp_name} · 考点答疑" if kp_name else "新的答疑"
+    thread_id = f"u:{user['id']}:t:{uuid.uuid4().hex[:10]}"
+    session_id = execute(
+        "INSERT INTO chat_session (user_id, question_id, kp_id, thread_id, title) VALUES (%s, %s, %s, %s, %s)",
+        (user["id"], body.questionId, body.kpId, thread_id, title[:120]),
+    )
+    return ok(
+        {
+            "sessionId": session_id,
+            "threadId": thread_id,
+            "title": title[:120],
+            "kpId": body.kpId,
+            "kpName": kp_name,
+            "questionId": body.questionId,
+        },
+        request,
+    )
+
+
+@app.get("/api/ai/sessions/{session_id}/messages")
+async def session_messages(session_id: int, request: Request, user: dict = Depends(current_user)):
+    session = query_one(
+        "SELECT s.id, s.user_id, s.thread_id, s.title, s.kp_id, s.question_id, kp.name AS kp_name "
+        "FROM chat_session s LEFT JOIN knowledge_point kp ON kp.id = s.kp_id WHERE s.id = %s",
+        (session_id,),
+    )
+    if not session:
+        raise ApiError(1002, "会话不存在", 404)
+    if int(session["user_id"]) != user["id"]:
+        raise ApiError(2005, "会话越权", 403)
+    rows = query(
+        "SELECT id, role, content, citations, refused, created_at FROM chat_message WHERE session_id = %s ORDER BY id ASC",
+        (session_id,),
+    )
+    messages = []
+    guide_round = 0
+    for r in rows:
+        item = {
+            "id": int(r["id"]),
+            "role": r["role"],
+            "content": r.get("content") or "",
+            "refused": bool(r.get("refused")),
+            "createdAt": _iso(r.get("created_at")),
+        }
+        if r["role"] == "ASSISTANT":
+            guide_round += 1
+            item["guideRound"] = guide_round
+            try:
+                item["citations"] = json.loads(r.get("citations") or "[]")
+            except Exception:
+                item["citations"] = []
+        messages.append(item)
+    return ok(
+        {
+            "session": {
+                "sessionId": int(session["id"]),
+                "threadId": session["thread_id"],
+                "title": session["title"],
+                "kpId": int(session["kp_id"]) if session.get("kp_id") else None,
+                "kpName": session.get("kp_name"),
+                "questionId": int(session["question_id"]) if session.get("question_id") else None,
+            },
+            "messages": messages,
+        },
+        request,
+    )
+
+
+@app.delete("/api/ai/sessions/{session_id}")
+async def delete_session(session_id: int, request: Request, user: dict = Depends(current_user)):
+    session = query_one("SELECT id, user_id FROM chat_session WHERE id = %s", (session_id,))
+    if not session:
+        raise ApiError(1002, "会话不存在", 404)
+    if int(session["user_id"]) != user["id"]:
+        raise ApiError(2005, "会话越权", 403)
+    execute("DELETE FROM chat_message WHERE session_id = %s", (session_id,))
+    execute("DELETE FROM chat_session WHERE id = %s", (session_id,))
+    return ok({"deleted": True, "sessionId": session_id}, request)
 
 
 def _sse(event: str, data: dict) -> str:

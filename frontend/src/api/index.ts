@@ -221,6 +221,11 @@ export const planApi = {
 export const aiApi = {
   ask: (body: { questionId?: number; kpId?: number; attemptId?: number; stuckStepNo?: number; entryPoint?: string; message: string; threadId?: string }) =>
     request<any>('/api/ai/ask', { method: 'POST', body }),
+  sessions: () => request<any[]>('/api/ai/sessions'),
+  createSession: (body: { kpId?: number; questionId?: number; title?: string }) =>
+    request<any>('/api/ai/sessions', { method: 'POST', body }),
+  sessionMessages: (sessionId: number) => request<any>(`/api/ai/sessions/${sessionId}/messages`),
+  deleteSession: (sessionId: number) => request<any>(`/api/ai/sessions/${sessionId}`, { method: 'DELETE' }),
   planGenerate: () => request<any>('/api/ai/plan/generate', { method: 'POST', body: {} }),
   planAdjust: (message: string, draftId?: number) =>
     request<any>('/api/ai/plan/adjust', { method: 'PUT', body: { message, draftId } }),
