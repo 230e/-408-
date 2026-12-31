@@ -35,7 +35,7 @@ async function exportNote(exportType: 'MARKDOWN' | 'PDF' | 'ANKI_CSV') {
       exportType,
       scope: { includeSteps: true, includePitfalls: true, includePersonalNote: true }
     })
-    toast(`已生成 ${EXPORT_LABEL[exportType] || exportType}（引用 ${res?.citations?.length ?? 0} 条${res?.indexed ? '，已写入个人语料' : ''}）`)
+    toast(`已生成 ${EXPORT_LABEL[exportType] || exportType}（引用 ${res?.citations?.length ?? 0} 条${res?.indexed ? '，已同步到个人资料库' : ''}）`)
     if (res?.downloadUrl) {
       window.open(res.downloadUrl, '_blank')
     }
@@ -239,12 +239,12 @@ onMounted(async () => {
           <p class="text-[12.5px] font-medium">导出记录（note_export）</p>
           <ul v-if="exports.length" class="mt-2 space-y-2 text-[12px] text-ink-soft">
             <li v-for="exp in exports" :key="exp.id" class="flex items-center justify-between gap-2">
-              <span class="min-w-0 truncate">{{ exp.title }} · {{ EXPORT_LABEL[exp.exportType] || exp.exportType }}</span>
+              <span class="min-w-0 truncate">{{ exp.title }} · {{ EXPORT_LABEL[exp.exportType] || '导出文件' }}</span>
               <span class="flex-none text-muted">{{ fmtDateTime(exp.createdAt, true) }}</span>
             </li>
           </ul>
           <p v-else class="mt-2 text-[12px] text-muted">暂无导出记录。</p>
-          <p class="mt-2 text-[11.5px] leading-relaxed text-muted">导出会写审计记录，并把卡片切片写入个人向量语料（owner_user_id = 自己）。</p>
+          <p class="mt-2 text-[11.5px] leading-relaxed text-muted">导出的笔记会保存到你的个人资料库，仅自己可见。</p>
         </div>
       </aside>
 
@@ -344,7 +344,7 @@ onMounted(async () => {
                 <p class="text-[12.5px] font-medium">导出格式</p>
                 <ul class="mt-2 space-y-1 text-[12px] leading-relaxed text-ink-soft">
                   <li>· Markdown（默认，含 LaTeX）</li>
-                  <li>· PDF（渲染后落库，一次性下载令牌）</li>
+                  <li>· PDF 文件（下载链接仅可使用一次）</li>
                   <li>· Anki 卡片 CSV（正面：公式 / 背面：模板）</li>
                 </ul>
               </div>

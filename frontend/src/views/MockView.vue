@@ -464,7 +464,7 @@ onBeforeUnmount(() => {
             {{ selectedPaper ? `${selectedPaper.year} 年 · ${examLabel}真题（整卷模考）` : '整卷模考' }}
           </h2>
           <p class="mt-2 text-[13.5px] leading-relaxed text-ink-soft">
-            按考场规则限时 {{ DURATION_MIN }} 分钟，服务端计时与逐题答案快照；断线或关闭页面后回来可以恢复现场。
+            限时 {{ DURATION_MIN }} 分钟，计时与答题进度自动保存；断线或关闭页面后回来可以恢复现场。
           </p>
 
           <div class="mt-5 grid gap-3 sm:grid-cols-3">
@@ -483,9 +483,9 @@ onBeforeUnmount(() => {
           </div>
 
           <ul class="mt-5 space-y-2.5 text-[13px] leading-relaxed text-ink-soft">
-            <li class="flex gap-2"><span class="mt-[7px] size-1.5 flex-none rounded-full bg-accent"></span>限时 {{ DURATION_MIN }} 分钟，服务端计时；超时后提交返回 4004。</li>
-            <li class="flex gap-2"><span class="mt-[7px] size-1.5 flex-none rounded-full bg-accent"></span>模考不写掌握度、不进错题本、不进复习排期，只做诊断。</li>
-            <li class="flex gap-2"><span class="mt-[7px] size-1.5 flex-none rounded-full bg-accent"></span>交卷幂等：重复提交返回首次结果，不重复扣分。</li>
+            <li class="flex gap-2"><span class="mt-[7px] size-1.5 flex-none rounded-full bg-accent"></span>限时 {{ DURATION_MIN }} 分钟，到时自动交卷。</li>
+            <li class="flex gap-2"><span class="mt-[7px] size-1.5 flex-none rounded-full bg-accent"></span>模考不改变掌握度、不进错题本、不进复习排期，只做诊断。</li>
+            <li class="flex gap-2"><span class="mt-[7px] size-1.5 flex-none rounded-full bg-accent"></span>重复提交不会重复计分。</li>
             <li class="flex gap-2"><span class="mt-[7px] size-1.5 flex-none rounded-full bg-accent"></span>中途可逐题暂存，刷新/换设备可恢复现场（已答内容自动保存）。</li>
           </ul>
 
@@ -494,10 +494,10 @@ onBeforeUnmount(() => {
               <Icon icon="lucide:play" class="text-[15px]" aria-hidden="true" />
               {{ selectedStatus?.mockId ? '恢复上次模考' : `开始考试（${DURATION_MIN} 分钟）` }}
             </button>
-            <p v-if="!papers.length && !loading" class="text-[12.5px] text-muted">题库暂无试卷：到管理后台导入题源后自动出现。</p>
+            <p v-if="!papers.length && !loading" class="text-[12.5px] text-muted">试卷正在整理中，敬请期待。</p>
           </div>
           <p class="mt-3 text-[11.5px] leading-relaxed text-muted">
-            POST /api/mock/exams 同卷重复开考返回 4006；有进行中的场次请点「恢复上次模考」。
+            同一套卷同时只能开考一场；有进行中的场次请点「恢复上次模考」。
           </p>
         </section>
 
@@ -524,7 +524,7 @@ onBeforeUnmount(() => {
               </button>
             </div>
             <p v-else-if="loading" class="mt-3 text-[12.5px] text-muted">正在加载试卷…</p>
-            <p v-else class="mt-3 text-[12.5px] text-muted">暂无试卷：到管理后台导入题源后自动出现。</p>
+            <p v-else class="mt-3 text-[12.5px] text-muted">暂无试卷，敬请期待。</p>
           </section>
 
           <section class="ink-panel rounded-2xl p-5 text-white">
@@ -552,7 +552,7 @@ onBeforeUnmount(() => {
     <template v-else-if="view === 'exam' && currentQ">
       <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white px-5 py-3">
         <span class="chip bg-ink text-white">{{ sessionPaperLabel }}</span>
-        <span class="text-[12px] text-muted">服务端计时中 · 答案快照自动保存</span>
+        <span class="text-[12px] text-muted">计时中 · 作答自动保存</span>
         <span class="chip tabular" :class="remainingSec <= 300 ? 'bg-accent/10 text-accent-ink' : 'bg-[#f1eee6] text-ink-soft'">
           <Icon icon="lucide:timer" class="text-[13px]" aria-hidden="true" />剩余 {{ remainingText }}
         </span>
@@ -668,7 +668,7 @@ onBeforeUnmount(() => {
                 <span class="inline-flex items-center gap-1.5"><i class="size-2.5 rounded-sm bg-white ring-1 ring-sky"></i>当前</span>
               </div>
               <p class="mt-3 text-[11.5px] leading-relaxed text-muted">
-                断线或关闭页面后回来可恢复现场（已答内容已自动保存）。交卷幂等：重复提交不会重复扣分。
+                断线或关闭页面后回来可恢复现场（已答内容已自动保存），重复提交不会重复计分。
               </p>
             </section>
           </div>
@@ -744,7 +744,7 @@ onBeforeUnmount(() => {
           </section>
 
           <div class="rounded-2xl border border-[#d8e0ee] bg-[#f2f6fc] px-4 py-3 text-[12.5px] leading-relaxed text-[#2b4468]">
-            <b class="font-medium">模考只做诊断</b>：不写 mastery、不进错题本、不进复习排期。交卷幂等：重复提交返回首次结果，不重复扣分。
+            <b class="font-medium">模考只做诊断</b>：不改变掌握度、不进错题本、不进复习排期；重复提交不会重复计分。
           </div>
 
           <section class="rounded-2xl border border-line bg-white p-5">
@@ -780,11 +780,11 @@ onBeforeUnmount(() => {
           <section class="rounded-2xl bg-ink p-5 text-white">
             <p class="text-[11.5px] tracking-[0.16em] text-white/45">模考规则提醒</p>
             <p class="mt-2 text-[13px] leading-relaxed text-white/80">
-              模考只做诊断，不写掌握度、不进错题本、不进复习排期；复盘页可对错题「按正常作答再记一次」才写入 BKT 与错题本。
+              模考只做诊断，不改变掌握度、不进错题本、不进复习排期；复盘页对错题「按正常作答再记一次」后才计入掌握度和错题本。
             </p>
             <ul class="mt-3 space-y-1.5 text-[12px] text-white/60">
-              <li>· 交卷幂等：重复提交返回首次结果，不重复扣分</li>
-              <li>· 服务端计时：超时提交返回 4004</li>
+              <li>· 重复提交不会重复计分</li>
+              <li>· 到时自动交卷</li>
               <li>· 主观题按分步自评折算，只作参考</li>
             </ul>
           </section>

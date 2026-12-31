@@ -102,17 +102,17 @@ refreshCaptcha()
           把每一道真题，<br />刷成你的<span class="text-[#ef876f]">分数</span>。
         </h1>
         <p class="mt-5 text-[14.5px] leading-relaxed text-white/70">
-          刷题、复盘、规划，一条闭环走完。判分与掌握度由规则确定性计算，AI 智能体只做三件事：专属解答、重排计划、导出笔记。
+          刷题、复盘、规划，一条闭环走完。判分与掌握度按你的作答准确计算，AI 智能体帮你专属答疑、调整计划、整理笔记。
         </p>
 
         <div class="mt-8 rounded-2xl border border-white/12 bg-white/[0.055] p-5 backdrop-blur-sm">
           <div class="flex items-center justify-between text-[11.5px] text-white/55">
-            <span>今日微教练 · 推荐理由由规则计算，数字不经过大模型</span>
-            <span class="rounded-full bg-[#ef876f]/20 px-2 py-0.5 text-[#ffb7a4]">MASTERY_DECAY</span>
+            <span>今日微教练 · 推荐理由清晰可解释</span>
+            <span class="rounded-full bg-[#ef876f]/20 px-2 py-0.5 text-[#ffb7a4]">遗忘预警</span>
           </div>
           <p class="mt-3 text-[25px] leading-none text-white/90" v-html="formulaHtml"></p>
           <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-white/60">
-            <span>等价无穷小 · <b class="text-white">p 0.72 → 0.41</b></span>
+            <span>等价无穷小 · <b class="text-white">掌握度 72% → 41%</b></span>
             <span>9 天未复习</span>
             <span>考频 <b class="text-white">16 分 / 年</b></span>
           </div>
@@ -126,7 +126,7 @@ refreshCaptcha()
         </div>
         <div>
           <p class="font-serif text-[24px] text-white">16<span class="text-[13px] text-white/50"> 工具</span></p>
-          <p class="mt-1 text-[12px] text-white/50">LangGraph 答疑智能体</p>
+          <p class="mt-1 text-[12px] text-white/50">AI 专属答疑</p>
         </div>
         <div>
           <p class="font-serif text-[24px] text-white">0<span class="text-[13px] text-white/50"> 元</span></p>

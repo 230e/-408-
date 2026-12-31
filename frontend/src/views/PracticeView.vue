@@ -19,10 +19,10 @@ const SECTION_CN = ['一', '二', '三']
 const SECTION_ORDER_DEFAULT = [1, 2, 3]
 const SECTION_ORDER_BEFORE_2007 = [2, 1, 3]
 const WRONG_LABEL: Record<string, string> = {
-  CONCEPT: 'CONCEPT 概念没懂',
-  COMPUTE: 'COMPUTE 计算失误',
-  CARELESS: 'CARELESS 粗心',
-  DECAYED: 'DECAYED 遗忘'
+  CONCEPT: '概念没懂',
+  COMPUTE: '计算失误',
+  CARELESS: '粗心',
+  DECAYED: '遗忘'
 }
 
 const papers = ref<any[]>([])
@@ -85,7 +85,7 @@ const paperWrong = computed(() => {
 const nextStep = computed(() => {
   const rest = cells.value.length - doneCount.value
   if (!cells.value.length) {
-    return '题库还没有导入真题：先在管理后台导入题源 JSON，题号墙会自动生成。'
+    return '题库正在整理中，暂时还没有可练习的真题。'
   }
   if (rest > 0) {
     return '本卷还有 ' + rest + ' 题没做，建议按题号顺序继续；做错的题会自动进入错题本并排入抗遗忘复习。'
@@ -160,7 +160,7 @@ function openQuestion(cell?: any) {
   }
   const next = cells.value.find((item) => !item.attempted) || cells.value[0]
   if (!next) {
-    toast('当前试卷还没有题目：请先在管理后台导入题源')
+    toast('当前试卷暂无题目，请稍后再试')
     return
   }
   router.push(`/question/${next.questionId}`)
@@ -253,7 +253,7 @@ onMounted(() => {
           题号墙暂不可用：{{ errorMsg }}
         </p>
         <p v-else-if="!cells.length" class="mt-5 rounded-xl border border-dashed border-line p-8 text-center text-[13px] text-muted">
-          题库还没有导入真题：先在管理后台导入题源 JSON，题号墙会自动生成。
+          题库正在整理中，暂时还没有可练习的真题。
         </p>
 
         <div v-else class="mt-5 space-y-6" :class="[showNo ? '' : 'qwall-hide-no', showDiff ? '' : 'qwall-hide-diff']">
@@ -343,7 +343,7 @@ onMounted(() => {
             <li v-for="item in paperWrong" :key="item.id" class="rounded-xl border border-line-2 p-3">
               <div class="flex items-center gap-2 text-[12px] text-muted">
                 <span class="tabular">第 {{ item.qNo }} 题 · {{ SECTION_META[Number(item.qType)]?.type || '题目' }}</span>
-                <span class="chip bg-accent/10 text-accent-ink">{{ WRONG_LABEL[item.wrongType] || item.wrongType || '未归因' }}</span>
+                <span class="chip bg-accent/10 text-accent-ink">{{ WRONG_LABEL[item.wrongType] || '其他' }}</span>
               </div>
               <p class="mt-1.5 text-[13px] leading-6" v-html="renderLatex(item.stem)"></p>
               <div class="mt-2 flex gap-2">
@@ -358,7 +358,7 @@ onMounted(() => {
           <p class="text-[11.5px] tracking-[0.16em] text-white/45">下一步建议</p>
           <p class="mt-2 text-[14px] font-medium leading-relaxed">{{ nextStep }}</p>
           <p class="mt-2 text-[12px] leading-relaxed text-white/60">
-            规则：NEXT_ACTION 由作答结果确定性计算　·　错题 → 错题本 → 第 1/3/7/15 天复习
+            错题自动进错题本，并按第 1/3/7/15 天安排复习
           </p>
           <button type="button" class="btn btn-primary mt-4 h-9 w-full" @click="openQuestion">继续刷题</button>
         </section>

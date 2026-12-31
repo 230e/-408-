@@ -168,6 +168,16 @@ const usedText = computed(() => {
   const s = Number(result.value?.used || 0)
   return `${Math.floor(s / 60)}′${String(s % 60).padStart(2, '0')}″`
 })
+const TASK_TYPE_LABEL: Record<string, string> = {
+  KP_STUDY: '考点学习',
+  VARIANT_DRILL: '变式训练',
+  REVIEW: '复习巩固',
+  DAILY: '每日一题',
+  MOCK: '整卷模考'
+}
+function taskTypeLabel(type: any) {
+  return TASK_TYPE_LABEL[String(type || '')] || '学习任务'
+}
 const planDays = computed(() => {
   const tasks = planResult.value?.tasks || []
   const map = new Map<string, any[]>()
@@ -358,7 +368,7 @@ onBeforeUnmount(() => window.clearInterval(timerId))
           <button type="button" class="btn btn-primary h-11 px-6 text-[14.5px]" :disabled="saving" @click="toStep2">
             开始 6 题诊断卷（约 12 分钟）
           </button>
-          <p class="text-[12.5px] text-muted">诊断卷只用于定起点，不写错题本，也不计入掌握度观测。</p>
+          <p class="text-[12.5px] text-muted">诊断卷只用于确定学习起点，不进错题本，也不影响掌握度统计。</p>
         </div>
       </section>
 
@@ -422,10 +432,10 @@ onBeforeUnmount(() => window.clearInterval(timerId))
 
       <!-- 第 3 步：结果与首周路径 -->
       <section v-show="step === 3" aria-labelledby="s3-title">
-        <p class="text-[11.5px] tracking-[0.2em] text-muted">STEP 03 / DIAGNOSTIC_DONE 事件</p>
+        <p class="text-[11.5px] tracking-[0.2em] text-muted">STEP 03 / 生成首周计划</p>
         <h1 id="s3-title" class="mt-2 font-serif text-[30px] font-semibold leading-tight">诊断完成：你的起点在「基础 + 薄弱」之间</h1>
         <p class="mt-2 max-w-[680px] text-[14px] leading-relaxed text-ink-soft">
-          交卷触发 <code class="rounded bg-[#ece7db] px-1.5 py-0.5 text-[12px]">DIAGNOSTIC_DONE</code> 事件，按考纲生成首周学习路径，任务由规则写入计划。
+          交卷后按考纲生成首周学习路径，并写入学习计划。
         </p>
 
         <div class="mt-7 grid gap-5 lg:grid-cols-[1.35fr_1fr]">
@@ -478,7 +488,7 @@ onBeforeUnmount(() => window.clearInterval(timerId))
                 <span class="min-w-0">
                   <template v-for="(task, idx) in day.tasks" :key="task.taskId">
                     <b class="font-medium">{{ task.kpName || '考点任务' }}</b>
-                    <span class="text-ink-soft"> · {{ task.taskType }} · {{ task.estMinutes }} 分钟</span>
+                    <span class="text-ink-soft"> · {{ taskTypeLabel(task.taskType) }} · {{ task.estMinutes }} 分钟</span>
                     <br v-if="idx < day.tasks.length - 1">
                   </template>
                 </span>
@@ -486,11 +496,11 @@ onBeforeUnmount(() => window.clearInterval(timerId))
             </ol>
             <p v-else class="mt-4 text-[12.5px] leading-relaxed text-muted">首周学习路径暂未生成：可到学习计划页查看，或稍后重试。</p>
             <div class="mt-5 flex flex-wrap gap-3">
-              <router-link to="/plan" class="btn btn-primary">确认并写入学习计划</router-link>
+              <router-link to="/plan" class="btn btn-primary">确认并生成学习计划</router-link>
               <router-link to="/home" class="btn btn-ghost">先看看工作台</router-link>
             </div>
             <p class="mt-3 text-[11.5px] leading-relaxed text-muted">
-              {{ planResult ? `已按规则写入首周计划（v${planResult.version}），可在学习计划页查看与调整。` : '计划写入失败时不会修改你的计划版本。' }}
+              {{ planResult ? `已生成首周学习计划（v${planResult.version}），可在学习计划页查看。` : '计划生成失败时不会影响你的现有计划。' }}
             </p>
           </div>
         </div>

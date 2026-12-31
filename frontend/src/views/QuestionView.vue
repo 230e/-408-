@@ -22,10 +22,10 @@ const NEXT_ACTION_LABEL: Record<string, string> = {
   MOCK_EXAM: '整卷模考'
 }
 const WRONG_LABEL: Record<string, string> = {
-  CONCEPT: 'CONCEPT 概念没懂',
-  COMPUTE: 'COMPUTE 计算失误',
-  CARELESS: 'CARELESS 粗心',
-  DECAYED: 'DECAYED 遗忘'
+  CONCEPT: '概念没懂',
+  COMPUTE: '计算失误',
+  CARELESS: '粗心',
+  DECAYED: '遗忘'
 }
 
 const q = ref<any>(null)
@@ -199,15 +199,15 @@ const passRateText = computed(() => {
 })
 const passRatePass = computed(() => Number(subjectiveResult.value?.stepPassRate ?? 0) >= 0.8)
 const passRateNote = computed(() =>
-  passRatePass.value ? '通过率 ≥ 0.80，折算为一次「答对」观测' : '通过率 < 0.80，本次不写「答对」观测'
+  passRatePass.value ? '通过率 ≥ 80%，按答对计入掌握度' : '通过率 < 80%，本次不计为答对'
 )
 
 const resultMastery = computed(() => {
   const mastery = (subjectiveResult.value || objectiveResult.value)?.mastery
   if (!mastery) return null
   return {
-    before: Number(mastery.pBefore ?? 0).toFixed(2),
-    after: Number(mastery.pAfter ?? 0).toFixed(2),
+    before: Math.round(Number(mastery.pBefore ?? 0) * 100),
+    after: Math.round(Number(mastery.pAfter ?? 0) * 100),
     level: mastery.level
   }
 })
@@ -347,7 +347,7 @@ async function submitObjective() {
       fullDetail.value = null
     }
     await refreshKp()
-    toast(Number(data.correct) === 1 ? '答对：已写入掌握度观测' : '答错：已加入错题本并排入复习')
+    toast(Number(data.correct) === 1 ? '答对：已更新掌握度' : '答错：已加入错题本并排入复习')
     await markPlanTaskDone()
     window.setTimeout(() => document.getElementById('q-result')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
   } catch (error: any) {
@@ -416,7 +416,7 @@ function goSibling(cell: any) {
 
 function reviewToast() {
   const summary = (subjectiveResult.value || objectiveResult.value)?.actionSummary
-  toast(Array.isArray(summary) && summary.length ? summary.join('；') : '已由服务端自动处理')
+  toast(Array.isArray(summary) && summary.length ? summary.join('；') : '已自动完成')
 }
 
 watch(
@@ -505,7 +505,7 @@ onBeforeUnmount(() => {
             <div>
               <h3 id="subj-title" class="text-[15px] font-semibold">分步对照 + 步骤自评</h3>
               <p class="mt-1 text-[12.5px] text-muted">
-                解答题不设「AI 打分」。每一步选一档自评，关键结论填 LaTeX 后由服务端做符号等价校验并计入通过率；不填按「未验证」处理。
+                解答题不设「AI 打分」。每一步选一档自评，关键结论填 LaTeX 后系统会自动做等价校验并计入通过率；不填按「未验证」处理。
               </p>
             </div>
             <label class="inline-flex cursor-pointer items-center gap-2 text-[12.5px] text-ink-soft">
@@ -597,7 +597,7 @@ onBeforeUnmount(() => {
             <button type="button" class="btn btn-ghost h-10" :disabled="aiLoading" @click="askAi('这步我没懂，请引导我')">
               <Icon icon="lucide:sparkles" class="text-[15px] text-sky" aria-hidden="true" />{{ aiLoading ? '智能体思考中…' : '这步没懂，问智能体' }}
             </button>
-            <p class="text-[12.5px] text-muted">提交后写入作答记录，并按步骤通过率折算一次掌握度观测。</p>
+            <p class="text-[12.5px] text-muted">提交后记录作答，并按步骤通过率更新该考点掌握度。</p>
           </div>
 
           <!-- 解答题判分结果 -->
@@ -617,8 +617,8 @@ onBeforeUnmount(() => {
                 <p class="mt-2 text-[13px] leading-relaxed text-ink-soft">
                   {{ passRateNote }}
                   <template v-if="resultMastery">
-                    ：掌握度 p {{ resultMastery.before }} → <b>{{ resultMastery.after }}</b>，下一步：{{
-                      NEXT_ACTION_LABEL[subjectiveResult.nextAction] || subjectiveResult.nextAction
+                    ：掌握度 {{ resultMastery.before }}% → <b>{{ resultMastery.after }}%</b>，下一步：{{
+                      NEXT_ACTION_LABEL[subjectiveResult.nextAction] || '继续巩固'
                     }}。
                   </template>
                 </p>
@@ -629,7 +629,7 @@ onBeforeUnmount(() => {
                   {{ subjectiveResult.stuckStepNo ? `首个卡点：第 ${subjectiveResult.stuckStepNo} 步` : '没有卡住的步骤' }}
                 </p>
                 <p class="text-ink-soft">
-                  规则输出：NEXT_ACTION = {{ subjectiveResult.nextAction }}
+                  下一步：{{ NEXT_ACTION_LABEL[subjectiveResult.nextAction] || '继续巩固' }}
                 </p>
               </div>
             </div>
@@ -660,7 +660,7 @@ onBeforeUnmount(() => {
         <!-- 作答：客观题 -->
         <section v-else class="rounded-2xl border border-line bg-white p-7" aria-labelledby="obj-title">
           <h3 id="obj-title" class="text-[15px] font-semibold">{{ isChoice ? '选择作答' : '填写答案' }}</h3>
-          <p class="mt-1 text-[12.5px] text-muted">选择 / 填空按规则比对唯一真源答案，判分由服务端完成。</p>
+          <p class="mt-1 text-[12.5px] text-muted">提交后自动判分并给出解析。</p>
 
           <div v-if="isChoice" class="mt-4 grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="选项">
             <button
@@ -714,8 +714,7 @@ onBeforeUnmount(() => {
             </p>
             <p v-if="fullDetail?.analysis?.rawLatex" class="math-block mt-2 text-[13px] leading-7 text-ink-soft" v-html="renderLatex(fullDetail.analysis.rawLatex)"></p>
             <div v-if="resultMastery" class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink-soft">
-              <span>掌握度 p {{ resultMastery.before }} → <b>{{ resultMastery.after }}</b></span>
-              <span>规则输出：NEXT_ACTION = {{ objectiveResult.nextAction }}</span>
+              <span>掌握度 {{ resultMastery.before }}% → <b>{{ resultMastery.after }}%</b></span>
               <span v-if="objectiveResult.wrongType">错因：{{ WRONG_LABEL[objectiveResult.wrongType] || objectiveResult.wrongType }}</span>
             </div>
             <div v-if="(objectiveResult.actionSummary || []).length" class="mt-2 flex flex-wrap gap-1.5 text-[12px] text-ink-soft">
@@ -772,7 +771,7 @@ onBeforeUnmount(() => {
               <p class="text-[11.5px] text-muted">苏格拉底式三轮引导 · 不直接给答案</p>
             </div>
           </div>
-          <p class="mt-3 text-[12.5px] leading-relaxed text-ink-soft">带上你的作答、卡住的步骤与本考点近 7 次错因发问；服务端自动补全上下文，你只传 ids。</p>
+          <p class="mt-3 text-[12.5px] leading-relaxed text-ink-soft">带上你的作答、卡住的步骤与本考点近期错因发问，回答会更贴合你的情况。</p>
           <button type="button" class="btn btn-primary mt-4 h-9 w-full" :disabled="aiLoading" @click="askAi('请一步步引导我解决这道题')">
             <Icon icon="lucide:message-square" class="text-[15px]" aria-hidden="true" />{{ aiLoading ? '智能体思考中…' : '一键专属解答' }}
           </button>
@@ -797,7 +796,7 @@ onBeforeUnmount(() => {
             <input id="q-ai-input" v-model="aiInput" type="text" class="field h-9 flex-1 text-[12.5px]" placeholder="继续追问，或描述卡住的地方" :disabled="aiLoading" />
             <button type="submit" class="btn btn-ghost h-9 px-3 text-[12.5px]" :disabled="aiLoading || !aiInput.trim()">发送</button>
           </form>
-          <p class="mt-2 rounded-lg bg-[#faf8f2] px-3 py-2 text-[11.5px] leading-relaxed text-muted">回答基于题库与解析检索生成（DeepSeek），以真题答案与本站解析为准。</p>
+          <p class="mt-2 rounded-lg bg-[#faf8f2] px-3 py-2 text-[11.5px] leading-relaxed text-muted">回答基于题库与解析生成，以真题答案与本站解析为准。</p>
         </section>
 
         <section class="rounded-2xl border border-line bg-white p-5">
@@ -830,15 +829,15 @@ onBeforeUnmount(() => {
             </div>
             <p class="mt-2 text-[12px] text-ink-soft">
               等级 {{ kpLevel }} / 5 · 已作答 {{ kpInfo?.attemptCount ?? 0 }} 次，答对 {{ kpInfo?.correctCount ?? 0 }} 次
-              <template v-if="wrongDist.length"> · 错因 {{ wrongDist.map((row) => `${row.type}（${row.cnt}）`).join('、') }}</template>
+              <template v-if="wrongDist.length"> · 错因 {{ wrongDist.map((row) => `${WRONG_LABEL[row.type] || '其他'}（${row.cnt}）`).join('、') }}</template>
             </p>
           </div>
           <div v-if="ancestors.length" class="hairline mt-4 pt-3">
-            <p class="text-[12px] font-medium text-ink-soft">前置依赖（kp_closure）</p>
+            <p class="text-[12px] font-medium text-ink-soft">前置考点</p>
             <ul class="mt-2 space-y-2 text-[12.5px]">
               <li v-for="node in ancestors" :key="node.kpId" class="flex items-center justify-between">
                 <router-link to="/kp" class="hover:text-sky">{{ node.name }}</router-link>
-                <span class="tabular" :class="Number(node.p ?? 0.2) >= 0.5 ? 'text-teal' : 'text-amber'">p {{ Number(node.p ?? 0.2).toFixed(2) }}</span>
+                <span class="tabular" :class="Number(node.p ?? 0.2) >= 0.5 ? 'text-teal' : 'text-amber'">{{ Math.round(Number(node.p ?? 0.2) * 100) }}%</span>
               </li>
             </ul>
           </div>

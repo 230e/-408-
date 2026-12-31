@@ -243,7 +243,7 @@ onMounted(load)
     <!-- 二刷标记 -->
     <section v-if="tab === 'redo'" class="mt-5 rounded-2xl border border-line bg-white">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-        <p class="text-[13px] text-ink-soft">二刷时打开「遮住答案重做」，作答不计入首次观测，只用于检验是否真的掌握。</p>
+        <p class="text-[13px] text-ink-soft">二刷时打开「遮住答案重做」，不会影响掌握度统计，只用于检验是否真的掌握。</p>
         <span class="chip bg-[#f1eee6] text-ink-soft">二刷率 = 二刷题数 / 已做真题数</span>
       </div>
       <div v-if="redos.length" class="overflow-x-auto">

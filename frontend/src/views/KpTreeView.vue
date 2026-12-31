@@ -178,7 +178,7 @@ onMounted(load)
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-[12.5px] text-ink-soft">
-          <input v-model="weakOnly" type="checkbox" class="size-4 accent-[#c2402a]" />只看薄弱（p &lt; 0.5）
+          <input v-model="weakOnly" type="checkbox" class="size-4 accent-[#c2402a]" />只看薄弱（掌握度 &lt; 50%）
         </label>
         <button type="button" class="btn btn-ghost h-9" @click="toggleExpandAll">
           {{ allExpanded ? '收起全部专题' : '展开全部专题' }}
@@ -252,22 +252,22 @@ onMounted(load)
               <div v-show="openRows.has(kp.id)" class="kp-detail mt-3 rounded-xl bg-[#faf8f2] p-4">
                 <div class="grid gap-4 md:grid-cols-2">
                   <div>
-                    <p class="text-[12px] font-medium text-ink-soft">前置依赖（kp_closure 祖先链）</p>
+                    <p class="text-[12px] font-medium text-ink-soft">前置考点</p>
                     <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
                       <template v-if="ancestors[kp.id] && ancestors[kp.id].length">
                         <template v-for="(node, index) in ancestors[kp.id]" :key="node.kpId">
                           <span v-if="index" class="text-line">←</span>
-                          <span class="chip bg-white text-ink-soft ring-1 ring-line">{{ node.name }}（p {{ Number(node.p ?? 0.2).toFixed(2) }}）</span>
+                          <span class="chip bg-white text-ink-soft ring-1 ring-line">{{ node.name }}（掌握度 {{ Math.round(Number(node.p ?? 0.2) * 100) }}%）</span>
                         </template>
                       </template>
-                      <span v-else class="text-[11.5px] text-muted">没有更上层的前置依赖（或仍在加载）。</span>
+                      <span v-else class="text-[11.5px] text-muted">没有更上层的前置考点（或仍在加载）。</span>
                     </div>
-                    <p class="mt-2 text-[11.5px] leading-relaxed text-muted">连续答错时按此链上溯补漏（最多 3 层），检索过滤同时带 kp_id 与 exam_type。</p>
+                    <p class="mt-2 text-[11.5px] leading-relaxed text-muted">连续答错时会沿着这条链向上补漏（最多 3 层）。</p>
                   </div>
                   <div>
                     <p class="text-[12px] font-medium text-ink-soft">关联真题</p>
                     <p class="mt-2 text-[11.5px] leading-relaxed text-muted">
-                      题目与考点的关联在题源导入时写入 question_kp；到题号墙按年份逐套刷，即可覆盖这个考点的真题。
+                      到题号墙按年份逐套刷，即可覆盖这个考点的真题。
                     </p>
                     <router-link to="/practice" class="btn btn-ghost mt-2 h-7 px-2.5 text-[12px]">去题号墙</router-link>
                   </div>
@@ -302,26 +302,26 @@ onMounted(load)
         </section>
 
         <section class="rounded-2xl border border-line bg-white p-5">
-          <h3 class="text-[14px] font-semibold">掌握度等级（BKT 概率）</h3>
+          <h3 class="text-[14px] font-semibold">掌握度等级</h3>
           <ul class="mt-3 space-y-2.5 text-[12.5px]">
-            <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-teal">Lv.5</b>已掌握</span><span class="tabular text-muted">p ≥ 0.80</span></li>
-            <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-teal">Lv.4</b>较稳</span><span class="tabular text-muted">0.65 – 0.80</span></li>
-            <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-sky">Lv.3</b>会做但不稳</span><span class="tabular text-muted">0.50 – 0.65</span></li>
-            <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-amber">Lv.2</b>易错</span><span class="tabular text-muted">0.35 – 0.50</span></li>
-            <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-accent">Lv.1</b>未掌握</span><span class="tabular text-muted">p &lt; 0.35</span></li>
+            <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-teal">Lv.5</b>已掌握</span><span class="tabular text-muted">掌握度 ≥ 80%</span></li>
+            <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-teal">Lv.4</b>较稳</span><span class="tabular text-muted">65% – 80%</span></li>
+            <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-sky">Lv.3</b>会做但不稳</span><span class="tabular text-muted">50% – 65%</span></li>
+            <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-amber">Lv.2</b>易错</span><span class="tabular text-muted">35% – 50%</span></li>
+            <li class="flex items-center justify-between"><span><b class="mr-1.5 font-semibold text-accent">Lv.1</b>未掌握</span><span class="tabular text-muted">掌握度 &lt; 35%</span></li>
           </ul>
           <p class="mt-3 text-[11.5px] leading-relaxed text-muted">
-            等级只做展示，推荐与排序用的是原始 <span v-html="renderLatex('$p$')"></span> 值；考频是统计量「历年平均」，与卷面分值口径分开。
+            等级只做展示，推荐与排序按掌握度原始值计算；考频为历年平均考频。
           </p>
         </section>
 
         <section class="rounded-2xl bg-ink p-5 text-white">
-          <p class="text-[11.5px] tracking-[0.16em] text-white/45">前置依赖补漏 · kp_closure</p>
+          <p class="text-[11.5px] tracking-[0.16em] text-white/45">前置考点补漏</p>
           <p class="mt-2 text-[13.5px] leading-relaxed">
-            考点反复错时，沿祖先链上溯 3 层：<br /><span class="text-white/70">当前考点 → 父专题 → 所属模块 → 更上层的原子考点</span>
+            考点反复错时，会沿着知识链向上找 3 层：<br /><span class="text-white/70">当前考点 → 父专题 → 所属模块 → 更上层的原子考点</span>
           </p>
           <p class="mt-2 text-[12px] leading-relaxed text-white/55">
-            对 <span v-html="renderLatex('$p<0.5$')"></span> 的前置考点，由 Java 在计划里插入 KP_STUDY 补漏任务；同一前置 7 天内只补一次。
+            对掌握度偏低的前置考点，系统会在学习计划里自动安排补漏任务；同一前置考点 7 天内只补一次。
           </p>
           <button type="button" class="btn btn-primary mt-4 h-9 w-full" @click="wip('学习计划')">查看补漏任务</button>
         </section>

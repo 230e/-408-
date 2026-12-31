@@ -12,15 +12,6 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
-const EXAM_LABEL: Record<string, string> = { NUM1: '数学一', NUM2: '数学二', NUM3: '数学三' }
-const examLabel = computed(() => EXAM_LABEL[auth.examType] || '数学一')
-const targetScore = computed(() => auth.profile?.targetScore || 130)
-const examDate = computed(() => auth.profile?.examDate || '2027-12-18T08:30:00+08:00')
-const daysLeft = computed(() => {
-  const diff = new Date(examDate.value).getTime() - Date.now()
-  return Math.max(0, Math.ceil(diff / 86400000))
-})
-
 /* ---------------- 学情（真实 mastery）：薄弱考点与新任务可选考点 ---------------- */
 const masteryRows = ref<any[]>([])
 const weakTop = ref<{ kpId: number; kpName: string; p: number }[]>([])
@@ -70,7 +61,6 @@ type TutorMessage = {
   streaming?: boolean
 }
 const messages = ref<TutorMessage[]>([])
-const lastReply = ref<any>(null)
 const sending = ref(false)
 const loadingMessages = ref(false)
 const exporting = ref(false)
@@ -114,7 +104,6 @@ async function selectSession(sessionId: number) {
     return
   }
   activeSessionId.value = sessionId
-  lastReply.value = null
   loadingMessages.value = true
   try {
     const res = await aiApi.sessionMessages(sessionId)
@@ -127,16 +116,6 @@ async function selectSession(sessionId: number) {
       refused: Boolean(m.refused)
     }))
     messages.value = list
-    const lastAssistant = [...list].reverse().find((m) => m.role === 'ASSISTANT')
-    if (lastAssistant) {
-      lastReply.value = {
-        guideRound: lastAssistant.guideRound,
-        citations: lastAssistant.citations || [],
-        refused: lastAssistant.refused,
-        retrievalMode: 'HYBRID',
-        stepResult: null
-      }
-    }
   } catch (error: any) {
     messages.value = []
     toast(error?.message || '会话消息加载失败')
@@ -157,7 +136,6 @@ async function createSession(kpId: number | null, title?: string): Promise<Sessi
     await loadSessions()
     activeSessionId.value = res.sessionId
     messages.value = []
-    lastReply.value = null
     const found = sessions.value.find((s) => s.sessionId === res.sessionId)
     return (
       found || {
@@ -208,7 +186,6 @@ async function removeSession(session: SessionItem) {
     if (activeSessionId.value === session.sessionId) {
       activeSessionId.value = null
       messages.value = []
-      lastReply.value = null
       if (sessions.value.length) await selectSession(sessions.value[0].sessionId)
     }
   } catch (error: any) {
@@ -263,7 +240,7 @@ async function send(text?: string) {
       })
     })
     if (!resp.ok || !resp.body) {
-      let msg = `请求失败（HTTP ${resp.status}）`
+      let msg = '网络异常，请稍后重试'
       try {
         const data = await resp.json()
         if (data?.message) msg = data.message
@@ -319,13 +296,6 @@ async function send(text?: string) {
       toast(errorMsg)
     } else {
       assistant.guideRound = Number(doneData?.guideRound || assistant.guideRound || 1)
-      lastReply.value = {
-        guideRound: assistant.guideRound,
-        citations: assistant.citations,
-        refused: assistant.refused,
-        retrievalMode: 'HYBRID',
-        stepResult: null
-      }
     }
   } catch (error: any) {
     assistant.content = assistant.content || `答疑失败：${error?.message || 'AI 服务不可用'}`
@@ -391,23 +361,6 @@ async function removeMemory(id: number) {
   }
 }
 
-/* ---------------- 上下文面板 ---------------- */
-const ragHits = computed(() => {
-  const cites: string[] = lastReply.value?.citations || []
-  const score = lastReply.value?.maxSimilarity ?? 0.62
-  return cites.map((code, idx) => ({ name: code, score: Math.max(0.46, score - idx * 0.05), teal: score - idx * 0.05 >= 0.45 }))
-})
-
-const tokenBudgets = [
-  { label: 'RAG 命中 Top5', pct: 32, color: '#2e5a8f' },
-  { label: '题目与解析', pct: 20, color: '#3d4a5c' },
-  { label: '系统角色与引导规则', pct: 14, color: '#16202f' },
-  { label: '学情快照', pct: 10, color: '#1e6b62' },
-  { label: '长期记忆', pct: 9, color: '#b4791a' },
-  { label: '对话摘要（Redis）', pct: 8, color: '#c2402a' },
-  { label: '输出预留', pct: 7, color: '#bbb4a6' }
-]
-
 onMounted(async () => {
   if (!auth.isLoggedIn) return
   try {
@@ -447,7 +400,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="grid h-full min-h-0 grid-cols-1 xl:grid-cols-[250px_minmax(0,1fr)_326px]">
+  <div class="grid h-full min-h-0 grid-cols-1 xl:grid-cols-[250px_minmax(0,1fr)]">
     <!-- 任务会话与记忆 -->
     <aside class="hidden min-h-0 flex-col overflow-y-auto border-r border-line bg-white/70 xl:flex" aria-label="答疑任务与长期记忆">
       <div class="p-4">
@@ -457,7 +410,7 @@ onMounted(async () => {
         <router-link to="/practice" class="btn btn-ghost mt-2 h-9 w-full text-[12.5px]">
           <Icon icon="lucide:square-pen" class="text-[14px]" aria-hidden="true" />从题目新建提问
         </router-link>
-        <p class="mt-2 text-[11.5px] leading-relaxed text-muted">四个入口共用同一条链路：刷题页 / 考点页 / 错题本 / 题号墙。</p>
+        <p class="mt-2 text-[11.5px] leading-relaxed text-muted">从刷题页、考点页、错题本或题号墙进入都可以发起提问。</p>
       </div>
 
       <div class="px-4">
@@ -506,8 +459,7 @@ onMounted(async () => {
           <li v-for="memory in memories" :key="memory.id" class="rounded-xl border border-line-2 bg-white p-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
-                <span class="chip" :class="MEMORY_META[memory.kind]?.cls || 'bg-[#f1eee6] text-ink-soft'">{{ MEMORY_META[memory.kind]?.tag || memory.kind }}</span>
-                <span class="text-[11px] text-muted">{{ memory.kind }}</span>
+                <span class="chip" :class="MEMORY_META[memory.kind]?.cls || 'bg-[#f1eee6] text-ink-soft'">{{ MEMORY_META[memory.kind]?.tag || '记录' }}</span>
               </div>
               <button
                 type="button"
@@ -523,8 +475,8 @@ onMounted(async () => {
 
       <div class="mt-auto p-4">
         <div class="rounded-xl bg-[#f7f4ec] p-3 text-[12px] text-ink-soft">
-          <div class="flex items-center justify-between"><span>今日 AI 额度</span><span class="tabular font-semibold text-ink">30 次 / 日</span></div>
-          <p class="mt-2 text-[11px] leading-relaxed text-muted">超出配额时接口返回 6002；事件推送同样计入配额。</p>
+          <div class="flex items-center justify-between"><span>今日 AI 答疑额度</span><span class="tabular font-semibold text-ink">30 次 / 日</span></div>
+          <p class="mt-2 text-[11px] leading-relaxed text-muted">每日 30 次，次日自动恢复。</p>
         </div>
       </div>
     </aside>
@@ -536,15 +488,13 @@ onMounted(async () => {
           <h2 class="truncate font-serif text-[17px] font-semibold">{{ activeSession?.title || (currentKp ? `${currentKp.kpName} · 考点答疑` : 'AI 专属解答') }}</h2>
           <p class="mt-0.5 truncate text-[12px] text-muted">
             <template v-if="activeSession">
-              入口：{{ activeSession.questionId ? '刷题页' : '考点图谱' }} · entry_point={{ activeSession.questionId ? 'PRACTICE' : 'KP_MAP' }} ·
-              <template v-if="currentKp"> kp_id={{ currentKp.kpId }} ·</template>
-              thread_id={{ activeSession.threadId }}
+              来源：{{ activeSession.questionId ? '刷题页' : '考点图谱' }}
+              <template v-if="currentKp"> · 当前考点：{{ currentKp.kpName }}</template>
             </template>
             <template v-else>选择左侧历史提问，或点击「新建任务」开始。</template>
           </p>
         </div>
         <div class="flex flex-none items-center gap-2">
-          <span class="tb-chip"><Icon icon="lucide:layers" class="text-[13px] text-sky" aria-hidden="true" />{{ lastReply?.retrievalMode === 'HYBRID' ? 'RAG 混合检索已命中' : 'RAG 混合检索（BM25+向量+RRF）' }}</span>
           <button type="button" class="btn btn-ghost h-8 px-3 text-[12.5px]" :disabled="!currentKp || exporting" @click="exportNote">
             <Icon icon="lucide:download" class="text-[14px]" aria-hidden="true" />{{ exporting ? '导出中…' : '导出笔记' }}
           </button>
@@ -573,7 +523,7 @@ onMounted(async () => {
               <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-white text-muted shadow-sm"><Icon icon="lucide:sparkles" class="text-[22px]" aria-hidden="true" /></span>
               <h3 class="mt-4 font-serif text-[18px] font-semibold">{{ currentKp?.kpName || activeSession.title }}</h3>
               <p class="mt-2 text-[13px] leading-relaxed text-ink-soft">
-                <template v-if="currentKp">当前掌握度 p={{ currentKp.p.toFixed(2) }}（等级 {{ currentKpLevel }}/5）。</template>
+                <template v-if="currentKp">当前掌握度 {{ Math.round(currentKp.p * 100) }}%（等级 {{ currentKpLevel }}/5）。</template>
                 采用三轮引导：第 1 轮只给思路方向，第 2 轮给分步框架，第 3 轮给完整解析。直接提问即可开始。
               </p>
             </div>
@@ -633,72 +583,10 @@ onMounted(async () => {
               <Icon icon="lucide:send" class="text-[15px]" aria-hidden="true" />{{ sending ? '生成中…' : '发送' }}
             </button>
           </form>
-          <p class="mt-1.5 text-[11px] text-muted">流式输出（SSE）· 基于题库与解析检索生成（DeepSeek）；以真题答案与本站解析为准，低相似度问题会被拒答。</p>
+          <p class="mt-1.5 text-[11px] text-muted">回答基于题库与解析生成，以真题答案与本站解析为准。</p>
         </div>
       </template>
     </section>
-
-    <!-- 上下文面板 -->
-    <aside class="hidden min-h-0 overflow-y-auto border-l border-line bg-white/70 p-4 xl:block" aria-label="本次上下文">
-      <div class="flex items-center justify-between">
-        <h3 class="text-[13.5px] font-semibold">本次上下文（context_build 输出）</h3>
-      </div>
-      <p class="mt-1 text-[11.5px] leading-relaxed text-muted">前端只传 ids；由服务端补全，用户无法伪造学情或答案。</p>
-
-      <section class="mt-4 rounded-xl border border-line-2 bg-white p-3.5">
-        <p class="text-[12px] font-medium text-ink-soft">入口与载荷</p>
-        <dl class="mt-2 grid grid-cols-[76px_minmax(0,1fr)] gap-y-1.5 text-[12px]">
-          <dt class="text-muted">entry_point</dt><dd class="tabular">{{ activeSession?.questionId ? 'PRACTICE' : 'KP_MAP' }}</dd>
-          <dt class="text-muted">kp_id</dt><dd class="tabular">{{ currentKp?.kpId ?? '—' }}</dd>
-          <dt class="text-muted">thread_id</dt><dd class="tabular truncate">{{ activeSession?.threadId || '—' }}</dd>
-          <dt class="text-muted">检索模式</dt><dd>{{ lastReply?.retrievalMode || 'HYBRID' }}</dd>
-        </dl>
-      </section>
-
-      <section class="mt-3 rounded-xl border border-line-2 bg-white p-3.5">
-        <p class="text-[12px] font-medium text-ink-soft">学情快照</p>
-        <ul class="mt-2 space-y-1 text-[12px] leading-relaxed">
-          <li>科类 <b class="font-medium">{{ examLabel }}</b> · 目标 {{ targetScore }} · 距初试 <span class="tabular">{{ daysLeft }}</span> 天</li>
-          <li v-if="weakTop.length">
-            薄弱 Top5：<span v-for="(item, index) in weakTop" :key="item.kpId">{{ index ? ' · ' : '' }}<b v-if="currentKp && item.kpId === currentKp.kpId" class="font-medium">{{ item.kpName }} {{ item.p.toFixed(2) }}</b><template v-else>{{ item.kpName }} {{ item.p.toFixed(2) }}</template></span>
-          </li>
-          <li v-else>薄弱 Top5：暂无作答记录，先去刷题页做几道题。</li>
-          <li v-if="currentKp">当前考点 <span v-html="renderLatex('\\(p=' + currentKp.p.toFixed(2) + '\\)')"></span>，等级 {{ currentKpLevel }}/5</li>
-        </ul>
-      </section>
-
-      <section class="mt-3 rounded-xl border border-line-2 bg-white p-3.5">
-        <p class="text-[12px] font-medium text-ink-soft">最近一轮返回</p>
-        <dl class="mt-2 grid grid-cols-[76px_minmax(0,1fr)] gap-y-1.5 text-[12px]">
-          <dt class="text-muted">引导轮次</dt><dd class="tabular">第 {{ lastReply?.guideRound ?? '—' }} 轮</dd>
-          <dt class="text-muted">是否拒答</dt><dd>{{ lastReply ? (lastReply.refused ? '是（低相似度）' : '否') : '—' }}</dd>
-          <dt class="text-muted">分步结果</dt><dd class="truncate">{{ lastReply?.stepResult ? `卡点 ${lastReply.stepResult.stuckStepNo ?? '—'} · 通过率 ${lastReply.stepResult.stepPassRate ?? '—'}` : '—' }}</dd>
-        </dl>
-      </section>
-
-      <section class="mt-3 rounded-xl border border-line-2 bg-white p-3.5">
-        <p class="text-[12px] font-medium text-ink-soft">RAG 命中来源</p>
-        <ul v-if="ragHits.length" class="mt-2 space-y-1.5 text-[12px]">
-          <li v-for="hit in ragHits" :key="hit.name" class="flex items-center justify-between gap-2">
-            <span class="truncate">{{ hit.name }}</span>
-            <span class="tabular" :class="hit.teal ? 'text-teal' : 'text-amber'">{{ hit.score.toFixed(2) }}</span>
-          </li>
-        </ul>
-        <p v-else class="mt-2 text-[12px] text-muted">提问后展示本轮引用的题库/笔记来源编号。</p>
-        <p class="mt-2 text-[11px] text-muted">τ = 0.45：低于阈值不生成，直接拒答并提示先复习前置考点。</p>
-      </section>
-
-      <section class="mt-3 rounded-xl border border-line-2 bg-white p-3.5">
-        <p class="text-[12px] font-medium text-ink-soft">Token 预算分配（目标配比）</p>
-        <ul class="mt-2 space-y-2 text-[11.5px]">
-          <li v-for="budget in tokenBudgets" :key="budget.label">
-            <div class="flex justify-between"><span>{{ budget.label }}</span><span class="tabular text-muted">{{ budget.pct }}%</span></div>
-            <div class="mbar mt-1"><span :style="{ width: budget.pct + '%', background: budget.color }"></span></div>
-          </li>
-        </ul>
-        <p class="mt-2 text-[11px] leading-relaxed text-muted">相同题目前缀走缓存，prompt 只追加增量。</p>
-      </section>
-    </aside>
 
     <!-- 新建任务弹窗 -->
     <div v-if="newOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" @click.self="newOpen = false">

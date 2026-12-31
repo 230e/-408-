@@ -13,10 +13,10 @@ const auth = useAuthStore()
 const TYPE_LABEL: Record<number, string> = { 1: '选择', 2: '填空', 3: '解答' }
 const SHORT_EXAM: Record<string, string> = { NUM1: '数一', NUM2: '数二', NUM3: '数三' }
 const CAUSE: Record<string, { label: string; cls: string; color: string }> = {
-  CONCEPT: { label: 'CONCEPT 概念没懂', cls: 'bg-accent/10 text-accent-ink', color: '#c2402a' },
-  COMPUTE: { label: 'COMPUTE 计算失误', cls: 'bg-[#fdf3e1] text-[#7a5010]', color: '#b4791a' },
-  CARELESS: { label: 'CARELESS 粗心', cls: 'bg-[#eef2f8] text-sky', color: '#2e5a8f' },
-  DECAYED: { label: 'DECAYED 遗忘', cls: 'bg-[#f1eee6] text-ink-soft', color: '#8b93a1' }
+  CONCEPT: { label: '概念没懂', cls: 'bg-accent/10 text-accent-ink', color: '#c2402a' },
+  COMPUTE: { label: '计算失误', cls: 'bg-[#fdf3e1] text-[#7a5010]', color: '#b4791a' },
+  CARELESS: { label: '粗心', cls: 'bg-[#eef2f8] text-sky', color: '#2e5a8f' },
+  DECAYED: { label: '遗忘', cls: 'bg-[#f1eee6] text-ink-soft', color: '#8b93a1' }
 }
 
 const pending = ref<any[]>([])
@@ -39,7 +39,7 @@ async function exportWrongBookPdf() {
     const task = await exportApi.create('WRONG_BOOK_PDF')
     if (task.status === 'DONE' && task.downloadToken) {
       const filename = await exportApi.download(task)
-      toast(`开始下载：${filename}（一次性令牌已消费）`)
+      toast(`开始下载：${filename}`)
     } else {
       toast('已创建导出任务：WRONG_BOOK_PDF · 完成后在「学情报告 · 我的导出任务」下载')
     }
@@ -174,7 +174,7 @@ onMounted(async () => {
       <div class="rounded-2xl border border-line bg-white p-5">
         <p class="text-[12px] text-muted">已攻克</p>
         <p class="tabular mt-1.5 font-serif text-[30px] font-semibold leading-none text-teal">{{ clearedTotal }}<span class="text-[14px] font-normal text-muted"> 题</span></p>
-        <p class="mt-2 text-[12px] text-ink-soft">软删除保留审计，重错会自动回到待攻克</p>
+        <p class="mt-2 text-[12px] text-ink-soft">删除后仍保留记录，若再次做错会自动回到待攻克</p>
       </div>
       <div class="rounded-2xl border border-line bg-white p-5">
         <p class="text-[12px] text-muted">今日到期复习</p>
@@ -260,7 +260,7 @@ onMounted(async () => {
             </ul>
           </template>
           <p v-else class="mt-3 text-[12.5px] text-muted">近 7 天还没有错因记录：先刷几道题。</p>
-          <p class="mt-3 text-[11.5px] leading-relaxed text-muted">错因由规则与自评产出，智能体只在此基础上提出可证伪的归因假设。</p>
+          <p class="mt-3 text-[11.5px] leading-relaxed text-muted">错因根据作答结果自动判断，供复习参考。</p>
         </section>
 
         <section id="review" class="rounded-2xl border border-line bg-white p-5">
@@ -288,8 +288,8 @@ onMounted(async () => {
         </section>
 
         <section class="rounded-2xl bg-ink p-5 text-white">
-          <p class="text-[11.5px] tracking-[0.16em] text-white/45">导出任务 · 异步</p>
-          <p class="mt-2 text-[13.5px] leading-relaxed">错题 PDF 由后台任务生成，一次性下载令牌，默认 24 小时过期。</p>
+          <p class="text-[11.5px] tracking-[0.16em] text-white/45">导出 · PDF</p>
+          <p class="mt-2 text-[13.5px] leading-relaxed">错题 PDF 生成后下载链接默认 24 小时内有效。</p>
           <ul class="mt-3 space-y-1.5 text-[12px] text-white/60">
             <li>· 只导出本人数据（强制 user_id 过滤）</li>
             <li>· 日志脱敏，账号注销时一并清理</li>

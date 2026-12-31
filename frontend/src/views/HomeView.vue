@@ -24,6 +24,13 @@ const TASK_DESC: Record<string, string> = {
   REVIEW: '艾宾浩斯复习点。只做错过的题，答对即进入下一阶段。',
   DAILY: '每日一题保持手感。'
 }
+const TASK_TYPE_LABEL: Record<string, string> = {
+  KP_STUDY: '考点学习',
+  VARIANT_DRILL: '变式训练',
+  REVIEW: '复习巩固',
+  DAILY: '每日一题',
+  MOCK: '整卷模考'
+}
 
 const loading = ref(true)
 const tasks = ref<any[]>([])
@@ -85,7 +92,7 @@ const heroSub = computed(() => {
   if (tasks.value.length) {
     return '今日任务已全部完成：去错题本按「今天到期」复习，或到学情报告看提分 ROI 排序。'
   }
-  return '今日暂无计划任务：完成新手诊断或到管理后台导入题源后，系统会按考纲生成学习计划。'
+  return '今日暂无计划任务：完成新手诊断后，系统会按考纲生成学习计划。'
 })
 
 const paperCells = computed<any[]>(() => grid.value?.cells || [])
@@ -133,6 +140,9 @@ function isDone(task: any) {
 function taskChip(task: any) {
   return TASK_CHIP[task.taskType] || 'bg-[#f1eee6] text-ink-soft'
 }
+function taskTypeLabel(task: any) {
+  return TASK_TYPE_LABEL[task.taskType] || '学习任务'
+}
 function taskTitle(task: any) {
   const name = task.kpName || '考点任务'
   switch (task.taskType) {
@@ -158,7 +168,7 @@ function timeText(value: any) {
 }
 function pText(kpId: any) {
   const row = masteryList.value.find((item) => Number(item.kpId) === Number(kpId))
-  return row && row.p != null ? `p ${Number(row.p).toFixed(2)}` : '暂无观测（初始 p 0.20）'
+  return row && row.p != null ? `掌握度 ${Math.round(Number(row.p) * 100)}%` : '暂无记录'
 }
 function barBg(p: number) {
   if (p < 0.3) return 'linear-gradient(90deg,#c2402a,#d9563d)'
@@ -306,7 +316,7 @@ onMounted(load)
               </button>
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="chip" :class="isDone(task) ? 'bg-[#f1eee6] text-muted' : taskChip(task)">{{ task.taskType }}</span>
+                  <span class="chip" :class="isDone(task) ? 'bg-[#f1eee6] text-muted' : taskChip(task)">{{ taskTypeLabel(task) }}</span>
                   <span class="chip" :class="isDone(task) ? 'bg-[#f1eee6] text-muted' : 'bg-[#f1eee6] text-ink-soft'">{{ task.estMinutes || 25 }} 分钟</span>
                   <span v-if="!isDone(task)" class="chip bg-[#eef2f8] text-sky">待完成</span>
                   <router-link v-if="!isDone(task)" to="/kp" class="ml-auto text-[12.5px] text-sky hover:underline">
@@ -320,14 +330,14 @@ onMounted(load)
                 <p class="mt-1 text-[12.5px] leading-relaxed text-ink-soft">{{ taskDesc(task) }}</p>
                 <p v-if="task.why" class="mt-1 text-[12px] leading-relaxed text-sky">安排依据：{{ task.why }}</p>
                 <details class="group mt-2 rounded-lg bg-[#faf8f2] px-3 py-2 text-[12px] text-ink-soft">
-                  <summary class="cursor-pointer select-none font-medium text-ink-soft">为什么推这个任务？（规则计算，数字不经过大模型）</summary>
+                  <summary class="cursor-pointer select-none font-medium text-ink-soft">为什么推这个任务？</summary>
                   <ul class="mt-2 grid gap-1.5 sm:grid-cols-2">
                     <li>掌握度 <b class="tabular text-ink">{{ pText(task.kpId) }}</b></li>
                     <li>预计时长 <b class="tabular text-ink">{{ task.estMinutes || '—' }} 分钟</b></li>
-                    <li>规则 <b class="text-ink">{{ task.taskType }}</b></li>
-                    <li>关联真题 <b class="tabular text-ink">{{ (task.questionIds || []).length }} 道</b></li>
+                    <li>任务类型 <b class="text-ink">{{ taskTypeLabel(task) }}</b></li>
+                    <li>配套真题 <b class="tabular text-ink">{{ (task.questionIds || []).length }} 道</b></li>
                   </ul>
-                  <p class="mt-2">计划日期：{{ task.taskDate }} · 任务编号 #{{ task.taskId }}</p>
+                  <p class="mt-2">计划日期：{{ task.taskDate }}</p>
                 </details>
                 <div v-if="!isDone(task)" class="mt-3 flex flex-wrap gap-2">
                   <router-link :to="taskStart(task)" class="btn btn-primary h-8 px-3 text-[12.5px]">开始任务</router-link>
@@ -340,7 +350,7 @@ onMounted(load)
         </ul>
 
         <div v-else class="mt-3 rounded-2xl border border-dashed border-[#d6cfbf] bg-white/60 px-4 py-4 text-[12.5px] leading-relaxed text-muted">
-          今日暂无计划任务：完成新手诊断或到管理后台导入题源后，系统会按考纲生成 7 天计划。
+          今日暂无计划任务：完成新手诊断后，系统会按考纲生成 7 天计划。
           <router-link to="/diagnostic" class="text-sky hover:underline">去完成新手诊断</router-link>
         </div>
 
@@ -359,7 +369,7 @@ onMounted(load)
             <router-link to="/practice" class="text-[12.5px] text-sky hover:underline">全部试卷</router-link>
           </div>
           <p class="mt-1 text-[12.5px] text-muted">
-            {{ paper ? `${paper.year} · ${examLabel} · 已做 ${paperDone} / ${paperTotal} 题` : '题库暂无试卷：到管理后台导入题源后自动出现' }}
+            {{ paper ? `${paper.year} · ${examLabel} · 已做 ${paperDone} / ${paperTotal} 题` : '试卷正在整理中，敬请期待' }}
           </p>
           <div v-if="paperCells.length" class="mt-3 grid grid-cols-11 gap-1.5" aria-label="题号墙缩略">
             <span v-for="cell in paperCells" :key="cell.questionId" class="qcell qwall-compact" :data-state="cellState(cell)">
@@ -398,7 +408,7 @@ onMounted(load)
               <p class="mt-1.5 text-[11.5px] text-teal">本周区间统计</p>
             </div>
             <div class="rounded-xl bg-[#f7f4ec] p-3">
-              <p class="text-[11.5px] text-muted">已观测考点</p>
+              <p class="text-[11.5px] text-muted">已练习考点</p>
               <p class="tabular mt-1 text-[22px] font-semibold leading-none">
                 {{ masteryList.length }}<span class="text-[13px] font-normal text-muted"> / {{ totalKp || '—' }}</span>
               </p>
@@ -411,7 +421,7 @@ onMounted(load)
               <li v-for="kp in weakTop3" :key="kp.kpId">
                 <div class="flex items-baseline justify-between text-[12.5px]">
                   <span>{{ kp.kpName }}</span>
-                  <span class="tabular text-muted">p {{ Number(kp.p).toFixed(2) }}</span>
+                  <span class="tabular text-muted">{{ Math.round(Number(kp.p) * 100) }}%</span>
                 </div>
                 <div class="mbar mt-1.5">
                   <span :style="{ width: `${Math.round(Number(kp.p) * 100)}%`, background: barBg(Number(kp.p)) }"></span>

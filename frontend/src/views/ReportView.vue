@@ -90,7 +90,7 @@ async function downloadTask(task: any) {
       return
     }
     const filename = await exportApi.download(fresh)
-    toast(`开始下载：${filename}（一次性令牌已消费）`)
+    toast(`开始下载：${filename}`)
     await loadExports()
   } catch (error: any) {
     toast(error?.message || '下载失败')
@@ -150,6 +150,18 @@ const roiRows = computed(() => {
 
 const weakest = computed(() => (weekly.value?.weakTop5 || [])[0] || null)
 
+const WRONG_TYPE_LABEL: Record<string, string> = {
+  CONCEPT: '概念没懂',
+  COMPUTE: '计算失误',
+  CARELESS: '粗心',
+  DECAYED: '遗忘'
+}
+const wrongDistText = computed(() => {
+  const rows = (weekly.value?.wrongTypeDist || []) as any[]
+  if (!rows.length) return '近 7 天暂无错因记录'
+  return rows.map((row) => `${WRONG_TYPE_LABEL[String(row.wrongType)] || '其他'} ${row.cnt}`).join(' · ')
+})
+
 const weakestDetail = computed(() => {
   const row = weakest.value
   if (!row) return null
@@ -204,7 +216,7 @@ function renderCharts() {
   if (radarEl.value) {
     radarChart = radarChart || echarts.init(radarEl.value)
     const indicators = radarRows.value.length
-      ? radarRows.value.map((row) => ({ name: `${row.chapterName} ${Number(row.p).toFixed(2)}`, max: 1 }))
+      ? radarRows.value.map((row) => ({ name: `${row.chapterName} ${Math.round(Number(row.p) * 100)}%`, max: 1 }))
       : [{ name: '暂无数据', max: 1 }]
     radarChart.setOption({
       textStyle: chartText,
@@ -328,9 +340,9 @@ onBeforeUnmount(() => {
           <p class="text-[12px] text-muted">平均掌握度</p>
           <span class="chip bg-[#e7f1ee] text-teal">{{ radarRows.length }} 章</span>
         </div>
-        <p class="tabular mt-2 font-serif text-[34px] font-semibold leading-none">{{ avgP == null ? '—' : avgP.toFixed(2) }}</p>
+        <p class="tabular mt-2 font-serif text-[34px] font-semibold leading-none">{{ avgP == null ? '—' : `${Math.round(avgP * 100)}%` }}</p>
         <div class="mbar mt-3"><span :style="{ width: `${Math.round((avgP ?? 0) * 100)}%`, background: 'linear-gradient(90deg,#2e5a8f,#1e6b62)' }"></span></div>
-        <p class="mt-2 text-[11.5px] text-muted">已观测 {{ masteredCount }} 个考点达标（p ≥ 0.70）</p>
+        <p class="mt-2 text-[11.5px] text-muted">已掌握 {{ masteredCount }} 个考点（掌握度 ≥ 70%）</p>
       </div>
       <div class="rounded-2xl border border-line bg-white p-5">
         <div class="flex items-center justify-between">
@@ -339,7 +351,7 @@ onBeforeUnmount(() => {
         </div>
         <p class="tabular mt-2 font-serif text-[34px] font-semibold leading-none">{{ weeklyCount }}</p>
         <p class="mt-3 text-[12px] text-ink-soft">活跃 {{ activeDays }} 天 · 正确率 {{ rate == null ? '—' : `${rate}%` }}</p>
-        <p class="mt-1 text-[11.5px] text-muted">排除幂等重复提交与模考作答</p>
+        <p class="mt-1 text-[11.5px] text-muted">已排除重复提交与模考作答</p>
       </div>
       <div class="rounded-2xl border border-line bg-white p-5">
         <div class="flex items-center justify-between">
@@ -367,7 +379,7 @@ onBeforeUnmount(() => {
             <h3 class="text-[14.5px] font-semibold">分模块掌握度</h3>
             <p class="mt-0.5 text-[12px] text-muted">按专题加权平均；越靠近外圈越稳</p>
           </div>
-          <span class="chip bg-[#f1eee6] text-ink-soft">BKT 概率 p</span>
+          <span class="chip bg-[#f1eee6] text-ink-soft">掌握度</span>
         </div>
         <div v-show="!loading" ref="radarEl" class="mt-2 h-[300px] w-full" role="img" aria-label="分模块掌握度雷达图"></div>
         <p v-if="loading" class="mt-2 flex h-[300px] items-center justify-center text-[13px] text-muted">正在加载掌握度…</p>
@@ -390,54 +402,54 @@ onBeforeUnmount(() => {
         <div class="flex items-end justify-between">
           <div>
             <h3 class="text-[14.5px] font-semibold">提分 ROI 排序（该把精力投到哪）</h3>
-            <p class="mt-0.5 text-[12px] text-muted">gap = 考频 × (1 − p) × 难度均值</p>
+            <p class="mt-0.5 text-[12px] text-muted">按「考频 × 未掌握程度 × 难度」综合排序</p>
           </div>
         </div>
         <div class="mt-3 overflow-x-auto">
           <table class="tbl">
             <thead>
-              <tr><th>考点</th><th>考频</th><th>p</th><th>gap</th><th>建议动作</th></tr>
+              <tr><th>考点</th><th>考频</th><th>掌握度</th><th>提分优先级</th><th>建议动作</th></tr>
             </thead>
             <tbody>
               <tr v-for="row in roiRows" :key="row.kpId">
                 <td><router-link to="/kp" class="font-medium hover:text-sky">{{ row.name }}</router-link></td>
                 <td class="tabular">{{ row.frequency }}</td>
-                <td class="tabular">{{ row.p.toFixed(2) }}</td>
+                <td class="tabular">{{ Math.round(row.p * 100) }}%</td>
                 <td class="tabular font-semibold text-accent">{{ row.gap.toFixed(1) }}</td>
                 <td><span class="chip" :class="row.tone">{{ row.action }}</span></td>
               </tr>
               <tr v-if="!roiRows.length">
-                <td colspan="5" class="text-center text-[12.5px] text-muted">暂无考点数据：先导入题源与考点种子。</td>
+                <td colspan="5" class="text-center text-[12.5px] text-muted">暂无考点数据，先去刷几道题吧。</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p class="mt-3 text-[11.5px] leading-relaxed text-muted">考频为「历年平均分值」，属统计量；卷面分值与考频口径分开，避免把估算值当真题分值。</p>
+        <p class="mt-3 text-[11.5px] leading-relaxed text-muted">考频为历年平均分值，仅作复习参考。</p>
       </div>
 
       <div class="space-y-5">
         <!-- 推荐理由 -->
         <div class="rounded-2xl border border-line bg-white p-5">
-          <h3 class="text-[14.5px] font-semibold">一次推荐的完整理由（数字不经过大模型）</h3>
+          <h3 class="text-[14.5px] font-semibold">一次推荐的完整理由</h3>
           <div v-if="weakestDetail" class="mt-3 rounded-xl bg-[#faf8f2] p-4">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="chip bg-accent/10 text-accent-ink">ANTI_FORGET_REVIEW</span>
-              <span class="chip bg-[#f1eee6] text-ink-soft">rule: MASTERY_DECAY</span>
+              <span class="chip bg-accent/10 text-accent-ink">建议复习</span>
+              <span class="chip bg-[#f1eee6] text-ink-soft">遗忘风险较高</span>
               <span class="text-[12.5px] font-medium">{{ weakestDetail.name }}</span>
             </div>
             <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[12.5px] sm:grid-cols-4">
-              <div><dt class="text-muted">p</dt><dd class="tabular font-semibold">{{ weakestDetail.p.toFixed(2) }}</dd></div>
-              <div><dt class="text-muted">days_since_review</dt><dd class="tabular font-semibold">{{ weakestDetail.days ?? '—' }}</dd></div>
-              <div><dt class="text-muted">exam_frequency</dt><dd class="tabular font-semibold">{{ weakestDetail.frequency.toFixed(1) }}</dd></div>
-              <div><dt class="text-muted">level</dt><dd class="tabular font-semibold">Lv.{{ weakestDetail.p >= 0.8 ? 5 : weakestDetail.p >= 0.65 ? 4 : weakestDetail.p >= 0.5 ? 3 : weakestDetail.p >= 0.35 ? 2 : 1 }}</dd></div>
+              <div><dt class="text-muted">掌握度</dt><dd class="tabular font-semibold">{{ Math.round(weakestDetail.p * 100) }}%</dd></div>
+              <div><dt class="text-muted">距上次复习</dt><dd class="tabular font-semibold">{{ weakestDetail.days ?? '—' }} 天</dd></div>
+              <div><dt class="text-muted">历年平均考分</dt><dd class="tabular font-semibold">{{ weakestDetail.frequency.toFixed(1) }} 分</dd></div>
+              <div><dt class="text-muted">掌握等级</dt><dd class="tabular font-semibold">Lv.{{ weakestDetail.p >= 0.8 ? 5 : weakestDetail.p >= 0.65 ? 4 : weakestDetail.p >= 0.5 ? 3 : weakestDetail.p >= 0.35 ? 2 : 1 }}</dd></div>
             </dl>
-            <p class="mt-3 text-[12.5px] leading-relaxed text-ink-soft">错因分布：{{ (weekly?.wrongTypeDist || []).map((row: any) => `${row.wrongType} ${row.cnt}`).join(' · ') || '近 7 天暂无错因记录' }}</p>
+            <p class="mt-3 text-[12.5px] leading-relaxed text-ink-soft">错因分布：{{ wrongDistText }}</p>
             <p class="mt-2 text-[12.5px] leading-relaxed">
-              智能体转述：「{{ weakestDetail.name }} 的掌握度现在是 {{ weakestDetail.p.toFixed(2) }}，已经 {{ weakestDetail.days ?? 0 }} 天没复习，它每年平均考 {{ weakestDetail.frequency.toFixed(0) }} 分，先做几题找回手感。」
+              推荐理由：「{{ weakestDetail.name }} 的掌握度现在是 {{ Math.round(weakestDetail.p * 100) }}%，已经 {{ weakestDetail.days ?? 0 }} 天没复习，它每年平均考 {{ weakestDetail.frequency.toFixed(0) }} 分，先做几题找回手感。」
             </p>
           </div>
-          <p v-else class="mt-3 text-[12.5px] text-muted">还没有掌握度记录：先刷几道题，系统会按规则生成推荐理由。</p>
-          <p class="mt-2 text-[11.5px] leading-relaxed text-muted">数值与规则由 Java 模板直接渲染；LLM 只做转述，若改了数字会被 verify 节点驳回。理由落 recommend_log，可统计推荐采纳率。</p>
+          <p v-else class="mt-3 text-[12.5px] text-muted">还没有掌握度记录：先刷几道题，系统会生成推荐理由。</p>
+          <p class="mt-2 text-[11.5px] leading-relaxed text-muted">推荐理由根据你的掌握度、复习间隔与考频自动生成。</p>
         </div>
 
         <!-- 导出任务 -->
@@ -467,7 +479,7 @@ onBeforeUnmount(() => {
             </li>
           </ul>
           <p v-else class="mt-3 text-[12.5px] text-muted">还没有导出任务：点击上方「导出学情 CSV / 导出报告 PDF」创建。</p>
-          <p class="mt-2 text-[11.5px] leading-relaxed text-muted">文件走一次性下载令牌，默认 24 小时过期；账号注销时一并清理。</p>
+          <p class="mt-2 text-[11.5px] leading-relaxed text-muted">下载链接默认 24 小时内有效；账号注销时会一并清理。</p>
         </div>
       </div>
     </section>

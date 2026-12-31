@@ -51,7 +51,7 @@ function copyLatex(card: FormulaCard) {
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h2 class="font-serif text-[22px] font-semibold">公式定理速查</h2>
-        <p class="mt-1 text-[13px] text-muted">本站原创卡片 · KaTeX 渲染 · 每张卡片可一键跳到对应真题；卡片同时作为 RAG 公式卡语料的结构化真源。</p>
+        <p class="mt-1 text-[13px] text-muted">本站原创卡片 · 每张卡片可一键跳到对应真题。</p>
       </div>
       <label class="flex h-10 w-[300px] max-w-full items-center gap-2 rounded-lg border border-line bg-white px-3 text-muted focus-within:border-[#2e5a8f] focus-within:ring-3 focus-within:ring-[#2e5a8f]/15">
         <span class="sr-only">搜索公式卡</span>

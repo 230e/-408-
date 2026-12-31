@@ -16,11 +16,11 @@ const EXAMS: { value: ExamKey; label: string }[] = [
 ]
 const EXAM_SHORT: Record<string, string> = { NUM1: '数一', NUM2: '数二', NUM3: '数三' }
 const EXAM_HINT: Record<ExamKey, string> = {
-  NUM1: '按 <code>exam_type=NUM1</code> 单独聚合：高数 56% · 线代 22% · 概率 22%。',
-  NUM2: '按 <code>exam_type=NUM2</code> 单独聚合：已隐藏概率统计、曲线曲面积分与无穷级数；数二不考的内容不会出现在图里。',
-  NUM3: '按 <code>exam_type=NUM3</code> 单独聚合：已隐藏曲线曲面积分；概率统计保留。'
+  NUM1: '数学一单独统计：高数 56% · 线代 22% · 概率 22%。',
+  NUM2: '数学二单独统计：已隐藏概率统计、曲线曲面积分与无穷级数；数二不考的内容不会出现在图里。',
+  NUM3: '数学三单独统计：已隐藏曲线曲面积分；概率统计保留。'
 }
-const DEFAULT_HINT = '按 <code>exam_type=NUM1</code> 单独聚合。数二不考概率统计与无穷级数，混算会把考生导向不存在的大纲考点。'
+const DEFAULT_HINT = '按当前科类单独统计。数二不考概率统计与无穷级数，混算会误导复习。'
 
 const exam = ref<ExamKey>((auth.examType as ExamKey) || 'NUM1')
 const overlay = ref(false)
@@ -104,9 +104,9 @@ const cellMeta = computed(() => {
   if (!selectedCell.value || !selectedScore.value) {
     return '该年该考点未出题（或未收录），换个格子看看。'
   }
-  const pText = pOf(Number(selected.value.kpId)).toFixed(2)
+  const pPct = Math.round(pOf(Number(selected.value.kpId)) * 100)
   const est = selectedCell.value.scoreEstimated ? '（含按题型估算的题，已标 *）' : ''
-  return `该年该考点卷面分值 ${selectedScore.value} 分${est} · 我的掌握度 p ${pText}`
+  return `该年该考点卷面分值 ${selectedScore.value} 分${est} · 我的掌握度 ${pPct}%`
 })
 const practiceLink = computed(() => `/practice?examType=${exam.value}&year=${selected.value.year ?? ''}`)
 
@@ -238,7 +238,7 @@ onMounted(async () => {
             </button>
           </div>
           <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-[12.5px] text-ink-soft">
-            <input v-model="overlay" type="checkbox" class="size-4 accent-[#c2402a]">叠加我的薄弱（p &lt; 0.5）
+            <input v-model="overlay" type="checkbox" class="size-4 accent-[#c2402a]">叠加我的薄弱（掌握度 &lt; 50%）
           </label>
         </div>
       </div>
@@ -252,7 +252,7 @@ onMounted(async () => {
           <div v-if="loading" class="rounded-xl border border-dashed border-line px-4 py-10 text-center text-[12.5px] text-muted">正在聚合年份 × 考点矩阵…</div>
           <div v-else-if="errorMsg" class="rounded-xl border border-dashed border-line px-4 py-10 text-center text-[12.5px] text-accent-ink">{{ errorMsg }}</div>
           <div v-else-if="!years.length || !kps.length" class="rounded-xl border border-dashed border-line px-4 py-10 text-center text-[12.5px] text-muted">
-            该科类暂无已导入的真题，先在管理后台导入题源 JSON 后即可生成热力图。
+            该科类真题正在整理中，暂无法生成热力图。
           </div>
           <div v-else class="space-y-1.5">
             <div class="grid items-center gap-1.5" :style="{ gridTemplateColumns: cols }">
@@ -292,8 +292,8 @@ onMounted(async () => {
         <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[3px]" style="background:rgba(194,64,42,.18)"></i>5 分</span>
         <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[3px]" style="background:rgba(194,64,42,.38)"></i>10 分</span>
         <span class="inline-flex items-center gap-1.5"><i class="size-3 rounded-[3px]" style="background:rgba(194,64,42,.62)"></i>12 分</span>
-        <span class="inline-flex items-center gap-1.5"><span class="text-accent">*</span>录入时 score 为空，按题型估算（scoreEstimated=true）</span>
-        <span class="ml-auto">最近刷新：{{ refreshedAt || '—' }} · 缓存 <code class="rounded bg-[#f1eee6] px-1 py-0.5">cache:heatmap:{{ exam }}</code></span>
+        <span class="inline-flex items-center gap-1.5"><span class="text-accent">*</span>带 * 的为按题型估算的分值</span>
+        <span class="ml-auto">最近刷新：{{ refreshedAt || '—' }}</span>
       </div>
     </section>
 
@@ -334,17 +334,17 @@ onMounted(async () => {
             <li>· 纵向看一年里分值集中在哪里，判断整套卷的复习重心。</li>
             <li>· 叠加「我的薄弱」后，深色格 + 红框的考点就是提分 ROI 最高的位置。</li>
           </ul>
-          <p class="mt-3 text-[11.5px] leading-relaxed text-muted">考频「历年平均分值」与卷面分值口径分开：热力图用卷面分值真值，列表里的「考频」是统计量。</p>
+          <p class="mt-3 text-[11.5px] leading-relaxed text-muted">热力图用历年卷面实际分值，列表里的「考频」为历年平均分值，两者口径不同。</p>
         </section>
         <section class="rounded-2xl border border-line bg-white p-5">
           <h3 class="text-[14px] font-semibold">上榜的薄弱 × 高频</h3>
           <ul v-if="weakTop.length" class="mt-3 space-y-3 text-[12.5px]">
             <li v-for="item in weakTop" :key="item.kpId">
-              <div class="flex justify-between"><span>{{ item.name }}</span><span class="tabular text-muted">p {{ item.p.toFixed(2) }}</span></div>
+              <div class="flex justify-between"><span>{{ item.name }}</span><span class="tabular text-muted">{{ Math.round(item.p * 100) }}%</span></div>
               <div class="mbar mt-1.5"><span :style="{ width: `${Math.round(item.p * 100)}%`, background: '#c2402a' }"></span></div>
             </li>
           </ul>
-          <p v-else class="mt-3 text-[12.5px] leading-relaxed text-muted">暂无明显薄弱考点（p &lt; 0.5），先去做几套真题让模型观测你的掌握度。</p>
+          <p v-else class="mt-3 text-[12.5px] leading-relaxed text-muted">暂无明显薄弱考点，先去做几套真题，系统会逐步分析你的掌握情况。</p>
           <router-link to="/plan" class="btn btn-ghost mt-4 h-9 w-full">让计划优先排这些考点</router-link>
         </section>
       </aside>
