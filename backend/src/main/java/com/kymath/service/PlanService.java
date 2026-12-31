@@ -6,6 +6,7 @@ import com.kymath.common.BizException;
 import com.kymath.common.ErrorCode;
 import com.kymath.common.JsonUtils;
 import com.kymath.domain.entity.Attempt;
+import com.kymath.domain.entity.DailyCheckin;
 import com.kymath.domain.entity.KnowledgePoint;
 import com.kymath.domain.entity.PlanDraft;
 import com.kymath.domain.entity.PlanTask;
@@ -14,6 +15,7 @@ import com.kymath.domain.entity.ReviewSchedule;
 import com.kymath.domain.entity.StudyPlan;
 import com.kymath.domain.entity.UserProfile;
 import com.kymath.mapper.AttemptMapper;
+import com.kymath.mapper.DailyCheckinMapper;
 import com.kymath.mapper.KnowledgePointMapper;
 import com.kymath.mapper.MasteryMapper;
 import com.kymath.mapper.PlanDraftMapper;
@@ -52,6 +54,7 @@ public class PlanService {
     private static final Logger log = LoggerFactory.getLogger(PlanService.class);
     private static final int PLAN_DAYS = 7;
     private static final int TASKS_PER_DAY = 2;
+    private static final int DEFAULT_DAILY_QUESTIONS = 20;
     private static final BigDecimal OVERLOAD_THRESHOLD = new BigDecimal("0.60");
 
     private final StudyPlanMapper planMapper;
@@ -63,13 +66,15 @@ public class PlanService {
     private final ReviewScheduleMapper reviewScheduleMapper;
     private final PlanDraftMapper draftMapper;
     private final AttemptMapper attemptMapper;
+    private final DailyCheckinMapper dailyCheckinMapper;
     private final StringRedisTemplate redis;
 
     public PlanService(StudyPlanMapper planMapper, PlanTaskMapper taskMapper,
                        KnowledgePointMapper kpMapper, QuestionMapper questionMapper,
                        UserProfileMapper profileMapper, MasteryMapper masteryMapper,
                        ReviewScheduleMapper reviewScheduleMapper, PlanDraftMapper draftMapper,
-                       AttemptMapper attemptMapper, StringRedisTemplate redis) {
+                       AttemptMapper attemptMapper, DailyCheckinMapper dailyCheckinMapper,
+                       StringRedisTemplate redis) {
         this.planMapper = planMapper;
         this.taskMapper = taskMapper;
         this.kpMapper = kpMapper;
@@ -79,6 +84,7 @@ public class PlanService {
         this.reviewScheduleMapper = reviewScheduleMapper;
         this.draftMapper = draftMapper;
         this.attemptMapper = attemptMapper;
+        this.dailyCheckinMapper = dailyCheckinMapper;
         this.redis = redis;
     }
 
@@ -284,6 +290,111 @@ public class PlanService {
         result.put("week", week);
         result.put("profile", profileMap);
         return result;
+    }
+
+    /**
+     * 每日刷题计划（背单词式）：今天做够 N 道题，完成后打卡；返回本周 7 天打卡情况。
+     */
+    public Map<String, Object> daily(Long userId) {
+        LocalDate today = LocalDate.now();
+        LocalDate monday = today.with(java.time.DayOfWeek.MONDAY);
+        UserProfile profile = profileMapper.selectById(userId);
+        int target = profile == null || profile.getDailyQuestions() == null || profile.getDailyQuestions() < 1
+                ? DEFAULT_DAILY_QUESTIONS : profile.getDailyQuestions();
+        long doneToday = attemptMapper.countDistinctQuestions(userId,
+                today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+        List<DailyCheckin> checkins = dailyCheckinMapper.selectList(Wrappers.<DailyCheckin>lambdaQuery()
+                .eq(DailyCheckin::getUserId, userId)
+                .between(DailyCheckin::getCheckinDate, monday, monday.plusDays(6)));
+        Set<LocalDate> checkedDates = new LinkedHashSet<>();
+        for (DailyCheckin checkin : checkins) {
+            checkedDates.add(checkin.getCheckinDate());
+        }
+        Map<LocalDate, Long> doneByDate = new LinkedHashMap<>();
+        for (Map<String, Object> row : attemptMapper.countDailyQuestions(userId,
+                monday.atStartOfDay(), monday.plusDays(7).atStartOfDay())) {
+            Object dayValue = row.get("d");
+            Object cnt = row.get("cnt");
+            if (dayValue != null && cnt instanceof Number number) {
+                doneByDate.put(LocalDate.parse(String.valueOf(dayValue).substring(0, 10)), number.longValue());
+            }
+        }
+        String[] weekNames = {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
+        List<Map<String, Object>> days = new ArrayList<>();
+        int checkedCount = 0;
+        for (int i = 0; i < 7; i++) {
+            LocalDate date = monday.plusDays(i);
+            boolean checked = checkedDates.contains(date);
+            if (checked) {
+                checkedCount++;
+            }
+            Map<String, Object> day = new LinkedHashMap<>();
+            day.put("date", date);
+            day.put("weekday", weekNames[i]);
+            day.put("done", doneByDate.getOrDefault(date, 0L));
+            day.put("target", target);
+            day.put("checked", checked);
+            day.put("isToday", date.equals(today));
+            day.put("isFuture", date.isAfter(today));
+            days.add(day);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("date", today);
+        result.put("target", target);
+        result.put("done", doneToday);
+        result.put("checked", checkedDates.contains(today));
+        result.put("weekFrom", monday);
+        result.put("weekTo", monday.plusDays(6));
+        result.put("checkedCount", checkedCount);
+        result.put("days", days);
+        return result;
+    }
+
+    @Transactional
+    public Map<String, Object> setDailyTarget(Long userId, Integer target) {
+        if (target == null || target < 5 || target > 200) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "每日刷题目标请在 5~200 道之间");
+        }
+        UserProfile profile = profileMapper.selectById(userId);
+        if (profile == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "学习档案不存在");
+        }
+        profile.setDailyQuestions(target);
+        profileMapper.updateById(profile);
+        return daily(userId);
+    }
+
+    @Transactional
+    public Map<String, Object> checkin(Long userId, Boolean checked) {
+        LocalDate today = LocalDate.now();
+        DailyCheckin existing = dailyCheckinMapper.selectOne(Wrappers.<DailyCheckin>lambdaQuery()
+                .eq(DailyCheckin::getUserId, userId)
+                .eq(DailyCheckin::getCheckinDate, today)
+                .last("LIMIT 1"));
+        if (Boolean.FALSE.equals(checked)) {
+            if (existing != null) {
+                dailyCheckinMapper.deleteById(existing.getId());
+            }
+            return daily(userId);
+        }
+        UserProfile profile = profileMapper.selectById(userId);
+        int target = profile == null || profile.getDailyQuestions() == null || profile.getDailyQuestions() < 1
+                ? DEFAULT_DAILY_QUESTIONS : profile.getDailyQuestions();
+        long doneToday = attemptMapper.countDistinctQuestions(userId,
+                today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+        if (existing == null) {
+            DailyCheckin checkin = new DailyCheckin();
+            checkin.setUserId(userId);
+            checkin.setCheckinDate(today);
+            checkin.setTargetSnapshot(target);
+            checkin.setDoneSnapshot((int) doneToday);
+            dailyCheckinMapper.insert(checkin);
+        } else {
+            existing.setTargetSnapshot(target);
+            existing.setDoneSnapshot((int) doneToday);
+            dailyCheckinMapper.updateById(existing);
+        }
+        return daily(userId);
     }
 
     @Transactional

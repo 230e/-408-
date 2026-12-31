@@ -45,6 +45,24 @@ public interface AttemptMapper extends BaseMapper<Attempt> {
             """)
     List<LocalDate> selectActiveDates(@Param("userId") Long userId);
 
+    @Select("""
+            SELECT COUNT(DISTINCT question_id) FROM attempt
+            WHERE user_id = #{userId} AND created_at >= #{from} AND created_at < #{to}
+            """)
+    long countDistinctQuestions(@Param("userId") Long userId,
+                                @Param("from") LocalDateTime from,
+                                @Param("to") LocalDateTime to);
+
+    @Select("""
+            SELECT DATE(created_at) AS d, COUNT(DISTINCT question_id) AS cnt
+            FROM attempt
+            WHERE user_id = #{userId} AND created_at >= #{from} AND created_at < #{to}
+            GROUP BY DATE(created_at)
+            """)
+    List<Map<String, Object>> countDailyQuestions(@Param("userId") Long userId,
+                                                  @Param("from") LocalDateTime from,
+                                                  @Param("to") LocalDateTime to);
+
     @Select("SELECT DISTINCT question_id FROM attempt WHERE user_id = #{userId}")
     List<Long> selectAttemptedQuestionIds(@Param("userId") Long userId);
 

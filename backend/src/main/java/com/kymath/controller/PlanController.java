@@ -39,6 +39,23 @@ public class PlanController {
         return Result.ok(planService.week(SecurityUtils.currentUserId()));
     }
 
+    @GetMapping("/daily")
+    public Result<Map<String, Object>> daily() {
+        return Result.ok(planService.daily(SecurityUtils.currentUserId()));
+    }
+
+    @PutMapping("/daily/target")
+    public Result<Map<String, Object>> setDailyTarget(@RequestBody Map<String, Object> body) {
+        Integer target = body.get("target") instanceof Number number ? number.intValue() : null;
+        return Result.ok(planService.setDailyTarget(SecurityUtils.currentUserId(), target));
+    }
+
+    @PostMapping("/daily/checkin")
+    public Result<Map<String, Object>> checkin(@RequestBody(required = false) Map<String, Object> body) {
+        boolean checked = body == null || !Boolean.FALSE.equals(body.get("checked"));
+        return Result.ok(planService.checkin(SecurityUtils.currentUserId(), checked));
+    }
+
     @PostMapping("/rebalance")
     public Result<Map<String, Object>> rebalance() {
         return Result.ok(planService.rebalance(SecurityUtils.currentUserId()));

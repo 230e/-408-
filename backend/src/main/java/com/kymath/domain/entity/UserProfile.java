@@ -18,6 +18,7 @@ public class UserProfile {
     private Integer targetScore;
     private LocalDate examDate;
     private Integer dailyMinutes;
+    private Integer dailyQuestions;
     private Integer diagnoseDone;
     private String currentStage;
     private LocalDateTime createdAt;

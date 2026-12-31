@@ -49,6 +49,9 @@ public class ProfileService {
         if (req.dailyMinutes() != null) {
             profile.setDailyMinutes(req.dailyMinutes());
         }
+        if (req.dailyQuestions() != null) {
+            profile.setDailyQuestions(req.dailyQuestions());
+        }
         if (req.currentStage() != null) {
             profile.setCurrentStage(req.currentStage());
         }
@@ -88,6 +91,7 @@ public class ProfileService {
         map.put("targetScore", profile.getTargetScore());
         map.put("examDate", profile.getExamDate());
         map.put("dailyMinutes", profile.getDailyMinutes());
+        map.put("dailyQuestions", profile.getDailyQuestions());
         map.put("currentStage", profile.getCurrentStage());
         map.put("diagnoseDone", profile.getDiagnoseDone() != null && profile.getDiagnoseDone() == 1);
         return map;

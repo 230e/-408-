@@ -26,6 +26,7 @@ CREATE TABLE user_profile (
   target_score   SMALLINT COMMENT '目标分数',
   exam_date      DATE COMMENT '考试日期，用于倒排计划',
   daily_minutes  SMALLINT DEFAULT 120 COMMENT '每日可用分钟',
+  daily_questions SMALLINT NOT NULL DEFAULT 20 COMMENT '每日刷题目标（道）',
   diagnose_done  TINYINT DEFAULT 0 COMMENT '是否完成新手诊断卷',
   current_stage  VARCHAR(16) DEFAULT 'BASE' COMMENT 'BASE / REINFORCE / SPRINT',
   created_at     DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -214,6 +215,17 @@ CREATE TABLE plan_task (
   finish_at   DATETIME(3),
   INDEX idx_user_date (user_id, task_date, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='日任务，支持每日自动重排';
+
+DROP TABLE IF EXISTS daily_checkin;
+CREATE TABLE daily_checkin (
+  id              BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id         BIGINT NOT NULL,
+  checkin_date    DATE NOT NULL,
+  target_snapshot SMALLINT COMMENT '打卡时的每日目标题数',
+  done_snapshot   SMALLINT COMMENT '打卡时已完成题数',
+  created_at      DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE KEY uk_user_date (user_id, checkin_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='每日刷题打卡';
 
 -- ========== §4.3.4 智能体与内容 ==========
 DROP TABLE IF EXISTS chat_session;

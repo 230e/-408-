@@ -209,6 +209,11 @@ export const mockApi = {
 export const planApi = {
   today: () => request<any>('/api/plan/today'),
   week: () => request<any>('/api/plan/week'),
+  daily: () => request<any>('/api/plan/daily'),
+  setDailyTarget: (target: number) =>
+    request<any>('/api/plan/daily/target', { method: 'PUT', body: { target } }),
+  checkin: (checked: boolean) =>
+    request<any>('/api/plan/daily/checkin', { method: 'POST', body: { checked } }),
   updateToday: (updates: { taskId: number; status: 'DONE' | 'PENDING' }[]) =>
     request<any>('/api/plan/today', { method: 'PUT', body: updates }),
   rebalance: () => request<any>('/api/plan/rebalance', { method: 'POST' }),
