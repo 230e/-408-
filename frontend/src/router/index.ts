@@ -60,12 +60,6 @@ const router = createRouter({
       meta: { title: '我的笔记', crumb: '数研 / 复盘 / 我的笔记' }
     },
     {
-      path: '/heatmap',
-      name: 'heatmap',
-      component: () => import('../views/HeatmapView.vue'),
-      meta: { title: '年份考点热力图', crumb: '数研 / 规划 / 年份考点热力图' }
-    },
-    {
       path: '/collections',
       name: 'collections',
       component: () => import('../views/CollectionsView.vue'),

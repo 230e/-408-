@@ -165,7 +165,7 @@ onMounted(async () => {
         <div class="min-w-0 max-w-[720px]">
           <h2 class="font-serif text-[20px] font-semibold">考点图谱与考频口径</h2>
           <p class="mt-1 text-[13px] leading-relaxed text-ink-soft">
-            <b class="font-medium text-ink">knowledge_point.exam_frequency</b> 是历年平均分值（统计量），只用于考点标注与 ROI 公式；<b class="font-medium text-ink">question.score</b> 是卷面真值，用于模考与热力图。两者不能互相冒充。
+            <b class="font-medium text-ink">knowledge_point.exam_frequency</b> 是历年平均分值（统计量），只用于考点标注与 ROI 公式；<b class="font-medium text-ink">question.score</b> 是卷面真值，用于模考计分。两者不能互相冒充。
           </p>
         </div>
         <div class="rounded-xl bg-[#faf8f2] px-4 py-3 text-[12.5px]">
@@ -245,7 +245,7 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
-        <p class="border-t border-line-2 px-5 py-3 text-[11.5px] leading-relaxed text-muted">修改 exam_frequency 会影响考频标注、ROI 排序与热力图说明文案；不会改动任何 question.score。</p>
+        <p class="border-t border-line-2 px-5 py-3 text-[11.5px] leading-relaxed text-muted">修改 exam_frequency 会影响考频标注与 ROI 排序；不会改动任何 question.score。</p>
       </section>
 
       <!-- 编辑面板 -->
@@ -315,7 +315,7 @@ onMounted(async () => {
         <section class="rounded-2xl border border-line bg-white p-5">
           <h3 class="text-[14.5px] font-semibold">保存后的连带影响</h3>
           <ul class="mt-2.5 space-y-2 text-[12.5px] leading-relaxed text-ink-soft">
-            <li>· 刷新 <code class="rounded bg-[#f1eee6] px-1 py-0.5">cache:heatmap:{examType}</code>，避免前台读到旧考频</li>
+            <li>· 保存后立即生效，前台考点树的考频排序会按新值重算</li>
             <li>· 下次离线跑批按新 summary 切片重建 Qdrant 语料</li>
             <li>· 缩小 applicable_exams 时，被移除科类的用户计划与复习排期由 Java 重新评估</li>
             <li>· 写操作记审计：actor / kp_id / 变更前后快照</li>

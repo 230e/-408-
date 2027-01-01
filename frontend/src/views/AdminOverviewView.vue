@@ -214,7 +214,7 @@ onMounted(load)
           </div>
           <ul class="mt-3 space-y-3 text-[12.5px]">
             <li class="flex items-center justify-between gap-2">
-              <span><b class="tabular font-semibold">{{ scoreMissingCount == null ? '—' : scoreMissingCount }}</b> 题 score 为空，热力图 / 模考按题型估算</span>
+              <span><b class="tabular font-semibold">{{ scoreMissingCount == null ? '—' : scoreMissingCount }}</b> 题 score 为空，模考按题型估算</span>
               <span class="chip bg-[#fdf3e1] text-[#7a5010]">补录</span>
             </li>
             <li class="flex items-center justify-between gap-2">

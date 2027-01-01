@@ -10,13 +10,17 @@ import com.kymath.common.ErrorCode;
 import com.kymath.common.JsonUtils;
 import com.kymath.common.PageResult;
 import com.kymath.domain.entity.Attempt;
+import com.kymath.domain.entity.KnowledgePoint;
 import com.kymath.domain.entity.Paper;
 import com.kymath.domain.entity.Question;
+import com.kymath.domain.entity.QuestionKp;
 import com.kymath.domain.entity.QuestionMedia;
 import com.kymath.domain.entity.WrongBook;
 import com.kymath.mapper.AttemptMapper;
+import com.kymath.mapper.KnowledgePointMapper;
 import com.kymath.mapper.MockExamItemMapper;
 import com.kymath.mapper.PaperMapper;
+import com.kymath.mapper.QuestionKpMapper;
 import com.kymath.mapper.QuestionMapper;
 import com.kymath.mapper.QuestionMediaMapper;
 import com.kymath.mapper.WrongBookMapper;
@@ -38,22 +42,34 @@ import java.util.Map;
 @Service
 public class QuestionService {
 
+    /** 原子考点（题库未逐题打标）用关键词在章节题目里兜底匹配。 */
+    private static final Map<String, List<String>> POINT_KEYWORDS = Map.of(
+            "导数定义", List.of("导数定义", "导数的定义", "定义求导"),
+            "定积分应用", List.of("定积分应用", "定积分的应用"),
+            "偏导数与全微分", List.of("偏导数", "全微分")
+    );
+
     private final QuestionMapper questionMapper;
     private final PaperMapper paperMapper;
     private final QuestionMediaMapper mediaMapper;
     private final AttemptMapper attemptMapper;
     private final WrongBookMapper wrongBookMapper;
     private final MockExamItemMapper mockItemMapper;
+    private final KnowledgePointMapper kpMapper;
+    private final QuestionKpMapper questionKpMapper;
 
     public QuestionService(QuestionMapper questionMapper, PaperMapper paperMapper,
                            QuestionMediaMapper mediaMapper, AttemptMapper attemptMapper,
-                           WrongBookMapper wrongBookMapper, MockExamItemMapper mockItemMapper) {
+                           WrongBookMapper wrongBookMapper, MockExamItemMapper mockItemMapper,
+                           KnowledgePointMapper kpMapper, QuestionKpMapper questionKpMapper) {
         this.questionMapper = questionMapper;
         this.paperMapper = paperMapper;
         this.mediaMapper = mediaMapper;
         this.attemptMapper = attemptMapper;
         this.wrongBookMapper = wrongBookMapper;
         this.mockItemMapper = mockItemMapper;
+        this.kpMapper = kpMapper;
+        this.questionKpMapper = questionKpMapper;
     }
 
     public PageResult<Map<String, Object>> list(int page, int size, Long kpId, String examType, Integer year,
@@ -212,6 +228,109 @@ public class QuestionService {
         result.put("examType", paper.getExamType());
         result.put("year", paper.getYear());
         result.put("qCount", paper.getQCount() == null ? cells.size() : paper.getQCount());
+        result.put("cells", cells);
+        return result;
+    }
+
+    /**
+     * 章节 / 知识点专项练习墙：按章节（含子考点）与可选知识点、年份筛题，并带上作答状态。
+     */
+    public Map<String, Object> chapterGrid(Long userId, String examType, Long chapterId, Long pointId, Integer year) {
+        KnowledgePoint chapter = kpMapper.selectById(chapterId);
+        if (chapter == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "章节不存在");
+        }
+        String pointName = null;
+        if (pointId != null) {
+            KnowledgePoint point = kpMapper.selectById(pointId);
+            if (point != null) {
+                pointName = point.getName();
+            }
+        }
+        List<KnowledgePoint> subtree = kpMapper.selectList(Wrappers.<KnowledgePoint>lambdaQuery()
+                .eq(KnowledgePoint::getPath, chapter.getPath())
+                .or()
+                .likeRight(KnowledgePoint::getPath, chapter.getPath() + "/"));
+        List<Long> kpIds = subtree.stream().map(KnowledgePoint::getId).toList();
+        List<Long> questionIds = new ArrayList<>();
+        if (!kpIds.isEmpty()) {
+            List<QuestionKp> links = questionKpMapper.selectList(Wrappers.<QuestionKp>lambdaQuery()
+                    .in(QuestionKp::getKpId, kpIds));
+            links.stream().map(QuestionKp::getQuestionId).distinct().forEach(questionIds::add);
+        }
+
+        List<Question> questions = new ArrayList<>();
+        if (!questionIds.isEmpty()) {
+            LambdaQueryWrapper<Question> query = Wrappers.<Question>lambdaQuery()
+                    .in(Question::getId, questionIds)
+                    .eq(examType != null && !examType.isBlank(), Question::getExamType, examType)
+                    .eq(year != null, Question::getYear, year);
+            if (pointName != null && !pointName.isBlank()) {
+                List<String> keywords = POINT_KEYWORDS.getOrDefault(pointName, List.of(pointName));
+                query.and(w -> {
+                    for (int i = 0; i < keywords.size(); i++) {
+                        String kw = keywords.get(i);
+                        if (i > 0) {
+                            w.or();
+                        }
+                        w.like(Question::getStem, kw).or().like(Question::getAnalysis, kw);
+                    }
+                });
+            }
+            query.orderByDesc(Question::getYear).orderByAsc(Question::getQNo);
+            questions = questionMapper.selectList(query);
+        }
+
+        List<Long> ids = questions.stream().map(Question::getId).toList();
+        Map<Long, Attempt> latestAttempt = new HashMap<>();
+        if (!ids.isEmpty()) {
+            List<Attempt> attempts = attemptMapper.selectList(Wrappers.<Attempt>lambdaQuery()
+                    .eq(Attempt::getUserId, userId)
+                    .in(Attempt::getQuestionId, ids)
+                    .orderByAsc(Attempt::getId));
+            for (Attempt attempt : attempts) {
+                latestAttempt.put(attempt.getQuestionId(), attempt);
+            }
+        }
+        Map<Long, Boolean> wrongBookMap = new HashMap<>();
+        if (!ids.isEmpty()) {
+            List<WrongBook> wrongBooks = wrongBookMapper.selectList(Wrappers.<WrongBook>lambdaQuery()
+                    .eq(WrongBook::getUserId, userId)
+                    .in(WrongBook::getQuestionId, ids));
+            for (WrongBook wrongBook : wrongBooks) {
+                wrongBookMap.put(wrongBook.getQuestionId(), wrongBook.getCleared() == null || wrongBook.getCleared() == 0);
+            }
+        }
+
+        List<Map<String, Object>> cells = new ArrayList<>();
+        int done = 0;
+        for (Question question : questions) {
+            Attempt attempt = latestAttempt.get(question.getId());
+            if (attempt != null) {
+                done++;
+            }
+            Map<String, Object> cell = new LinkedHashMap<>();
+            cell.put("questionId", question.getId());
+            cell.put("qNo", question.getQNo());
+            cell.put("year", question.getYear());
+            cell.put("examType", question.getExamType());
+            cell.put("qType", question.getQType());
+            cell.put("difficulty", question.getDifficulty());
+            cell.put("attempted", attempt != null);
+            cell.put("correct", attempt == null || attempt.getCorrect() == null ? null : attempt.getCorrect() == 1);
+            cell.put("inWrongBook", Boolean.TRUE.equals(wrongBookMap.get(question.getId())));
+            cells.add(cell);
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("chapterId", chapter.getId());
+        result.put("chapterName", chapter.getName());
+        result.put("pointId", pointId);
+        result.put("pointName", pointName);
+        result.put("examType", examType);
+        result.put("year", year);
+        result.put("total", cells.size());
+        result.put("done", done);
         result.put("cells", cells);
         return result;
     }

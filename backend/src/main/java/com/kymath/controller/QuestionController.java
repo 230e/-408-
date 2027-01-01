@@ -40,6 +40,15 @@ public class QuestionController {
                 keyword, scoreMissing, corrected));
     }
 
+    @GetMapping("/chapter-grid")
+    public Result<Map<String, Object>> chapterGrid(
+            @RequestParam String examType,
+            @RequestParam Long chapterId,
+            @RequestParam(required = false) Long pointId,
+            @RequestParam(required = false) Integer year) {
+        return Result.ok(questionService.chapterGrid(SecurityUtils.currentUserId(), examType, chapterId, pointId, year));
+    }
+
     @GetMapping("/{id}")
     public Result<Map<String, Object>> detail(@PathVariable Long id,
                                               @RequestParam(defaultValue = "false") boolean hideAnswer) {

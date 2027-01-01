@@ -47,7 +47,16 @@ export const questionApi = {
     request<any>(`/api/questions/${id}?hideAnswer=${hideAnswer ? 'true' : 'false'}`),
   media: (id: number) => request<any[]>(`/api/questions/${id}/media`),
   papers: (examType?: ExamType) => request<any[]>(`/api/papers${examType ? `?examType=${examType}` : ''}`),
-  grid: (paperId: number) => request<any>(`/api/papers/${paperId}/grid`)
+  grid: (paperId: number) => request<any>(`/api/papers/${paperId}/grid`),
+  chapterGrid: (params: { examType: string; chapterId: number; pointId?: number; year?: number }) => {
+    const search = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        search.append(key, String(value))
+      }
+    })
+    return request<any>(`/api/questions/chapter-grid?${search.toString()}`)
+  }
 }
 
 export interface StepSelfRate {
@@ -182,18 +191,6 @@ export const exportApi = {
     link.remove()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
     return filename
-  }
-}
-
-export const statsApi = {
-  heatmap: (params: { examType?: ExamType; yearFrom?: number; yearTo?: number; kpLevel?: number }) => {
-    const search = new URLSearchParams()
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        search.append(key, String(value))
-      }
-    })
-    return request<any>(`/api/stats/heatmap?${search.toString()}`)
   }
 }
 

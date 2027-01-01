@@ -283,7 +283,7 @@ onMounted(load)
         <section class="rounded-2xl border border-line bg-white p-5">
           <h3 class="text-[14px] font-semibold">大纲隔离</h3>
           <p class="mt-1.5 text-[12.5px] leading-relaxed text-ink-soft">
-            当前科类：<b class="font-medium text-ink">{{ EXAM_LABEL[exam] }}</b>。数二不考概率统计与无穷级数（部分），切换科类后考点、考频、热力图与前置链都会按大纲重新过滤。
+            当前科类：<b class="font-medium text-ink">{{ EXAM_LABEL[exam] }}</b>。数二不考概率统计与无穷级数（部分），切换科类后考点、考频与前置链都会按大纲重新过滤。
           </p>
           <div class="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-[#f4f1ea] p-1" role="group" aria-label="科类">
             <button
