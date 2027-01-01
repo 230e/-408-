@@ -178,13 +178,29 @@ function scrollToImport() {
 
 /* ---------- 导入 ---------- */
 
-const importFile = ref<File | null>(null)
-const rawSource = ref<any>(null)
-const sourceSummary = ref<{ paper: string; year: string; count: string; questionCount: number } | null>(null)
-const fileError = ref('')
+type ImportItem = {
+  name: string
+  raw: any | null
+  summary: { paper: string; year: string; count: string; questionCount: number } | null
+  error: string
+}
+type ImportOutcome = {
+  name: string
+  ok: boolean
+  accepted?: number
+  rejected?: number
+  batchId?: number
+  paperId?: number
+  softWarnings?: string[]
+  eraWarning?: string
+  code?: number
+  message?: string
+  pending?: any
+}
+const importItems = ref<ImportItem[]>([])
+const importOutcomes = ref<ImportOutcome[]>([])
 const importing = ref(false)
-const importResult = ref<any>(null)
-const importError = ref<any>(null)
+const validItems = computed(() => importItems.value.filter((item) => !item.error && item.raw))
 
 const latestBatch = ref<any>(null)
 const latestLog = computed(() => {
@@ -213,69 +229,90 @@ const failedRows = computed(() => {
   return rows
 })
 
-function onFileChange(event: Event) {
+async function onFileChange(event: Event) {
   const input = event.target as HTMLInputElement
-  const file = input.files?.[0] || null
-  importFile.value = file
-  rawSource.value = null
-  sourceSummary.value = null
-  fileError.value = ''
-  importResult.value = null
-  importError.value = null
-  if (!file) return
-  file
-    .text()
-    .then((text) => {
+  const files = Array.from(input.files || [])
+  importItems.value = []
+  importOutcomes.value = []
+  if (!files.length) return
+  const parsed: ImportItem[] = []
+  for (const file of files) {
+    const item: ImportItem = { name: file.name, raw: null, summary: null, error: '' }
+    try {
+      const text = await file.text()
       let data: any
       try {
         data = JSON.parse(text)
       } catch (error: any) {
-        fileError.value = `文件不是合法 JSON：${error?.message || '解析失败'}`
-        return
+        item.error = `文件不是合法 JSON：${error?.message || '解析失败'}`
+        parsed.push(item)
+        continue
       }
       if (!data || typeof data !== 'object' || Array.isArray(data)) {
-        fileError.value = '题源源格式应为 JSON 对象（包含 paper / year / count / questions）'
-        return
+        item.error = '题源源格式应为 JSON 对象（包含 paper / year / count / questions）'
+        parsed.push(item)
+        continue
       }
-      rawSource.value = data
+      item.raw = data
       const questions = Array.isArray(data.questions) ? data.questions : []
-      sourceSummary.value = {
+      item.summary = {
         paper: String(data.paper ?? '—'),
         year: String(data.year ?? '—'),
         count: String(data.count ?? '—'),
         questionCount: questions.length
       }
-    })
-    .catch((error: any) => {
-      fileError.value = `读取文件失败：${error?.message || '未知错误'}`
-    })
+    } catch (error: any) {
+      item.error = `读取文件失败：${error?.message || '未知错误'}`
+    }
+    parsed.push(item)
+  }
+  importItems.value = parsed
 }
 
 async function submitImport() {
   if (importing.value) return
-  importResult.value = null
-  importError.value = null
-  if (!importFile.value) {
-    importError.value = { message: '请先选择题源源格式 JSON 文件（如 数学一_2024.json）；未选文件时不会创建批次。' }
+  importOutcomes.value = []
+  if (!importItems.value.length) {
+    importOutcomes.value = [{ name: '—', ok: false, message: '请先选择题源源格式 JSON 文件（如 数学一_2024.json）；未选文件时不会创建批次。' }]
     return
   }
-  if (fileError.value || !rawSource.value) {
-    importError.value = { message: fileError.value || '文件内容尚未解析成功，无法导入。' }
+  const targets = validItems.value
+  if (!targets.length) {
+    importOutcomes.value = [{ name: '—', ok: false, message: '所选文件均解析失败，请修复后重新选择。' }]
     return
   }
   importing.value = true
   try {
-    const data = await adminApi.importQuestions(importFile.value.name, rawSource.value)
-    importResult.value = data
-    toast(`导入成功：接收 ${data.accepted ?? 0} 题`)
-    await refreshAfterImport()
-  } catch (error: any) {
-    importError.value = {
-      code: error?.code,
-      message: error?.message || '导入失败',
-      pending: error?.data?.pending || null
+    const outcomes: ImportOutcome[] = []
+    for (const item of targets) {
+      try {
+        const data = await adminApi.importQuestions(item.name, item.raw)
+        outcomes.push({
+          name: item.name,
+          ok: true,
+          accepted: data?.accepted,
+          rejected: data?.rejected,
+          batchId: data?.batchId,
+          paperId: data?.paperId,
+          softWarnings: data?.softWarnings || [],
+          eraWarning: data?.eraWarning
+        })
+      } catch (error: any) {
+        outcomes.push({
+          name: item.name,
+          ok: false,
+          code: error?.code,
+          message: error?.message || '导入失败',
+          pending: error?.data?.pending || null
+        })
+      }
+      importOutcomes.value = [...outcomes]
     }
-    await loadLatestBatch()
+    const okCount = outcomes.filter((item) => item.ok).length
+    const acceptedTotal = outcomes.reduce((sum, item) => sum + Number(item.accepted || 0), 0)
+    const failCount = outcomes.length - okCount
+    toast(`导入完成：成功 ${okCount} 个文件（共 ${acceptedTotal} 题）${failCount ? `，失败 ${failCount} 个` : ''}`)
+    await refreshAfterImport()
   } finally {
     importing.value = false
   }
@@ -519,57 +556,74 @@ onMounted(async () => {
       <div class="rounded-2xl border border-line bg-white p-5">
         <h3 class="text-[15px] font-semibold">导入题库</h3>
         <p class="mt-1 text-[12.5px] leading-relaxed text-ink-soft">
-          题源源格式 JSON（单年份 + 单科类，如 数学一_2024.json），必填
+          题源源格式 JSON（单年份 + 单科类，如 数学一_2024.json），支持一次选择多个文件依次导入；必填
           <code class="rounded bg-[#f1eee6] px-1.5 py-0.5">paper / year / count / questions[]</code>；每题必填
           <code class="rounded bg-[#f1eee6] px-1.5 py-0.5">index / type / stem / answer / analysis / analysisSource / kpPaths</code>，解答题还需
           <code class="rounded bg-[#f1eee6] px-1.5 py-0.5">analysisSteps[].keyExpression</code>。
         </p>
         <form class="mt-4 space-y-3" @submit.prevent="submitImport">
           <div>
-            <label for="imp-file" class="mb-1.5 block text-[12px] font-medium text-ink-soft">选择文件</label>
+            <label for="imp-file" class="mb-1.5 block text-[12px] font-medium text-ink-soft">选择文件（可多选，一次导入多套卷）</label>
             <input
               id="imp-file"
               type="file"
               accept=".json,application/json"
+              multiple
               class="field h-auto py-2 text-[12.5px] file:mr-3 file:rounded-md file:border-0 file:bg-[#f1eee6] file:px-3 file:py-1.5 file:text-[12px] file:text-ink-soft"
               @change="onFileChange"
             />
           </div>
+          <ul v-if="importItems.length" class="space-y-1.5">
+            <li v-for="item in importItems" :key="item.name" class="flex flex-wrap items-center gap-2 text-[12px]">
+              <span class="font-medium text-ink-soft">{{ item.name }}</span>
+              <span v-if="item.summary" class="chip bg-[#eef2f8] text-sky">
+                {{ item.summary.paper }} · {{ item.summary.year }} · {{ item.summary.questionCount }} 题（count={{ item.summary.count }}）
+              </span>
+              <span v-else-if="item.error" class="text-accent-ink">{{ item.error }}</span>
+            </li>
+          </ul>
           <div class="flex flex-wrap items-center gap-2">
-            <span v-if="sourceSummary" class="chip bg-[#eef2f8] text-sky">
-              {{ sourceSummary.paper }} · {{ sourceSummary.year }} · {{ sourceSummary.questionCount }} 题（count={{ sourceSummary.count }}）
+            <span v-if="!importItems.length" class="text-[12px] text-muted">选择文件后自动解析 paper / year / count，可一次选择多个</span>
+            <span v-else class="text-[12px] text-muted">
+              已选 {{ importItems.length }} 个文件，可导入 {{ validItems.length }} 个
             </span>
-            <span v-else class="text-[12px] text-muted">选择文件后自动解析 paper / year / count</span>
-            <button type="submit" class="btn btn-primary ml-auto h-10 px-4" :disabled="importing">
-              {{ importing ? '正在校验导入…' : '校验并导入' }}
+            <button type="submit" class="btn btn-primary ml-auto h-10 px-4" :disabled="importing || !importItems.length">
+              {{ importing ? '正在校验导入…' : validItems.length > 1 ? `校验并导入（${validItems.length} 个文件）` : '校验并导入' }}
             </button>
           </div>
 
-          <p v-if="fileError" class="rounded-lg bg-accent/10 px-3 py-2.5 text-[12.5px] leading-relaxed text-accent-ink" role="alert">{{ fileError }}</p>
-
-          <div v-if="importResult" class="rounded-lg bg-[#e7f1ee] px-3 py-2.5 text-[12.5px] leading-relaxed text-teal" role="status">
-            已提交 <b class="font-medium">{{ importFile?.name }}</b>：接收 {{ importResult.accepted ?? 0 }} 题，拒绝 {{ importResult.rejected ?? 0 }} 题，
-            批次 <code class="rounded bg-white px-1 py-0.5">#B-{{ importResult.batchId }}</code>，试卷组 #{{ importResult.paperId }}。
-            <span v-if="(importResult.softWarnings || []).length" class="mt-1 block text-ink-soft">软警告：{{ importResult.softWarnings.join('；') }}</span>
-            <span v-if="importResult.eraWarning" class="mt-1 block text-[#7a5010]">{{ importResult.eraWarning }}</span>
-          </div>
-
-          <div v-if="importError" class="rounded-lg bg-accent/10 px-3 py-2.5 text-[12.5px] leading-relaxed text-accent-ink" role="alert">
-            <p class="font-medium">{{ importError.message }}<span v-if="importError.code" class="ml-1 text-[11.5px]">（code {{ importError.code }}）</span></p>
-            <template v-if="importError.pending">
-              <p v-if="(importError.pending.hard || []).length" class="mt-1.5">全局必补项：{{ importError.pending.hard.join('；') }}</p>
-              <p v-if="(importError.pending.soft || []).length" class="mt-1.5">软警告：{{ importError.pending.soft.join('；') }}</p>
-              <ul v-if="(importError.pending.byQuestion || []).length" class="mt-1.5 space-y-1">
-                <li v-for="item in importError.pending.byQuestion" :key="item.sourceCode">
-                  · {{ item.sourceCode }}：缺少 {{ (item.missing || []).join('、') }}
-                </li>
-              </ul>
-              <p v-if="importError.pending.eraWarning" class="mt-1.5">{{ importError.pending.eraWarning }}</p>
-            </template>
+          <div v-if="importOutcomes.length" class="space-y-2">
+            <div
+              v-for="out in importOutcomes"
+              :key="out.name"
+              class="rounded-lg px-3 py-2.5 text-[12.5px] leading-relaxed"
+              :class="out.ok ? 'bg-[#e7f1ee] text-teal' : 'bg-accent/10 text-accent-ink'"
+              :role="out.ok ? 'status' : 'alert'"
+            >
+              <template v-if="out.ok">
+                <b class="font-medium">{{ out.name }}</b>：接收 {{ out.accepted ?? 0 }} 题，拒绝 {{ out.rejected ?? 0 }} 题，
+                批次 <code class="rounded bg-white px-1 py-0.5">#B-{{ out.batchId }}</code>，试卷组 #{{ out.paperId }}。
+                <span v-if="(out.softWarnings || []).length" class="mt-1 block text-ink-soft">软警告：{{ (out.softWarnings || []).join('；') }}</span>
+                <span v-if="out.eraWarning" class="mt-1 block text-[#7a5010]">{{ out.eraWarning }}</span>
+              </template>
+              <template v-else>
+                <p class="font-medium">{{ out.name }}：{{ out.message }}<span v-if="out.code" class="ml-1 text-[11.5px]">（code {{ out.code }}）</span></p>
+                <template v-if="out.pending">
+                  <p v-if="(out.pending.hard || []).length" class="mt-1.5">全局必补项：{{ out.pending.hard.join('；') }}</p>
+                  <p v-if="(out.pending.soft || []).length" class="mt-1.5">软警告：{{ out.pending.soft.join('；') }}</p>
+                  <ul v-if="(out.pending.byQuestion || []).length" class="mt-1.5 space-y-1">
+                    <li v-for="item in out.pending.byQuestion" :key="item.sourceCode">
+                      · {{ item.sourceCode }}：缺少 {{ (item.missing || []).join('、') }}
+                    </li>
+                  </ul>
+                  <p v-if="out.pending.eraWarning" class="mt-1.5">{{ out.pending.eraWarning }}</p>
+                </template>
+              </template>
+            </div>
           </div>
         </form>
         <p class="mt-3 text-[11.5px] leading-relaxed text-muted">
-          导入会新建 import_batch 并记录操作者（审计）；硬阻塞项缺失整批不落库，修复后重新选择文件提交。成功导入后题号墙、刷题判分与掌握度即可使用。
+          每个文件单独新建 import_batch 并记录操作者（审计），逐个校验导入；某个文件硬阻塞项缺失只影响该文件，不阻塞其他文件。成功导入后题号墙、刷题判分与掌握度即可使用。
         </p>
       </div>
 

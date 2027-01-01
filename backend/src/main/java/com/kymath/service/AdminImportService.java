@@ -261,8 +261,17 @@ public class AdminImportService {
         batch.setSuccess(toInsert.size());
         batch.setFailed(total - toInsert.size());
         batch.setStatus("SUCCESS");
-        batch.setErrorLog(softGlobal.isEmpty() ? null
-                : JsonUtils.toJson(Map.of("soft", softGlobal, "eraWarning", eraWarning(year))));
+        if (softGlobal.isEmpty()) {
+            batch.setErrorLog(null);
+        } else {
+            Map<String, Object> log = new LinkedHashMap<>();
+            log.put("soft", softGlobal);
+            String eraMsg = eraWarning(year);
+            if (eraMsg != null) {
+                log.put("eraWarning", eraMsg);
+            }
+            batch.setErrorLog(JsonUtils.toJson(log));
+        }
         batchMapper.updateById(batch);
         // 导入新题后热力图缓存失效，避免 24h 内仍展示旧聚合
         Set<String> heatmapKeys = redis.keys("cache:heatmap:*");
