@@ -65,10 +65,7 @@ const sending = ref(false)
 const loadingMessages = ref(false)
 const exporting = ref(false)
 
-/* 新建任务弹窗 */
-const newOpen = ref(false)
-const newKpId = ref<number | null>(null)
-const newTitle = ref('')
+/* 新建任务：点击即建，无需填写考点/名称 */
 const creating = ref(false)
 
 const guideLabel = (round: number) => {
@@ -126,10 +123,6 @@ async function selectSession(sessionId: number) {
 }
 
 async function createSession(kpId: number | null, title?: string): Promise<SessionItem | null> {
-  if (!kpId) {
-    toast('请选择答疑考点')
-    return null
-  }
   creating.value = true
   try {
     const res = await aiApi.createSession({ kpId, title: title?.trim() || undefined })
@@ -155,22 +148,12 @@ async function createSession(kpId: number | null, title?: string): Promise<Sessi
   }
 }
 
-function openNewTask() {
-  newKpId.value = currentKp.value?.kpId ?? weakTop.value[0]?.kpId ?? kpOptions.value[0]?.kpId ?? null
-  newTitle.value = ''
-  newOpen.value = true
-}
-
-async function confirmNewTask() {
-  if (!newKpId.value) {
-    toast('请选择答疑考点')
-    return
-  }
-  const kp = kpOptions.value.find((k) => k.kpId === newKpId.value)
-  const created = await createSession(newKpId.value, newTitle.value.trim() || `${kp?.kpName || '考点'} · 考点答疑`)
+async function createNewTask() {
+  if (creating.value) return
+  const kp = currentKp.value || weakTop.value[0] || kpOptions.value[0] || null
+  const created = await createSession(kp?.kpId ?? null)
   if (created) {
-    newOpen.value = false
-    toast('已新建答疑任务，直接提问即可')
+    toast('已新建任务，直接提问即可')
   }
 }
 
@@ -404,8 +387,8 @@ onMounted(async () => {
     <!-- 任务会话与记忆 -->
     <aside class="hidden min-h-0 flex-col overflow-y-auto border-r border-line bg-white/70 xl:flex" aria-label="答疑任务与长期记忆">
       <div class="p-4">
-        <button type="button" class="btn btn-primary h-9 w-full text-[13px]" @click="openNewTask">
-          <Icon icon="lucide:plus" class="text-[15px]" aria-hidden="true" />新建任务
+        <button type="button" class="btn btn-primary h-9 w-full text-[13px]" :disabled="creating" @click="createNewTask">
+          <Icon icon="lucide:plus" class="text-[15px]" aria-hidden="true" />{{ creating ? '新建中…' : '新建任务' }}
         </button>
         <router-link to="/practice" class="btn btn-ghost mt-2 h-9 w-full text-[12.5px]">
           <Icon icon="lucide:square-pen" class="text-[14px]" aria-hidden="true" />从题目新建提问
@@ -418,7 +401,7 @@ onMounted(async () => {
           <p class="text-[11px] tracking-[0.14em] text-muted">历史提问（{{ sessions.length }}）</p>
         </div>
         <ul class="mt-2 space-y-1">
-          <li v-if="!sessions.length" class="rounded-lg px-3 py-2 text-[12px] leading-relaxed text-muted">还没有答疑任务，点击「新建任务」选择考点开始提问。</li>
+          <li v-if="!sessions.length" class="rounded-lg px-3 py-2 text-[12px] leading-relaxed text-muted">还没有答疑任务，点击「新建任务」开始提问。</li>
           <li v-for="item in sessions" :key="item.sessionId" class="group relative">
             <button
               type="button"
@@ -506,9 +489,9 @@ onMounted(async () => {
         <div class="max-w-[420px]">
           <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-white text-muted shadow-sm"><Icon icon="lucide:message-square" class="text-[22px]" aria-hidden="true" /></span>
           <h3 class="mt-4 font-serif text-[18px] font-semibold">开始一个新的答疑任务</h3>
-          <p class="mt-2 text-[13px] leading-relaxed text-ink-soft">点击「新建任务」选择要问的考点；每次任务会保留历史提问，可随时回看继续追问。</p>
+          <p class="mt-2 text-[13px] leading-relaxed text-ink-soft">点击「新建任务」即可开始提问；每次任务会保留历史提问，可随时回看继续追问。</p>
           <div class="mt-5 flex flex-wrap justify-center gap-2">
-            <button type="button" class="btn btn-primary h-9" @click="openNewTask">新建任务</button>
+            <button type="button" class="btn btn-primary h-9" :disabled="creating" @click="createNewTask">{{ creating ? '新建中…' : '新建任务' }}</button>
             <router-link to="/practice" class="btn btn-ghost h-9">去真题题号墙</router-link>
           </div>
         </div>
@@ -587,28 +570,5 @@ onMounted(async () => {
         </div>
       </template>
     </section>
-
-    <!-- 新建任务弹窗 -->
-    <div v-if="newOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" @click.self="newOpen = false">
-      <div class="w-full max-w-[420px] rounded-2xl border border-line bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-label="新建答疑任务">
-        <div class="flex items-center justify-between">
-          <h3 class="font-serif text-[17px] font-semibold">新建答疑任务</h3>
-          <button type="button" class="text-muted hover:text-ink" aria-label="关闭" @click="newOpen = false">
-            <Icon icon="lucide:x" class="text-[16px]" aria-hidden="true" />
-          </button>
-        </div>
-        <p class="mt-1 text-[12px] text-muted">选择要问的考点（按掌握度升序排列），任务会保留历史提问。</p>
-        <label class="mt-4 block text-[12px] font-medium text-ink-soft" for="new-kp">答疑考点</label>
-        <select id="new-kp" v-model.number="newKpId" class="field mt-1.5 h-10 w-full text-[13px]">
-          <option v-for="kp in kpOptions" :key="kp.kpId" :value="kp.kpId">{{ kp.kpName }}（p={{ kp.p.toFixed(2) }}）</option>
-        </select>
-        <label class="mt-3 block text-[12px] font-medium text-ink-soft" for="new-title">任务名称（可选）</label>
-        <input id="new-title" v-model="newTitle" type="text" class="field mt-1.5 h-10 w-full text-[13px]" placeholder="留空则使用「考点名 · 考点答疑」" maxlength="40" />
-        <div class="mt-4 flex items-center justify-end gap-2 border-t border-line-2 pt-3.5">
-          <button type="button" class="btn btn-ghost h-9" @click="newOpen = false">取消</button>
-          <button type="button" class="btn btn-primary h-9" :disabled="creating || !newKpId" @click="confirmNewTask">{{ creating ? '创建中…' : '创建任务' }}</button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
