@@ -342,7 +342,7 @@ onMounted(() => {
           <ul v-else class="mt-3 space-y-2.5">
             <li v-for="item in paperWrong" :key="item.id" class="rounded-xl border border-line-2 p-3">
               <div class="flex items-center gap-2 text-[12px] text-muted">
-                <span class="tabular">第 {{ item.qNo }} 题 · {{ SECTION_META[Number(item.qType)]?.type || '题目' }}</span>
+                <span class="tabular">第 {{ item.qNo }} 题 · {{ SECTION_NAME[Number(item.qType)] || '题目' }}</span>
                 <span class="chip bg-accent/10 text-accent-ink">{{ WRONG_LABEL[item.wrongType] || '其他' }}</span>
               </div>
               <p class="mt-1.5 text-[13px] leading-6" v-html="renderLatex(item.stem)"></p>
