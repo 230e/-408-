@@ -47,6 +47,7 @@ CREATE TABLE knowledge_point (
   exam_frequency   DECIMAL(6,2) COMMENT '历年平均分值/考频，用于手风琴标注',
   difficulty_avg   DECIMAL(3,2),
   summary          VARCHAR(512) COMMENT '考点说明',
+  match_keywords   VARCHAR(255) COMMENT '知识点练习关键词，逗号分隔',
   sort_no          INT DEFAULT 0,
   INDEX idx_path (path),
   INDEX idx_parent (parent_id),

@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -241,10 +242,12 @@ public class QuestionService {
             throw new BizException(ErrorCode.NOT_FOUND, "章节不存在");
         }
         String pointName = null;
+        String pointKeywords = null;
         if (pointId != null) {
             KnowledgePoint point = kpMapper.selectById(pointId);
             if (point != null) {
                 pointName = point.getName();
+                pointKeywords = point.getMatchKeywords();
             }
         }
         List<KnowledgePoint> subtree = kpMapper.selectList(Wrappers.<KnowledgePoint>lambdaQuery()
@@ -266,10 +269,23 @@ public class QuestionService {
                     .eq(examType != null && !examType.isBlank(), Question::getExamType, examType)
                     .eq(year != null, Question::getYear, year);
             if (pointName != null && !pointName.isBlank()) {
-                List<String> keywords = POINT_KEYWORDS.getOrDefault(pointName, List.of(pointName));
+                List<String> keywords;
+                if (pointKeywords != null && !pointKeywords.isBlank()) {
+                    keywords = Arrays.stream(pointKeywords.split("[,，;；]"))
+                            .map(String::trim)
+                            .filter(s -> !s.isEmpty())
+                            .distinct()
+                            .toList();
+                } else {
+                    keywords = POINT_KEYWORDS.getOrDefault(pointName, List.of(pointName));
+                }
+                if (keywords.isEmpty()) {
+                    keywords = List.of(pointName);
+                }
+                List<String> matchKeywords = keywords;
                 query.and(w -> {
-                    for (int i = 0; i < keywords.size(); i++) {
-                        String kw = keywords.get(i);
+                    for (int i = 0; i < matchKeywords.size(); i++) {
+                        String kw = matchKeywords.get(i);
                         if (i > 0) {
                             w.or();
                         }

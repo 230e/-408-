@@ -22,5 +22,6 @@ public class KnowledgePoint {
     private BigDecimal examFrequency;
     private BigDecimal difficultyAvg;
     private String summary;
+    private String matchKeywords;
     private Integer sortNo;
 }
